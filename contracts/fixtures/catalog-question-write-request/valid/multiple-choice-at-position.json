@@ -1,0 +1,28 @@
+{
+  "fixture_version": 1,
+  "description": "Câu multiple_choice chèn ở vị trí 1.",
+  "expected_valid": true,
+  "message": {
+    "schema_version": 1,
+    "position": 1,
+    "question": {
+      "question_type": "multiple_choice",
+      "prompt": "Cái ghế tiếng Anh là gì?",
+      "answer": "B",
+      "choices": [
+        {
+          "choice_key": "A",
+          "label": "TABLE"
+        },
+        {
+          "choice_key": "B",
+          "label": "CHAIR"
+        }
+      ],
+      "duration_ms": 8000,
+      "base_score": 80,
+      "difficulty": "easy",
+      "is_enabled": true
+    }
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:live-quiz-studio:contracts:catalog-game-pack-preview-response:v1",
+  "title": "CatalogGamePackPreviewResponse",
+  "description": "Kiểm tra bản nháp trước khi publish (GET /v1/catalog/game-packs/{id}/preview). Có issue blocking → is_publishable = false.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "game_pack_id",
+    "question_count",
+    "enabled_question_count",
+    "is_publishable",
+    "issues"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "game_pack_id": {
+      "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id"
+    },
+    "question_count": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2147483647
+    },
+    "enabled_question_count": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2147483647
+    },
+    "is_publishable": {
+      "type": "boolean"
+    },
+    "issues": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "severity",
+          "code",
+          "question_ids"
+        ],
+        "properties": {
+          "severity": {
+            "type": "string",
+            "enum": [
+              "blocking",
+              "warning"
+            ]
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "no_enabled_questions",
+              "image_asset_missing",
+              "duplicate_prompt",
+              "duplicate_answer"
+            ]
+          },
+          "question_ids": {
+            "type": "array",
+            "maxItems": 500,
+            "uniqueItems": true,
+            "items": {
+              "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id"
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "fixture_version": 1,
+  "description": "Thiếu ảnh và không có câu bật: không publish được.",
+  "expected_valid": true,
+  "message": {
+    "schema_version": 1,
+    "game_pack_id": "pack-household-objects",
+    "question_count": 3,
+    "enabled_question_count": 0,
+    "is_publishable": false,
+    "issues": [
+      {
+        "severity": "blocking",
+        "code": "no_enabled_questions",
+        "question_ids": []
+      },
+      {
+        "severity": "blocking",
+        "code": "image_asset_missing",
+        "question_ids": [
+          "question-cat"
+        ]
+      }
+    ]
+  }
+}

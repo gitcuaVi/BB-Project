@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:live-quiz-studio:contracts:catalog-game-pack-write-request:v1",
+  "title": "CatalogGamePackWriteRequest",
+  "description": "Tạo/sửa bản nháp game pack. Chỉ sửa được khi status = draft; nội dung đã publish là immutable (12.03).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "category_id",
+    "title"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "category_id": {
+      "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000
+    }
+  }
+}

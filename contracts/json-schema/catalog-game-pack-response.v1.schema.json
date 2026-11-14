@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:live-quiz-studio:contracts:catalog-game-pack-response:v1",
+  "title": "CatalogGamePackResponse",
+  "description": "Bản nháp game pack và trạng thái authoring.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "game_pack"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "game_pack": {
+      "$ref": "#/$defs/game_pack"
+    }
+  },
+  "$defs": {
+    "game_pack": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "game_pack_id",
+        "category_id",
+        "title",
+        "status",
+        "question_count",
+        "created_at",
+        "updated_at"
+      ],
+      "properties": {
+        "game_pack_id": {
+          "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id"
+        },
+        "category_id": {
+          "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "status": {
+          "description": "draft: đang soạn, sửa được. archived: ngừng soạn, không sửa được.",
+          "type": "string",
+          "enum": [
+            "draft",
+            "archived"
+          ]
+        },
+        "question_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "latest_published_version": {
+          "description": "Có từ 12.03 khi đã publish ít nhất một lần.",
+          "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/semantic_version"
+        },
+        "created_at": {
+          "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/utc_timestamp"
+        },
+        "updated_at": {
+          "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/utc_timestamp"
+        }
+      }
+    }
+  }
+}

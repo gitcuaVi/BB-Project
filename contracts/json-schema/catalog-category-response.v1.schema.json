@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:live-quiz-studio:contracts:catalog-category-response:v1",
+  "title": "CatalogCategoryResponse",
+  "description": "Một category.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "category"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "category": {
+      "$ref": "#/$defs/category"
+    }
+  },
+  "$defs": {
+    "category": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "category_id",
+        "title",
+        "game_pack_count",
+        "created_at",
+        "updated_at"
+      ],
+      "properties": {
+        "category_id": {
+          "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "game_pack_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "created_at": {
+          "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/utc_timestamp"
+        },
+        "updated_at": {
+          "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/utc_timestamp"
+        }
+      }
+    }
+  }
+}

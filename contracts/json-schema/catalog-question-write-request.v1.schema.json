@@ -1,0 +1,231 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:live-quiz-studio:contracts:catalog-question-write-request:v1",
+  "title": "CatalogQuestionWriteRequest",
+  "description": "Tạo/sửa câu hỏi trong bản nháp (POST /v1/catalog/game-packs/{id}/questions, PUT /v1/catalog/questions/{question_id}). Ngoài schema còn kiểm: display_pattern khớp đáp án theo từng ký tự, choices chứa đáp án, image_asset_id thuộc cùng game pack.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "question"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "position": {
+      "description": "Thứ tự trong game pack (1 = đầu). Bỏ qua → cuối danh sách.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 500
+    },
+    "question": {
+      "$ref": "#/$defs/question_body"
+    }
+  },
+  "$defs": {
+    "question_body": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "question_type",
+        "prompt",
+        "answer",
+        "duration_ms",
+        "base_score",
+        "difficulty",
+        "is_enabled"
+      ],
+      "properties": {
+        "question_type": {
+          "type": "string",
+          "enum": [
+            "exact_word",
+            "multiple_choice",
+            "exact_number",
+            "image_word"
+          ]
+        },
+        "topic": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "prompt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "answer": {
+          "description": "exact_word/image_word: chuỗi trim; multiple_choice: choice_key; exact_number: số dạng canonical (dấu chấm thập phân, không phân cách hàng nghìn).",
+          "type": "string"
+        },
+        "display_pattern": {
+          "description": "Gợi ý hiển thị, ví dụ L_G____. Độ dài khớp đáp án được kiểm tra khi authoring (12.02).",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "choices": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "choice_key",
+              "label"
+            ],
+            "properties": {
+              "choice_key": {
+                "type": "string",
+                "enum": [
+                  "A",
+                  "B",
+                  "C",
+                  "D"
+                ]
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              }
+            }
+          }
+        },
+        "image_asset_id": {
+          "description": "Tham chiếu asset_id của một file role=image trong cùng manifest.",
+          "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id"
+        },
+        "duration_ms": {
+          "type": "integer",
+          "minimum": 3000,
+          "maximum": 120000
+        },
+        "base_score": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": [
+            "easy",
+            "normal",
+            "hard"
+          ]
+        },
+        "explanation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "description": "Bằng giới hạn round_result.explanation để công bố được nguyên văn."
+        },
+        "is_enabled": {
+          "type": "boolean"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "question_type": {
+                "enum": [
+                  "exact_word",
+                  "image_word"
+                ]
+              }
+            },
+            "required": [
+              "question_type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "answer": {
+                "$ref": "urn:live-quiz-studio:contracts:game-pack-content:v1#/$defs/trimmed_text_answer"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "question_type": {
+                "const": "multiple_choice"
+              }
+            },
+            "required": [
+              "question_type"
+            ]
+          },
+          "then": {
+            "required": [
+              "choices"
+            ],
+            "properties": {
+              "answer": {
+                "type": "string",
+                "enum": [
+                  "A",
+                  "B",
+                  "C",
+                  "D"
+                ]
+              },
+              "choices": true
+            }
+          },
+          "else": {
+            "properties": {
+              "choices": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "question_type": {
+                "const": "exact_number"
+              }
+            },
+            "required": [
+              "question_type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "answer": {
+                "type": "string",
+                "pattern": "^-?(0|[1-9][0-9]{0,14})(\\.[0-9]{1,6})?$"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "question_type": {
+                "const": "image_word"
+              }
+            },
+            "required": [
+              "question_type"
+            ]
+          },
+          "then": {
+            "required": [
+              "image_asset_id"
+            ],
+            "properties": {
+              "image_asset_id": true
+            }
+          }
+        }
+      ],
+      "description": "Giống game-pack-content.v1 $defs/question nhưng không có question_id (server cấp). Contract test bảo đảm hai định nghĩa không lệch nhau."
+    }
+  }
+}

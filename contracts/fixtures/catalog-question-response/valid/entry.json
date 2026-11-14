@@ -1,0 +1,25 @@
+{
+  "fixture_version": 1,
+  "description": "Câu hỏi đã lưu.",
+  "expected_valid": true,
+  "message": {
+    "schema_version": 1,
+    "entry": {
+      "game_pack_id": "pack-household-objects",
+      "position": 1,
+      "updated_at": "2026-11-15T09:00:00.000Z",
+      "question": {
+        "question_id": "question-lighter",
+        "question_type": "exact_word",
+        "topic": "Học tiếng Anh",
+        "prompt": "Cái bật lửa tiếng Anh là gì?",
+        "answer": "LIGHTER",
+        "display_pattern": "L_G____",
+        "duration_ms": 10000,
+        "base_score": 100,
+        "difficulty": "normal",
+        "is_enabled": true
+      }
+    }
+  }
+}

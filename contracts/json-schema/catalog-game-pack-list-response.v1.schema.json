@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:live-quiz-studio:contracts:catalog-game-pack-list-response:v1",
+  "title": "CatalogGamePackListResponse",
+  "description": "Game pack, mới cập nhật trước (GET /v1/catalog/game-packs?category_id=).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "game_packs"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "game_packs": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "$ref": "urn:live-quiz-studio:contracts:catalog-game-pack-response:v1#/$defs/game_pack"
+      }
+    }
+  }
+}

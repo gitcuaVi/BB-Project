@@ -1,0 +1,9 @@
+{
+  "fixture_version": 1,
+  "description": "Title rỗng.",
+  "expected_valid": false,
+  "message": {
+    "schema_version": 1,
+    "title": ""
+  }
+}

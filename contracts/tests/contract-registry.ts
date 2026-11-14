@@ -104,5 +104,9 @@ export function compileSchema(schema: ContractSchema): ValidateFunction {
   for (const shared of loadSharedSchemas()) {
     ajv.addSchema(shared.document);
   }
+  // Schema top-level có thể $ref sang schema top-level khác bằng URN (ví dụ list → item).
+  for (const other of loadSchemas()) {
+    if (other.fileName !== schema.fileName) ajv.addSchema(other.document);
+  }
   return ajv.compile(schema.document);
 }

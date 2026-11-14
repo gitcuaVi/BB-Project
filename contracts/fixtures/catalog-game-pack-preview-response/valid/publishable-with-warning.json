@@ -1,0 +1,22 @@
+{
+  "fixture_version": 1,
+  "description": "Có cảnh báo trùng nhưng vẫn publish được.",
+  "expected_valid": true,
+  "message": {
+    "schema_version": 1,
+    "game_pack_id": "pack-household-objects",
+    "question_count": 3,
+    "enabled_question_count": 3,
+    "is_publishable": true,
+    "issues": [
+      {
+        "severity": "warning",
+        "code": "duplicate_prompt",
+        "question_ids": [
+          "question-a",
+          "question-b"
+        ]
+      }
+    ]
+  }
+}

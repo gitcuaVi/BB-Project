@@ -63,7 +63,9 @@
               "enum": [
                 "invalid_request",
                 "unsupported_schema_version",
-                "summary_inconsistent"
+                "summary_inconsistent",
+                "question_invalid",
+                "asset_invalid"
               ]
             },
             "is_retryable": {
@@ -101,7 +103,8 @@
               "enum": [
                 "package_not_found",
                 "package_file_not_found",
-                "device_not_found"
+                "device_not_found",
+                "catalog_item_not_found"
               ]
             },
             "is_retryable": {
@@ -119,7 +122,8 @@
                 "summary_conflict",
                 "sync_cursor_expired",
                 "studio_version_unsupported",
-                "range_not_satisfiable"
+                "range_not_satisfiable",
+                "game_pack_archived"
               ]
             },
             "is_retryable": {

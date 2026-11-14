@@ -237,6 +237,187 @@ export type ActivationCodeResponse = {
   readonly expires_at: UtcTimestamp;
 };
 
+// ---- catalog-asset-response.v1.schema.json
+
+/** Ảnh đã upload và kiểm (POST /v1/catalog/game-packs/{id}/assets, multipart field `file`). Định dạng xác định từ nội dung file, không tin tên/Content-Type; file sai/hỏng/quá lớn bị từ chối với asset_invalid nên không bao giờ vào package. */
+export type CatalogAssetResponse = {
+  readonly schema_version: 1;
+  readonly asset: CatalogAssetResponseAsset;
+};
+
+export type CatalogAssetResponseAsset = {
+  readonly asset_id: OpaqueId;
+  readonly game_pack_id: OpaqueId;
+  readonly role: "image";
+  readonly media_type: "image/png" | "image/jpeg" | "image/webp";
+  readonly size_bytes: number;
+  readonly sha256: Sha256Hex;
+  readonly width: number;
+  readonly height: number;
+  readonly created_at: UtcTimestamp;
+};
+
+// ---- catalog-category-list-response.v1.schema.json
+
+/** Mọi category, sắp theo title (GET /v1/catalog/categories). */
+export type CatalogCategoryListResponse = {
+  readonly schema_version: 1;
+  readonly categories: readonly CatalogCategoryResponseCategory[];
+};
+
+// ---- catalog-category-response.v1.schema.json
+
+/** Một category. */
+export type CatalogCategoryResponse = {
+  readonly schema_version: 1;
+  readonly category: CatalogCategoryResponseCategory;
+};
+
+export type CatalogCategoryResponseCategory = {
+  readonly category_id: OpaqueId;
+  readonly title: string;
+  readonly description?: string;
+  readonly game_pack_count: number;
+  readonly created_at: UtcTimestamp;
+  readonly updated_at: UtcTimestamp;
+};
+
+// ---- catalog-category-write-request.v1.schema.json
+
+/** Tạo/sửa category (POST /v1/catalog/categories, PUT /v1/catalog/categories/{category_id}). Cần scope catalog.write. */
+export type CatalogCategoryWriteRequest = {
+  readonly schema_version: 1;
+  readonly title: string;
+  readonly description?: string;
+};
+
+// ---- catalog-game-pack-list-response.v1.schema.json
+
+/** Game pack, mới cập nhật trước (GET /v1/catalog/game-packs?category_id=). */
+export type CatalogGamePackListResponse = {
+  readonly schema_version: 1;
+  readonly game_packs: readonly CatalogGamePackResponseGamePack[];
+};
+
+// ---- catalog-game-pack-preview-response.v1.schema.json
+
+/** Kiểm tra bản nháp trước khi publish (GET /v1/catalog/game-packs/{id}/preview). Có issue blocking → is_publishable = false. */
+export type CatalogGamePackPreviewResponse = {
+  readonly schema_version: 1;
+  readonly game_pack_id: OpaqueId;
+  readonly question_count: number;
+  readonly enabled_question_count: number;
+  readonly is_publishable: boolean;
+  readonly issues: readonly {
+    readonly severity: "blocking" | "warning";
+    readonly code: "no_enabled_questions" | "image_asset_missing" | "duplicate_prompt" | "duplicate_answer";
+    readonly question_ids: readonly OpaqueId[];
+  }[];
+};
+
+// ---- catalog-game-pack-response.v1.schema.json
+
+/** Bản nháp game pack và trạng thái authoring. */
+export type CatalogGamePackResponse = {
+  readonly schema_version: 1;
+  readonly game_pack: CatalogGamePackResponseGamePack;
+};
+
+export type CatalogGamePackResponseGamePack = {
+  readonly game_pack_id: OpaqueId;
+  readonly category_id: OpaqueId;
+  readonly title: string;
+  readonly description?: string;
+  /** draft: đang soạn, sửa được. archived: ngừng soạn, không sửa được. */
+  readonly status: "draft" | "archived";
+  readonly question_count: number;
+  /** Có từ 12.03 khi đã publish ít nhất một lần. */
+  readonly latest_published_version?: SemanticVersion;
+  readonly created_at: UtcTimestamp;
+  readonly updated_at: UtcTimestamp;
+};
+
+// ---- catalog-game-pack-write-request.v1.schema.json
+
+/** Tạo/sửa bản nháp game pack. Chỉ sửa được khi status = draft; nội dung đã publish là immutable (12.03). */
+export type CatalogGamePackWriteRequest = {
+  readonly schema_version: 1;
+  readonly category_id: OpaqueId;
+  readonly title: string;
+  readonly description?: string;
+};
+
+// ---- catalog-question-list-response.v1.schema.json
+
+/** Câu hỏi của bản nháp theo position. */
+export type CatalogQuestionListResponse = {
+  readonly schema_version: 1;
+  readonly game_pack_id: OpaqueId;
+  readonly entries: readonly CatalogQuestionResponseEntry[];
+};
+
+// ---- catalog-question-response.v1.schema.json
+
+/** Một câu hỏi trong bản nháp, đúng định dạng sẽ vào game-pack-content khi publish. */
+export type CatalogQuestionResponse = {
+  readonly schema_version: 1;
+  readonly entry: CatalogQuestionResponseEntry;
+};
+
+export type CatalogQuestionResponseEntry = {
+  readonly game_pack_id: OpaqueId;
+  readonly position: number;
+  readonly updated_at: UtcTimestamp;
+  readonly question: GamePackContentQuestion;
+};
+
+// ---- catalog-question-write-request.v1.schema.json
+
+/** Tạo/sửa câu hỏi trong bản nháp (POST /v1/catalog/game-packs/{id}/questions, PUT /v1/catalog/questions/{question_id}). Ngoài schema còn kiểm: display_pattern khớp đáp án theo từng ký tự, choices chứa đáp án, image_asset_id thuộc cùng game pack. */
+export type CatalogQuestionWriteRequest = {
+  readonly schema_version: 1;
+  /** Thứ tự trong game pack (1 = đầu). Bỏ qua → cuối danh sách. */
+  readonly position?: number;
+  readonly question: CatalogQuestionWriteRequestQuestionBody;
+};
+
+/** Giống game-pack-content.v1 $defs/question nhưng không có question_id (server cấp). Contract test bảo đảm hai định nghĩa không lệch nhau. */
+export type CatalogQuestionWriteRequestQuestionBody = {
+  readonly topic?: string;
+  readonly prompt: string;
+  /** Gợi ý hiển thị, ví dụ L_G____. Độ dài khớp đáp án được kiểm tra khi authoring (12.02). */
+  readonly display_pattern?: string;
+  readonly choices?: readonly {
+    readonly choice_key: "A" | "B" | "C" | "D";
+    readonly label: string;
+  }[];
+  /** Tham chiếu asset_id của một file role=image trong cùng manifest. */
+  readonly image_asset_id?: OpaqueId;
+  readonly duration_ms: number;
+  readonly base_score: number;
+  readonly difficulty: "easy" | "normal" | "hard";
+  /** Bằng giới hạn round_result.explanation để công bố được nguyên văn. */
+  readonly explanation?: string;
+  readonly is_enabled: boolean;
+} & (
+  | {
+    readonly question_type: "exact_word";
+    readonly answer: GamePackContentTrimmedTextAnswer;
+    }
+  | {
+    readonly question_type: "multiple_choice";
+    readonly answer: "A" | "B" | "C" | "D";
+    }
+  | {
+    readonly question_type: "exact_number";
+    readonly answer: string;
+    }
+  | {
+    readonly question_type: "image_word";
+    readonly answer: GamePackContentTrimmedTextAnswer;
+    }
+);
+
 // ---- cloud-api-error.v1.schema.json
 
 /** Body của mọi phản hồi lỗi 4xx/5xx từ Cloud Core API. Logic client chỉ dựa vào error.code; message chỉ để hiển thị. Mỗi code thuộc đúng một category. */
@@ -249,7 +430,7 @@ export type CloudApiError = {
 
 export type CloudApiErrorCloudError = {
   readonly category?: "validation";
-  readonly code?: "invalid_request" | "unsupported_schema_version" | "summary_inconsistent";
+  readonly code?: "invalid_request" | "unsupported_schema_version" | "summary_inconsistent" | "question_invalid" | "asset_invalid";
   readonly is_retryable?: false;
 } | {
   readonly category?: "unauthorized";
@@ -257,11 +438,11 @@ export type CloudApiErrorCloudError = {
   readonly is_retryable?: false;
 } | {
   readonly category?: "not_found";
-  readonly code?: "package_not_found" | "package_file_not_found" | "device_not_found";
+  readonly code?: "package_not_found" | "package_file_not_found" | "device_not_found" | "catalog_item_not_found";
   readonly is_retryable?: false;
 } | {
   readonly category?: "conflict";
-  readonly code?: "summary_conflict" | "sync_cursor_expired" | "studio_version_unsupported" | "range_not_satisfiable";
+  readonly code?: "summary_conflict" | "sync_cursor_expired" | "studio_version_unsupported" | "range_not_satisfiable" | "game_pack_archived";
   readonly is_retryable?: false;
 } | {
   readonly category?: "unavailable";

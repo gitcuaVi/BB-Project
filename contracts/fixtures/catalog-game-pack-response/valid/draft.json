@@ -1,0 +1,17 @@
+{
+  "fixture_version": 1,
+  "description": "Bản nháp chưa publish.",
+  "expected_valid": true,
+  "message": {
+    "schema_version": 1,
+    "game_pack": {
+      "game_pack_id": "pack-household-objects",
+      "category_id": "category-english",
+      "title": "Đồ vật trong nhà",
+      "status": "draft",
+      "question_count": 20,
+      "created_at": "2026-11-15T09:00:00.000Z",
+      "updated_at": "2026-11-15T09:00:00.000Z"
+    }
+  }
+}

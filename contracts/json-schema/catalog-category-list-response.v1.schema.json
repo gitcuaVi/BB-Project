@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:live-quiz-studio:contracts:catalog-category-list-response:v1",
+  "title": "CatalogCategoryListResponse",
+  "description": "Mọi category, sắp theo title (GET /v1/catalog/categories).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "categories"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "categories": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "$ref": "urn:live-quiz-studio:contracts:catalog-category-response:v1#/$defs/category"
+      }
+    }
+  }
+}

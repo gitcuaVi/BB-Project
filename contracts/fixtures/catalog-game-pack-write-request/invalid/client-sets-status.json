@@ -1,0 +1,11 @@
+{
+  "fixture_version": 1,
+  "description": "Client không tự đổi status qua body.",
+  "expected_valid": false,
+  "message": {
+    "schema_version": 1,
+    "category_id": "category-english",
+    "title": "X",
+    "status": "archived"
+  }
+}

@@ -6,135 +6,1212 @@
     "description": "Hợp đồng giữa web quản trị/tài khoản và services/core-api: đăng nhập người dùng, activation code và quản lý thiết bị. Body định nghĩa bằng JSON Schema trong ../json-schema. Studio dùng cloud-core.v1."
   },
   "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
-  "servers": [{ "url": "https://api.example.invalid", "description": "Placeholder; URL thật cấu hình theo môi trường." }],
-  "security": [{ "userBearer": [] }],
+  "servers": [
+    {
+      "url": "https://api.example.invalid",
+      "description": "Placeholder; URL thật cấu hình theo môi trường."
+    }
+  ],
+  "security": [
+    {
+      "userBearer": []
+    }
+  ],
   "tags": [
-    { "name": "auth", "description": "Đăng nhập và token người dùng" },
-    { "name": "account", "description": "Activation code và thiết bị của người dùng hiện tại" }
+    {
+      "name": "auth",
+      "description": "Đăng nhập và token người dùng"
+    },
+    {
+      "name": "account",
+      "description": "Activation code và thiết bị của người dùng hiện tại"
+    },
+    {
+      "name": "catalog",
+      "description": "Soạn category, game pack, câu hỏi và asset (scope catalog.read / catalog.write)"
+    }
   ],
   "paths": {
     "/v1/auth/login": {
       "post": {
         "operationId": "loginUser",
-        "tags": ["auth"],
+        "tags": [
+          "auth"
+        ],
         "summary": "Đăng nhập bằng email + mật khẩu.",
         "description": "Sai email hay sai mật khẩu đều trả invalid_credentials (không tiết lộ email có tồn tại). Bị rate limit theo email + IP.",
         "security": [],
         "requestBody": {
           "required": true,
-          "content": { "application/json": { "schema": { "$ref": "../json-schema/user-login-request.v1.schema.json" } } }
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../json-schema/user-login-request.v1.schema.json"
+              }
+            }
+          }
         },
         "responses": {
           "200": {
             "description": "Đăng nhập thành công.",
-            "content": { "application/json": { "schema": { "$ref": "../json-schema/user-token-response.v1.schema.json" } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/user-token-response.v1.schema.json"
+                }
+              }
+            }
           },
-          "400": { "$ref": "#/components/responses/InvalidRequest" },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
           "401": {
             "description": "Sai thông tin đăng nhập.",
-            "x-error-codes": ["invalid_credentials"],
-            "content": { "application/json": { "schema": { "$ref": "../json-schema/cloud-api-error.v1.schema.json" } } }
+            "x-error-codes": [
+              "invalid_credentials"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/cloud-api-error.v1.schema.json"
+                }
+              }
+            }
           },
-          "429": { "$ref": "#/components/responses/RateLimited" },
-          "500": { "$ref": "#/components/responses/InternalError" },
-          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
         }
       }
     },
     "/v1/auth/user-token/refresh": {
       "post": {
         "operationId": "refreshUserToken",
-        "tags": ["auth"],
+        "tags": [
+          "auth"
+        ],
         "summary": "Xoay vòng refresh token của người dùng.",
         "security": [],
         "requestBody": {
           "required": true,
-          "content": { "application/json": { "schema": { "$ref": "../json-schema/user-token-refresh-request.v1.schema.json" } } }
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../json-schema/user-token-refresh-request.v1.schema.json"
+              }
+            }
+          }
         },
         "responses": {
           "200": {
             "description": "Cặp token mới; refresh token cũ hết hiệu lực.",
-            "content": { "application/json": { "schema": { "$ref": "../json-schema/user-token-response.v1.schema.json" } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/user-token-response.v1.schema.json"
+                }
+              }
+            }
           },
-          "400": { "$ref": "#/components/responses/InvalidRequest" },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
           "401": {
             "description": "Refresh token sai, đã dùng hoặc hết hạn.",
-            "x-error-codes": ["invalid_token", "token_expired"],
-            "content": { "application/json": { "schema": { "$ref": "../json-schema/cloud-api-error.v1.schema.json" } } }
+            "x-error-codes": [
+              "invalid_token",
+              "token_expired"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/cloud-api-error.v1.schema.json"
+                }
+              }
+            }
           },
-          "429": { "$ref": "#/components/responses/RateLimited" },
-          "500": { "$ref": "#/components/responses/InternalError" },
-          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
         }
       }
     },
     "/v1/auth/user-token/revoke": {
       "post": {
         "operationId": "revokeUserToken",
-        "tags": ["auth"],
+        "tags": [
+          "auth"
+        ],
         "summary": "Đăng xuất: thu hồi token hiện tại. Idempotent.",
         "responses": {
-          "204": { "description": "Đã thu hồi." },
-          "401": { "$ref": "#/components/responses/Unauthorized" },
-          "500": { "$ref": "#/components/responses/InternalError" },
-          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+          "204": {
+            "description": "Đã thu hồi."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
         }
       }
     },
     "/v1/me/activation-codes": {
       "post": {
         "operationId": "createActivationCode",
-        "tags": ["account"],
+        "tags": [
+          "account"
+        ],
         "summary": "Tạo activation code dùng một lần cho Studio (cần scope devices.manage).",
         "responses": {
           "201": {
             "description": "Code mới.",
-            "content": { "application/json": { "schema": { "$ref": "../json-schema/activation-code-response.v1.schema.json" } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/activation-code-response.v1.schema.json"
+                }
+              }
+            }
           },
-          "401": { "$ref": "#/components/responses/Unauthorized" },
-          "403": { "$ref": "#/components/responses/Forbidden" },
-          "429": { "$ref": "#/components/responses/RateLimited" },
-          "500": { "$ref": "#/components/responses/InternalError" },
-          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
         }
       }
     },
     "/v1/me/devices": {
       "get": {
         "operationId": "listMyDevices",
-        "tags": ["account"],
+        "tags": [
+          "account"
+        ],
         "summary": "Liệt kê thiết bị Studio của người dùng hiện tại (cần scope devices.manage).",
         "responses": {
           "200": {
             "description": "Danh sách thiết bị.",
-            "content": { "application/json": { "schema": { "$ref": "../json-schema/device-list-response.v1.schema.json" } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/device-list-response.v1.schema.json"
+                }
+              }
+            }
           },
-          "401": { "$ref": "#/components/responses/Unauthorized" },
-          "403": { "$ref": "#/components/responses/Forbidden" },
-          "500": { "$ref": "#/components/responses/InternalError" },
-          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
         }
       }
     },
     "/v1/me/devices/{device_id}/revoke": {
       "post": {
         "operationId": "revokeMyDevice",
-        "tags": ["account"],
+        "tags": [
+          "account"
+        ],
         "summary": "Thu hồi thiết bị: mọi token của nó hết hiệu lực ngay, sync mới bị từ chối với device_revoked. Idempotent.",
         "parameters": [
-          { "name": "device_id", "in": "path", "required": true, "schema": { "type": "string", "minLength": 1, "maxLength": 256 } }
+          {
+            "name": "device_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          }
         ],
         "responses": {
-          "204": { "description": "Đã thu hồi (hoặc đã bị thu hồi trước đó)." },
-          "401": { "$ref": "#/components/responses/Unauthorized" },
-          "403": { "$ref": "#/components/responses/Forbidden" },
+          "204": {
+            "description": "Đã thu hồi (hoặc đã bị thu hồi trước đó)."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
           "404": {
             "description": "Không có thiết bị này trong tài khoản (không phân biệt với thiết bị của người khác).",
-            "x-error-codes": ["device_not_found"],
-            "content": { "application/json": { "schema": { "$ref": "../json-schema/cloud-api-error.v1.schema.json" } } }
+            "x-error-codes": [
+              "device_not_found"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/cloud-api-error.v1.schema.json"
+                }
+              }
+            }
           },
-          "500": { "$ref": "#/components/responses/InternalError" },
-          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/catalog/categories": {
+      "get": {
+        "operationId": "listCategories",
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Liệt kê category (catalog.read).",
+        "responses": {
+          "200": {
+            "description": "Danh sách.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/catalog-category-list-response.v1.schema.json"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createCategory",
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Tạo category (catalog.write).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../json-schema/catalog-category-write-request.v1.schema.json"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Đã tạo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/catalog-category-response.v1.schema.json"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/catalog/categories/{category_id}": {
+      "put": {
+        "operationId": "updateCategory",
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Sửa category (catalog.write).",
+        "parameters": [
+          {
+            "name": "category_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../json-schema/catalog-category-write-request.v1.schema.json"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Đã sửa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/catalog-category-response.v1.schema.json"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "Không có mục này trong catalog.",
+            "x-error-codes": [
+              "catalog_item_not_found"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/cloud-api-error.v1.schema.json"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/catalog/game-packs": {
+      "get": {
+        "operationId": "listGamePacks",
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Liệt kê game pack, lọc theo category_id (catalog.read).",
+        "parameters": [
+          {
+            "name": "category_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Danh sách.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/catalog-game-pack-list-response.v1.schema.json"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createGamePack",
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Tạo bản nháp game pack (catalog.write).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../json-schema/catalog-game-pack-write-request.v1.schema.json"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Đã tạo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/catalog-game-pack-response.v1.schema.json"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "Không có mục này trong catalog.",
+            "x-error-codes": [
+              "catalog_item_not_found"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/cloud-api-error.v1.schema.json"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/catalog/game-packs/{game_pack_id}": {
+      "get": {
+        "operationId": "getGamePack",
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Xem game pack (catalog.read).",
+        "parameters": [
+          {
+            "name": "game_pack_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Game pack.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/catalog-game-pack-response.v1.schema.json"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "Không có mục này trong catalog.",
+            "x-error-codes": [
+              "catalog_item_not_found"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/cloud-api-error.v1.schema.json"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      },
+      "put": {
+        "operationId": "updateGamePack",
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Sửa bản nháp (catalog.write).",
+        "parameters": [
+          {
+            "name": "game_pack_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../json-schema/catalog-game-pack-write-request.v1.schema.json"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Đã sửa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/catalog-game-pack-response.v1.schema.json"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "Không có mục này trong catalog.",
+            "x-error-codes": [
+              "catalog_item_not_found"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/cloud-api-error.v1.schema.json"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Game pack đã archive, không sửa được.",
+            "x-error-codes": [
+              "game_pack_archived"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/cloud-api-error.v1.schema.json"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/catalog/game-packs/{game_pack_id}/archive": {
+      "post": {
+        "operationId": "archiveGamePack",
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Archive bản nháp; idempotent (catalog.write).",
+        "parameters": [
+          {
+            "name": "game_pack_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Đã archive.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/catalog-game-pack-response.v1.schema.json"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "Không có mục này trong catalog.",
+            "x-error-codes": [
+              "catalog_item_not_found"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/cloud-api-error.v1.schema.json"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/catalog/game-packs/{game_pack_id}/questions": {
+      "get": {
+        "operationId": "listQuestions",
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Câu hỏi của bản nháp theo position (catalog.read).",
+        "parameters": [
+          {
+            "name": "game_pack_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Danh sách.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/catalog-question-list-response.v1.schema.json"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "Không có mục này trong catalog.",
+            "x-error-codes": [
+              "catalog_item_not_found"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/cloud-api-error.v1.schema.json"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createQuestion",
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Thêm câu hỏi (catalog.write).",
+        "parameters": [
+          {
+            "name": "game_pack_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../json-schema/catalog-question-write-request.v1.schema.json"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Đã thêm.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/catalog-question-response.v1.schema.json"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "Không có mục này trong catalog.",
+            "x-error-codes": [
+              "catalog_item_not_found"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/cloud-api-error.v1.schema.json"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Game pack đã archive, không sửa được.",
+            "x-error-codes": [
+              "game_pack_archived"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/cloud-api-error.v1.schema.json"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Câu hỏi sai quy tắc authoring (display pattern, choices, asset).",
+            "x-error-codes": [
+              "question_invalid"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/cloud-api-error.v1.schema.json"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/catalog/questions/{question_id}": {
+      "put": {
+        "operationId": "updateQuestion",
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Sửa câu hỏi (catalog.write).",
+        "parameters": [
+          {
+            "name": "question_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../json-schema/catalog-question-write-request.v1.schema.json"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Đã sửa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/catalog-question-response.v1.schema.json"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "Không có mục này trong catalog.",
+            "x-error-codes": [
+              "catalog_item_not_found"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/cloud-api-error.v1.schema.json"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Game pack đã archive, không sửa được.",
+            "x-error-codes": [
+              "game_pack_archived"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/cloud-api-error.v1.schema.json"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Câu hỏi sai quy tắc authoring.",
+            "x-error-codes": [
+              "question_invalid"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/cloud-api-error.v1.schema.json"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteQuestion",
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Xóa câu hỏi khỏi bản nháp (catalog.write).",
+        "parameters": [
+          {
+            "name": "question_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Đã xóa."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "Không có mục này trong catalog.",
+            "x-error-codes": [
+              "catalog_item_not_found"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/cloud-api-error.v1.schema.json"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Game pack đã archive, không sửa được.",
+            "x-error-codes": [
+              "game_pack_archived"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/cloud-api-error.v1.schema.json"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/catalog/game-packs/{game_pack_id}/assets": {
+      "post": {
+        "operationId": "uploadAsset",
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Upload ảnh cho game pack (catalog.write). Định dạng xác định từ nội dung file.",
+        "parameters": [
+          {
+            "name": "game_pack_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "contentMediaType": "application/octet-stream"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Đã lưu.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/catalog-asset-response.v1.schema.json"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "Không có mục này trong catalog.",
+            "x-error-codes": [
+              "catalog_item_not_found"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/cloud-api-error.v1.schema.json"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Game pack đã archive, không sửa được.",
+            "x-error-codes": [
+              "game_pack_archived"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/cloud-api-error.v1.schema.json"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ảnh sai định dạng, hỏng hoặc quá lớn.",
+            "x-error-codes": [
+              "asset_invalid"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/cloud-api-error.v1.schema.json"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/catalog/game-packs/{game_pack_id}/preview": {
+      "get": {
+        "operationId": "previewGamePack",
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Kiểm tra bản nháp trước khi publish (catalog.read).",
+        "parameters": [
+          {
+            "name": "game_pack_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Kết quả kiểm tra.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/catalog-game-pack-preview-response.v1.schema.json"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "Không có mục này trong catalog.",
+            "x-error-codes": [
+              "catalog_item_not_found"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/cloud-api-error.v1.schema.json"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
         }
       }
     }
@@ -150,34 +1227,91 @@
     "responses": {
       "InvalidRequest": {
         "description": "Body/tham số không hợp lệ theo schema.",
-        "x-error-codes": ["invalid_request", "unsupported_schema_version"],
-        "content": { "application/json": { "schema": { "$ref": "../json-schema/cloud-api-error.v1.schema.json" } } }
+        "x-error-codes": [
+          "invalid_request",
+          "unsupported_schema_version"
+        ],
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../json-schema/cloud-api-error.v1.schema.json"
+            }
+          }
+        }
       },
       "Unauthorized": {
         "description": "Access token thiếu, sai hoặc hết hạn.",
-        "x-error-codes": ["invalid_token", "token_expired"],
-        "content": { "application/json": { "schema": { "$ref": "../json-schema/cloud-api-error.v1.schema.json" } } }
+        "x-error-codes": [
+          "invalid_token",
+          "token_expired"
+        ],
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../json-schema/cloud-api-error.v1.schema.json"
+            }
+          }
+        }
       },
       "Forbidden": {
         "description": "Role của người dùng không có scope cần thiết.",
-        "x-error-codes": ["insufficient_scope"],
-        "content": { "application/json": { "schema": { "$ref": "../json-schema/cloud-api-error.v1.schema.json" } } }
+        "x-error-codes": [
+          "insufficient_scope"
+        ],
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../json-schema/cloud-api-error.v1.schema.json"
+            }
+          }
+        }
       },
       "RateLimited": {
         "description": "Quá giới hạn tần suất; chờ retry_after_s.",
-        "x-error-codes": ["rate_limited"],
-        "headers": { "Retry-After": { "schema": { "type": "integer", "minimum": 1 } } },
-        "content": { "application/json": { "schema": { "$ref": "../json-schema/cloud-api-error.v1.schema.json" } } }
+        "x-error-codes": [
+          "rate_limited"
+        ],
+        "headers": {
+          "Retry-After": {
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../json-schema/cloud-api-error.v1.schema.json"
+            }
+          }
+        }
       },
       "InternalError": {
         "description": "Lỗi nội bộ; retry với backoff có giới hạn.",
-        "x-error-codes": ["internal_error"],
-        "content": { "application/json": { "schema": { "$ref": "../json-schema/cloud-api-error.v1.schema.json" } } }
+        "x-error-codes": [
+          "internal_error"
+        ],
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../json-schema/cloud-api-error.v1.schema.json"
+            }
+          }
+        }
       },
       "ServiceUnavailable": {
         "description": "Cloud tạm không phục vụ.",
-        "x-error-codes": ["service_unavailable"],
-        "content": { "application/json": { "schema": { "$ref": "../json-schema/cloud-api-error.v1.schema.json" } } }
+        "x-error-codes": [
+          "service_unavailable"
+        ],
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../json-schema/cloud-api-error.v1.schema.json"
+            }
+          }
+        }
       }
     }
   }

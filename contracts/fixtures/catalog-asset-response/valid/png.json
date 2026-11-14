@@ -1,0 +1,19 @@
+{
+  "fixture_version": 1,
+  "description": "Ảnh PNG đã kiểm.",
+  "expected_valid": true,
+  "message": {
+    "schema_version": 1,
+    "asset": {
+      "asset_id": "asset-cat-image",
+      "game_pack_id": "pack-household-objects",
+      "role": "image",
+      "media_type": "image/png",
+      "size_bytes": 48213,
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "width": 800,
+      "height": 600,
+      "created_at": "2026-11-15T09:00:00.000Z"
+    }
+  }
+}

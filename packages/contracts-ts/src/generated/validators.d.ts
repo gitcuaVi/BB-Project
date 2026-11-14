@@ -5,6 +5,17 @@ export interface GeneratedValidator {
 }
 
 export { validateActivationCodeResponse } from "./validators/activation-code-response.js";
+export { validateCatalogAssetResponse } from "./validators/catalog-asset-response.js";
+export { validateCatalogCategoryListResponse } from "./validators/catalog-category-list-response.js";
+export { validateCatalogCategoryResponse } from "./validators/catalog-category-response.js";
+export { validateCatalogCategoryWriteRequest } from "./validators/catalog-category-write-request.js";
+export { validateCatalogGamePackListResponse } from "./validators/catalog-game-pack-list-response.js";
+export { validateCatalogGamePackPreviewResponse } from "./validators/catalog-game-pack-preview-response.js";
+export { validateCatalogGamePackResponse } from "./validators/catalog-game-pack-response.js";
+export { validateCatalogGamePackWriteRequest } from "./validators/catalog-game-pack-write-request.js";
+export { validateCatalogQuestionListResponse } from "./validators/catalog-question-list-response.js";
+export { validateCatalogQuestionResponse } from "./validators/catalog-question-response.js";
+export { validateCatalogQuestionWriteRequest } from "./validators/catalog-question-write-request.js";
 export { validateCloudApiError } from "./validators/cloud-api-error.js";
 export { validateContentPackageManifest } from "./validators/content-package-manifest.js";
 export { validateDeviceActivationRequest } from "./validators/device-activation-request.js";

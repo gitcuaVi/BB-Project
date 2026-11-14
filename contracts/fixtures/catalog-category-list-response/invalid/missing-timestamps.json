@@ -1,0 +1,16 @@
+{
+  "fixture_version": 1,
+  "description": "Category thiếu created_at.",
+  "expected_valid": false,
+  "message": {
+    "schema_version": 1,
+    "categories": [
+      {
+        "category_id": "c",
+        "title": "t",
+        "game_pack_count": 0,
+        "updated_at": "2026-11-15T09:00:00.000Z"
+      }
+    ]
+  }
+}

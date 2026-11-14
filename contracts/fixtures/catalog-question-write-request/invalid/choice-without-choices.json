@@ -1,0 +1,17 @@
+{
+  "fixture_version": 1,
+  "description": "multiple_choice thiếu choices.",
+  "expected_valid": false,
+  "message": {
+    "schema_version": 1,
+    "question": {
+      "question_type": "multiple_choice",
+      "prompt": "Cái ghế tiếng Anh là gì?",
+      "answer": "B",
+      "duration_ms": 8000,
+      "base_score": 80,
+      "difficulty": "easy",
+      "is_enabled": true
+    }
+  }
+}

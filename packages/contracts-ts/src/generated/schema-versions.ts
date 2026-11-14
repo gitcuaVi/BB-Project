@@ -2,6 +2,17 @@
 /** Major version (`schema_version`) mà package này hiểu, theo tên schema. */
 export const SCHEMA_VERSIONS = {
   "activation-code-response": 1,
+  "catalog-asset-response": 1,
+  "catalog-category-list-response": 1,
+  "catalog-category-response": 1,
+  "catalog-category-write-request": 1,
+  "catalog-game-pack-list-response": 1,
+  "catalog-game-pack-preview-response": 1,
+  "catalog-game-pack-response": 1,
+  "catalog-game-pack-write-request": 1,
+  "catalog-question-list-response": 1,
+  "catalog-question-response": 1,
+  "catalog-question-write-request": 1,
   "cloud-api-error": 1,
   "content-package-manifest": 1,
   "device-activation-request": 1,

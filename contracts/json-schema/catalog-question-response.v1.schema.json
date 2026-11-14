@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:live-quiz-studio:contracts:catalog-question-response:v1",
+  "title": "CatalogQuestionResponse",
+  "description": "Một câu hỏi trong bản nháp, đúng định dạng sẽ vào game-pack-content khi publish.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "entry"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "entry": {
+      "$ref": "#/$defs/entry"
+    }
+  },
+  "$defs": {
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "game_pack_id",
+        "position",
+        "updated_at",
+        "question"
+      ],
+      "properties": {
+        "game_pack_id": {
+          "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id"
+        },
+        "position": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "updated_at": {
+          "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/utc_timestamp"
+        },
+        "question": {
+          "$ref": "urn:live-quiz-studio:contracts:game-pack-content:v1#/$defs/question"
+        }
+      }
+    }
+  }
+}

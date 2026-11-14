@@ -1,0 +1,19 @@
+{
+  "fixture_version": 1,
+  "description": "Mã issue lạ.",
+  "expected_valid": false,
+  "message": {
+    "schema_version": 1,
+    "game_pack_id": "pack-household-objects",
+    "question_count": 3,
+    "enabled_question_count": 3,
+    "is_publishable": true,
+    "issues": [
+      {
+        "severity": "warning",
+        "code": "too_easy",
+        "question_ids": []
+      }
+    ]
+  }
+}

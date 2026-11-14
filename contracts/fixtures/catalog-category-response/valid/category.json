@@ -1,0 +1,15 @@
+{
+  "fixture_version": 1,
+  "description": "Một category.",
+  "expected_valid": true,
+  "message": {
+    "schema_version": 1,
+    "category": {
+      "category_id": "category-english",
+      "title": "Học tiếng Anh",
+      "game_pack_count": 2,
+      "created_at": "2026-11-15T09:00:00.000Z",
+      "updated_at": "2026-11-15T09:00:00.000Z"
+    }
+  }
+}
