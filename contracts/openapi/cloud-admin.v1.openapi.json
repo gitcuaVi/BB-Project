@@ -1548,6 +1548,148 @@
           }
         }
       }
+    },
+    "/v1/catalog/game-packs/{game_pack_id}/versions/{game_pack_version}/deprecate": {
+      "post": {
+        "operationId": "deprecateVersion",
+        "tags": [
+          "publishing"
+        ],
+        "summary": "Đánh dấu deprecated: vẫn tải và chạy được, Studio không chọn mặc định (catalog.publish).",
+        "description": "Idempotent. Trạng thái chỉ tiến available → deprecated → revoked; gọi trên version đã revoked không đổi gì. Ghi change package_deprecated vào /v1/sync/changes.",
+        "parameters": [
+          {
+            "name": "game_pack_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          },
+          {
+            "name": "game_pack_version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Trạng thái sau thao tác (không đổi nếu đã ở mức này hoặc cao hơn).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/catalog-published-version-response.v1.schema.json"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "Không có game pack hoặc version này.",
+            "x-error-codes": [
+              "catalog_item_not_found"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/cloud-api-error.v1.schema.json"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/catalog/game-packs/{game_pack_id}/versions/{game_pack_version}/revoke": {
+      "post": {
+        "operationId": "revokeVersion",
+        "tags": [
+          "publishing"
+        ],
+        "summary": "Thu hồi: không dùng cho phiên mới và không phục vụ tải nữa (catalog.publish).",
+        "description": "Idempotent, không thể hoàn tác (muốn dùng lại nội dung thì republish thành version mới). Phiên đang chạy giữ version đã pin. Ghi change package_revoked vào /v1/sync/changes.",
+        "parameters": [
+          {
+            "name": "game_pack_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          },
+          {
+            "name": "game_pack_version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Trạng thái sau thao tác (không đổi nếu đã ở mức này hoặc cao hơn).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/catalog-published-version-response.v1.schema.json"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "Không có game pack hoặc version này.",
+            "x-error-codes": [
+              "catalog_item_not_found"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/cloud-api-error.v1.schema.json"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
     }
   },
   "components": {

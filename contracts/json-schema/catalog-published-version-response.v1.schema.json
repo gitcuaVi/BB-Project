@@ -63,7 +63,7 @@
           "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/semantic_version"
         },
         "status": {
-          "description": "available: tải và chạy được. deprecated/revoked do 12.04 đặt; trạng thái chỉ tiến, không lùi.",
+          "description": "available: tải và chạy được. deprecated: vẫn tải và chạy được, không chọn mặc định. revoked: không dùng cho phiên mới, không phục vụ tải. Chỉ tiến, không lùi (POST .../deprecate, .../revoke).",
           "type": "string",
           "enum": [
             "available",

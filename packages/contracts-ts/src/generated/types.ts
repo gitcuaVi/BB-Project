@@ -382,7 +382,7 @@ export type CatalogPublishedVersionResponsePublishedVersion = {
   readonly version_bump: "initial" | "major" | "minor" | "patch";
   /** Có khi version này là rollback: nội dung lấy từ version cũ này, version cũ không bị sửa. */
   readonly republished_from_version?: SemanticVersion;
-  /** available: tải và chạy được. deprecated/revoked do 12.04 đặt; trạng thái chỉ tiến, không lùi. */
+  /** available: tải và chạy được. deprecated: vẫn tải và chạy được, không chọn mặc định. revoked: không dùng cho phiên mới, không phục vụ tải. Chỉ tiến, không lùi (POST .../deprecate, .../revoke). */
   readonly status: "available" | "deprecated" | "revoked";
   readonly published_at: UtcTimestamp;
   readonly minimum_studio_version: SemanticVersion;
