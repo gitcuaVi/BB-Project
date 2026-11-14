@@ -6,6 +6,8 @@ use App\Http\Controllers\Api\V1\Catalog\GamePackController;
 use App\Http\Controllers\Api\V1\Catalog\PublishingController;
 use App\Http\Controllers\Api\V1\Catalog\QuestionController;
 use App\Http\Controllers\Api\V1\DeviceAuthController;
+use App\Http\Controllers\Api\V1\Studio\PackageController;
+use App\Http\Controllers\Api\V1\Studio\SyncController;
 use App\Http\Controllers\Api\V1\UserAuthController;
 use Illuminate\Support\Facades\Route;
 
@@ -18,6 +20,13 @@ Route::prefix('v1')->group(function (): void {
     Route::post('devices/activate', [DeviceAuthController::class, 'activate'])->middleware('throttle:core-device-activation');
     Route::post('auth/token/refresh', [DeviceAuthController::class, 'refresh'])->middleware('throttle:core-token-refresh');
     Route::post('auth/token/revoke', [DeviceAuthController::class, 'revoke'])->middleware('auth.bearer:device');
+
+    // Studio: đồng bộ catalog và tải package.
+    Route::get('sync/changes', [SyncController::class, 'changes'])->middleware('auth.bearer:device,studio.sync.read');
+    Route::middleware('auth.bearer:device,studio.package.download')->prefix('packages/{packageId}')->group(function (): void {
+        Route::get('manifest', [PackageController::class, 'manifest']);
+        Route::get('files/{sha256}', [PackageController::class, 'file']);
+    });
 
     // Tài khoản người dùng.
     Route::post('auth/login', [UserAuthController::class, 'login'])->middleware('throttle:core-login');
@@ -50,6 +59,8 @@ Route::prefix('v1')->group(function (): void {
     Route::middleware('auth.bearer:user,catalog.publish')->prefix('catalog')->group(function (): void {
         Route::post('game-packs/{gamePackId}/publish', [PublishingController::class, 'publish']);
         Route::post('game-packs/{gamePackId}/versions/{gamePackVersion}/republish', [PublishingController::class, 'republish']);
+        Route::post('game-packs/{gamePackId}/versions/{gamePackVersion}/deprecate', [PublishingController::class, 'deprecate']);
+        Route::post('game-packs/{gamePackId}/versions/{gamePackVersion}/revoke', [PublishingController::class, 'revoke']);
     });
 
     Route::middleware('auth.bearer:user,devices.manage')->group(function (): void {

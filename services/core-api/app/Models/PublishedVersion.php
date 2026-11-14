@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Publishing\VersionBump;
+use App\Sync\PackageStatus;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
@@ -25,7 +26,7 @@ use LogicException;
  * @property int $version_patch
  * @property VersionBump $version_bump
  * @property string|null $republished_from_version
- * @property string $status
+ * @property PackageStatus $status
  * @property string $title
  * @property string $category_id
  * @property string $category_title
@@ -90,6 +91,7 @@ class PublishedVersion extends Model
     {
         return [
             'version_bump' => VersionBump::class,
+            'status' => PackageStatus::class,
             'version_major' => 'integer', 'version_minor' => 'integer', 'version_patch' => 'integer',
             'question_count' => 'integer', 'total_size_bytes' => 'integer', 'manifest_size_bytes' => 'integer',
             'published_at' => 'immutable_datetime',

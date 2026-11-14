@@ -13,6 +13,9 @@ use App\Models\GamePack;
 use App\Models\PublishedPackageFile;
 use App\Models\PublishedVersion;
 use App\Models\Question;
+use App\Sync\ChangeFeed;
+use App\Sync\ChangeType;
+use App\Sync\PackageStatus;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -29,6 +32,7 @@ final class Publisher
         private readonly PreviewBuilder $preview,
         private readonly PackageBuilder $builder,
         private readonly PackageBlobStore $blobs,
+        private readonly ChangeFeed $feed,
         private readonly string $minimumStudioFloor,
     ) {}
 
@@ -86,6 +90,7 @@ final class Publisher
             $identity = new PackageIdentity(strtolower((string) Str::ulid()), $pack->id, $version);
             $package = $this->builder->build($content, $identity, $publishedAt, $minimumStudio);
             $record = $this->store($identity, $content, $package, $bump, $republishedFrom, $minimumStudio, $userId, $publishedAt);
+            $this->feed->record($record, ChangeType::Published, $publishedAt);
             $pack->forceFill(['latest_published_version' => (string) $version])->save();
 
             return new PublishOutcome($record, $package->manifest, true);
@@ -103,7 +108,7 @@ final class Publisher
             'version_patch' => $identity->version->patch,
             'version_bump' => $bump,
             'republished_from_version' => $republishedFrom,
-            'status' => 'available',
+            'status' => PackageStatus::Available,
             'title' => $content->title,
             'category_id' => $content->categoryId,
             'category_title' => $content->categoryTitle,

@@ -19,7 +19,7 @@ final class PublishedVersionPresenter
             'game_pack_version' => $version->game_pack_version,
             'version_bump' => $version->version_bump->value,
             'republished_from_version' => $version->republished_from_version,
-            'status' => $version->status,
+            'status' => $version->status->value,
             'published_at' => UtcTime::format($version->published_at),
             'minimum_studio_version' => $version->minimum_studio_version,
             'question_count' => $version->question_count,

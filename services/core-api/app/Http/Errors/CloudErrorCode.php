@@ -28,6 +28,10 @@ enum CloudErrorCode: string
     case CatalogItemNotFound = 'catalog_item_not_found';
     case GamePackArchived = 'game_pack_archived';
     case GamePackNotPublishable = 'game_pack_not_publishable';
+    case PackageNotFound = 'package_not_found';
+    case PackageFileNotFound = 'package_file_not_found';
+    case SyncCursorExpired = 'sync_cursor_expired';
+    case RangeNotSatisfiable = 'range_not_satisfiable';
 
     public function category(): string
     {
@@ -35,8 +39,9 @@ enum CloudErrorCode: string
             self::InvalidRequest, self::UnsupportedSchemaVersion, self::QuestionInvalid, self::AssetInvalid => 'validation',
             self::InvalidToken, self::TokenExpired, self::DeviceRevoked, self::ActivationCodeInvalid,
             self::InvalidCredentials, self::InsufficientScope => 'unauthorized',
-            self::DeviceNotFound, self::CatalogItemNotFound => 'not_found',
-            self::StudioVersionUnsupported, self::GamePackArchived, self::GamePackNotPublishable => 'conflict',
+            self::DeviceNotFound, self::CatalogItemNotFound, self::PackageNotFound, self::PackageFileNotFound => 'not_found',
+            self::StudioVersionUnsupported, self::GamePackArchived, self::GamePackNotPublishable,
+            self::SyncCursorExpired, self::RangeNotSatisfiable => 'conflict',
             self::RateLimited, self::ServiceUnavailable => 'unavailable',
             self::InternalError => 'internal',
         };
@@ -50,8 +55,10 @@ enum CloudErrorCode: string
             self::InvalidToken, self::TokenExpired, self::DeviceRevoked, self::ActivationCodeInvalid,
             self::InvalidCredentials => 401,
             self::QuestionInvalid, self::AssetInvalid => 422,
-            self::DeviceNotFound, self::CatalogItemNotFound => 404,
+            self::DeviceNotFound, self::CatalogItemNotFound, self::PackageNotFound, self::PackageFileNotFound => 404,
             self::StudioVersionUnsupported, self::GamePackArchived, self::GamePackNotPublishable => 409,
+            self::SyncCursorExpired => 410,
+            self::RangeNotSatisfiable => 416,
             self::RateLimited => 429,
             self::ServiceUnavailable => 503,
             self::InternalError => 500,

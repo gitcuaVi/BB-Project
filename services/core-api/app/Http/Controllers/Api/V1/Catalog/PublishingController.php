@@ -13,6 +13,8 @@ use App\Publishing\PublishedVersionPresenter;
 use App\Publishing\Publisher;
 use App\Publishing\PublishOutcome;
 use App\Publishing\SemanticVersion;
+use App\Sync\ChangeType;
+use App\Sync\VersionLifecycle;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -47,6 +49,26 @@ final class PublishingController extends CatalogController
     public function show(string $gamePackId, string $gamePackVersion, Publisher $publisher): JsonResponse
     {
         $version = self::version(self::gamePack($gamePackId)->id, $gamePackVersion);
+
+        return new JsonResponse(['schema_version' => 1, 'published_version' => PublishedVersionPresenter::version($version), 'manifest' => $publisher->manifestOf($version)]);
+    }
+
+    public function deprecate(Request $request, string $gamePackId, string $gamePackVersion, VersionLifecycle $lifecycle, Publisher $publisher): JsonResponse
+    {
+        return $this->advance($request, $gamePackId, $gamePackVersion, ChangeType::Deprecated, $lifecycle, $publisher);
+    }
+
+    public function revoke(Request $request, string $gamePackId, string $gamePackVersion, VersionLifecycle $lifecycle, Publisher $publisher): JsonResponse
+    {
+        return $this->advance($request, $gamePackId, $gamePackVersion, ChangeType::Revoked, $lifecycle, $publisher);
+    }
+
+    private function advance(Request $request, string $gamePackId, string $gamePackVersion, ChangeType $change, VersionLifecycle $lifecycle, Publisher $publisher): JsonResponse
+    {
+        $version = self::version(self::gamePack($gamePackId)->id, $gamePackVersion);
+        if ($lifecycle->advance($version, $change)) {
+            $this->recordChange($request, 'catalog_version_'.$version->status->value, 'published_version', $version->id);
+        }
 
         return new JsonResponse(['schema_version' => 1, 'published_version' => PublishedVersionPresenter::version($version), 'manifest' => $publisher->manifestOf($version)]);
     }

@@ -10,6 +10,7 @@ use App\Publishing\PackageBlobStore;
 use App\Publishing\PackageBuilder;
 use App\Publishing\PackageSigner;
 use App\Publishing\Publisher;
+use App\Sync\ChangeFeed;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Http\Request;
@@ -29,6 +30,7 @@ class AppServiceProvider extends ServiceProvider
             $app->make(PreviewBuilder::class),
             $app->make(PackageBuilder::class),
             $app->make(PackageBlobStore::class),
+            $app->make(ChangeFeed::class),
             (string) config('core.packages.minimum_studio_version'),
         ));
     }
