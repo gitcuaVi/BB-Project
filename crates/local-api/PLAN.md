@@ -12,6 +12,9 @@ Phục vụ Control UI và OBS Overlay qua HTTP/WebSocket chỉ trên loopback.
 - [ ] Port selection và lock file.
 - [ ] Health/readiness endpoints.
 - [ ] Graceful shutdown.
+- [ ] Phục vụ overlay build tại `/overlay/`, kèm header CSP giống `apps/overlay/index.html`.
+- [ ] Avatar proxy `GET /avatar?src=<https-url>` cho Overlay (07.04): chỉ https, giới hạn kích thước và định dạng ảnh, có cache, timeout.
+- [ ] Route audio voice `GET /voice/<voice_job_id>` cho Overlay (07.05), theo contract audio của 10.04.
 
 ### 05.02 — Authentication
 

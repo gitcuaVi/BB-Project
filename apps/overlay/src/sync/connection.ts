@@ -4,7 +4,7 @@
  */
 import type { EffectView, StateSyncClientMessage } from "../contract/types.ts";
 import { isValidClientMessage, parseStreamMessage } from "../contract/validate.ts";
-import { type OverlayState, applyStreamMessage, helloMessage, initialOverlayState, rejectInvalidMessage } from "./overlayState.ts";
+import { type OverlayState, type VoiceObservation, applyStreamMessage, helloMessage, initialOverlayState, rejectInvalidMessage } from "./overlayState.ts";
 
 export type ConnectionStatus = "connecting" | "connected" | "reconnecting" | "stopped";
 
@@ -30,6 +30,7 @@ export interface ConnectionEnvironment {
 export interface ConnectionListener {
   readonly onState: (state: OverlayState, status: ConnectionStatus) => void;
   readonly onEffects: (effects: readonly EffectView[]) => void;
+  readonly onVoice?: (observation: VoiceObservation) => void;
 }
 
 /** Bọc WebSocket của trình duyệt thành `SocketLike`. */
@@ -134,6 +135,7 @@ export class OverlayConnection {
     this.state = transition.state;
     if (transition.outgoing !== null) this.send(transition.outgoing);
     if (transition.newEffects.length > 0) this.listener.onEffects(transition.newEffects);
+    if (parsed.ok && transition.voice !== null) this.listener.onVoice?.(transition.voice);
     this.notify();
   }
 

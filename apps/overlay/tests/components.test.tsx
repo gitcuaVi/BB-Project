@@ -52,9 +52,9 @@ describe("overlay rendering", () => {
   });
 
   it("shows question, pattern and choices while accepting answers", () => {
-    render(<OverlayRoot view={viewOf("multiple-choice-accepting")} connection="connected" frameClock={manualFrameClock(0).clock} />);
+    const { container } = render(<OverlayRoot view={viewOf("multiple-choice-accepting")} connection="connected" frameClock={manualFrameClock(0).clock} />);
     expect(screen.getByRole("heading", { name: "Thủ đô của Úc?" })).toBeTruthy();
-    expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual(["ASydney", "BCanberra", "CMelbourne", "DPerth"]);
+    expect(Array.from(container.querySelectorAll(".choices__item"), (item) => item.textContent)).toEqual(["ASydney", "BCanberra", "CMelbourne", "DPerth"]);
   });
 
   it("hides the prompt while preparing", () => {
@@ -74,11 +74,11 @@ describe("overlay rendering", () => {
 
   it("renders the result with winner and counts", () => {
     const view = viewOf("round-announcing");
-    render(<OverlayRoot view={view} connection="connected" />);
+    const { container } = render(<OverlayRoot view={view} connection="connected" />);
     const result = view.round?.result;
     if (result?.winner == null) throw new Error("fixture must have a winner");
     expect(screen.getByText(result.answer)).toBeTruthy();
-    expect(screen.getByText(result.winner.participant.display_name)).toBeTruthy();
+    expect(container.querySelector(".result__winner-name")?.textContent).toBe(result.winner.participant.display_name);
     expect(screen.getByText(`${result.correct_users_count} / ${result.unique_participants_count} người trả lời đúng`)).toBeTruthy();
   });
 
@@ -91,8 +91,8 @@ describe("overlay rendering", () => {
       return { ...round, result: { ...round.result, winner: { ...winner, participant: { ...winner.participant, display_name: "<img src=x onerror=alert(1)>Kyn" } } } };
     });
     const { container } = render(<OverlayRoot view={hostile} connection="connected" />);
-    expect(container.querySelector("img")).toBeNull();
-    expect(screen.getByText("<img src=x onerror=alert(1)>Kyn")).toBeTruthy();
+    expect(container.querySelector("img[src=x], [onerror]")).toBeNull();
+    expect(container.querySelector(".result__winner-name")?.textContent).toBe("<img src=x onerror=alert(1)>Kyn");
   });
 
   it("shows the AI voice disclosure when enabled", () => {

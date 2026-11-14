@@ -13,6 +13,7 @@ import type {
   SessionView,
   StateSyncClientMessage,
   StreamMessage,
+  VoiceJob,
   VoiceView,
 } from "../contract/types.ts";
 import { type SyncCursor, decideSyncAction } from "./syncRules.ts";
@@ -44,10 +45,17 @@ export interface OverlayState {
   readonly seenEffectIds: readonly string[];
 }
 
+/** Job voice vừa quan sát được và nguồn của nó (quy tắc phát khác nhau, xem audio/voicePlayback.ts). */
+export interface VoiceObservation {
+  readonly job: VoiceJob | null;
+  readonly source: "snapshot" | "delta";
+}
+
 export interface Transition {
   readonly state: OverlayState;
   readonly outgoing: StateSyncClientMessage | null;
   readonly newEffects: readonly EffectView[];
+  readonly voice: VoiceObservation | null;
 }
 
 export const initialOverlayState: OverlayState = { cursor: null, view: null, seenEffectIds: [] };
@@ -142,6 +150,7 @@ export function applyStreamMessage(state: OverlayState, message: StreamMessage, 
         state: { ...state, cursor: decision.cursor, view: viewFromSnapshot(message, localReceivedAtMs) },
         outgoing: null,
         newEffects: [],
+        voice: { job: message.voice.current_job, source: "snapshot" },
       };
     case "apply_delta": {
       if (message.message_type !== "delta" || state.view === null) break;
@@ -150,22 +159,23 @@ export function applyStreamMessage(state: OverlayState, message: StreamMessage, 
         state: { cursor: decision.cursor, view: applyDelta(state.view, message, localReceivedAtMs), seenEffectIds: seen },
         outgoing: null,
         newEffects: effects,
+        voice: message.delta_type === "voice_updated" ? { job: message.payload.voice.current_job, source: "delta" } : null,
       };
     }
     case "request_resync":
       if (decision.cursor === null || decision.resyncReason === undefined) break;
-      return { state: { ...state, cursor: decision.cursor }, outgoing: resyncRequest(decision.cursor, decision.resyncReason), newEffects: [] };
+      return { state: { ...state, cursor: decision.cursor }, outgoing: resyncRequest(decision.cursor, decision.resyncReason), newEffects: [], voice: null };
     case "ignore_duplicate":
     case "await_snapshot":
-      return { state: { ...state, cursor: decision.cursor }, outgoing: null, newEffects: [] };
+      return { state: { ...state, cursor: decision.cursor }, outgoing: null, newEffects: [], voice: null };
   }
-  return { state, outgoing: null, newEffects: [] };
+  return { state, outgoing: null, newEffects: [], voice: null };
 }
 
 /** Message không qua validator: không đoán, xin snapshot lại nếu đang có stream. */
 export function rejectInvalidMessage(state: OverlayState): Transition {
   const cursor = state.cursor;
-  if (cursor === null || cursor.isAwaitingSnapshot) return { state, outgoing: null, newEffects: [] };
+  if (cursor === null || cursor.isAwaitingSnapshot) return { state, outgoing: null, newEffects: [], voice: null };
   const awaiting = { ...cursor, isAwaitingSnapshot: true };
-  return { state: { ...state, cursor: awaiting }, outgoing: resyncRequest(cursor, "apply_failed"), newEffects: [] };
+  return { state: { ...state, cursor: awaiting }, outgoing: resyncRequest(cursor, "apply_failed"), newEffects: [], voice: null };
 }

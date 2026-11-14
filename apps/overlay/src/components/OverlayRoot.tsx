@@ -3,6 +3,10 @@ import type { GameView } from "../sync/overlayState.ts";
 import { type FrameClock, TimerBar, browserFrameClock } from "./TimerBar.tsx";
 import { QuestionPanel } from "./QuestionPanel.tsx";
 import { RoundStatus } from "./RoundStatus.tsx";
+import { ChatFeed } from "./ChatFeed.tsx";
+import { LeaderboardPanel } from "./LeaderboardPanel.tsx";
+import { EffectLayer } from "./EffectLayer.tsx";
+import type { ActiveEffect } from "../effects/effectScheduler.ts";
 
 const CONNECTION_LABELS: Record<Exclude<ConnectionStatus, "connected">, string> = {
   connecting: "Đang kết nối Live Quiz Studio…",
@@ -11,9 +15,10 @@ const CONNECTION_LABELS: Record<Exclude<ConnectionStatus, "connected">, string> 
 };
 
 /** Bố cục 9:16: header → câu hỏi → timer → chat → leaderboard → quà tặng. Chỉ render state. */
-export function OverlayRoot({ view, connection, frameClock = browserFrameClock }: {
+export function OverlayRoot({ view, connection, effects = [], frameClock = browserFrameClock }: {
   readonly view: GameView | null;
   readonly connection: ConnectionStatus;
+  readonly effects?: readonly ActiveEffect[];
   readonly frameClock?: FrameClock;
 }) {
   const round = view?.round ?? null;
@@ -44,11 +49,14 @@ export function OverlayRoot({ view, connection, frameClock = browserFrameClock }
         {round?.timer != null && view !== null && <TimerBar timer={round.timer} clock={view.clock} frameClock={frameClock} />}
         {round !== null && <RoundStatus roundState={round.round_state} result={round.result} />}
       </div>
-      <div className="region region--chat" aria-label="Bình luận" />
-      <div className="region region--leaderboard" aria-label="Bảng xếp hạng" />
+      <div className="region region--chat">{view !== null && <ChatFeed comments={view.recentComments} />}</div>
+      <div className="region region--leaderboard">
+        {view !== null && <LeaderboardPanel leaderboard={view.leaderboard} roundWinner={round?.result?.winner?.participant ?? null} />}
+      </div>
       <footer className="region region--gifts">
         {view?.voice.is_ai_voice_enabled === true && <span className="disclosure">Giọng đọc do AI tạo</span>}
       </footer>
+      <EffectLayer effects={effects} />
     </main>
   );
 }
