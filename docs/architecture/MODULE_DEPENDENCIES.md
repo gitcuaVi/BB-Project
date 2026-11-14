@@ -1,0 +1,78 @@
+# Quan hệ và dependency module
+
+## Dependency direction
+
+```text
+contracts
+   │
+   ▼
+domain ◄──────── connector-core
+   │                    ▲
+   ├────► game-engine   ├── connector-youtube
+   │          │         └── connector-tiktok
+   │          ├──► persistence-sqlite
+   │          ├──► local-api
+   │          └──► voice-runtime
+   │                    │
+   ▼                    ▼
+overlay ◄──────── local-api/audio stream
+studio  ◄──────── local-api
+obs-integration ◄─ studio/voice lifecycle
+
+cloud core-api ◄── contracts
+studio sync ─────► cloud core-api
+```
+
+Mũi tên thể hiện module bên trái/đầu mũi tên được module kia sử dụng. Core không được phụ thuộc ngược ra adapter.
+
+## Ownership matrix
+
+| Chức năng | Owner | Không được sở hữu bởi |
+|---|---|---|
+| Chuẩn hóa/chấm đáp án | `crates/domain` | Overlay, connector, Laravel, AI |
+| State phiên/vòng | `crates/game-engine` | Studio, Overlay |
+| Lưu local | `persistence-sqlite` | Domain |
+| HTTP/WebSocket local | `local-api` | Domain |
+| Chuyển raw platform event | Connector tương ứng | Game Engine |
+| Hiển thị 9:16 | `apps/overlay` | Game Engine |
+| Điều khiển người dùng | `apps/studio` | Overlay |
+| Tạo/phát giọng | `voice-runtime` | Domain |
+| OBS scene/audio | `obs-integration` | Connector |
+| Kho nội dung cloud | `services/core-api` | SQLite local |
+| Data contracts | `contracts` | Module tự định nghĩa bản riêng |
+
+## Import rules
+
+### Được phép
+
+- Adapter import core trait/type.
+- Game Engine gọi domain service.
+- Local API gọi application command của Game Engine.
+- UI import generated contract types.
+- Cloud và local cùng implement contract đã version.
+
+### Không được phép
+
+- Domain import Axum, SQLx, OpenAI SDK hoặc platform SDK.
+- Overlay import scoring rule.
+- Connector gọi thẳng SQLite leaderboard.
+- Laravel điều khiển timer/vòng đang live.
+- Voice Runtime sửa RoundResult.
+- Studio gửi PlatformEvent giả ngoài simulator/dev mode.
+
+## Quy trình thêm dependency
+
+1. Xác định owner của behavior.
+2. Kiểm tra dependency direction.
+3. Nếu core cần capability bên ngoài, định nghĩa port/trait trong core-side module.
+4. Adapter implement trait.
+5. Thêm contract/integration test.
+6. Nếu đổi ranh giới, tạo ADR.
+
+## Tài liệu liên quan
+
+- [Quy tắc code chung](../standards/CODING_STANDARDS.md)
+- [Functional flows](./FUNCTIONAL_FLOWS.md)
+- [Contract rules](./CONTRACT_RULES.md)
+- [Chỉ mục triển khai](../../IMPLEMENTATION_INDEX.md)
+

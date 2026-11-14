@@ -1,0 +1,94 @@
+# Chỉ mục triển khai Live Quiz Studio
+
+Tài liệu này là điểm bắt đầu cho toàn bộ quá trình code. Kiến trúc tổng nằm tại [LIVE_QUIZ_STUDIO_IMPLEMENTATION_PLAN.md](./LIVE_QUIZ_STUDIO_IMPLEMENTATION_PLAN.md).
+
+## Quy tắc thực hiện
+
+1. Thực hiện theo thứ tự dependency bên dưới.
+2. Không bắt đầu plan kế tiếp khi tiêu chí nghiệm thu của plan hiện tại chưa đạt.
+3. Mỗi commit chỉ nên hoàn thành một work package.
+4. Mọi thay đổi contract phải cập nhật schema, fixture và consumer tests trước.
+5. Mỗi module phải có unit test; tích hợp liên module nằm trong `tests/`.
+6. Không đưa TikTok connector vào production nếu chưa có phương thức truy cập hợp lệ.
+
+## Trạng thái
+
+- `[ ]` Chưa bắt đầu
+- `[~]` Đang thực hiện
+- `[x]` Hoàn thành và đã nghiệm thu
+- `[!]` Bị chặn, phải ghi lý do trong plan tương ứng
+
+## Thứ tự triển khai bắt buộc
+
+| Thứ tự | Module | Plan | Phụ thuộc |
+|---:|---|---|---|
+| 00 | Contracts | [contracts/PLAN.md](./contracts/PLAN.md) | Không |
+| 01 | Rust Domain | [crates/domain/PLAN.md](./crates/domain/PLAN.md) | Contracts |
+| 02 | SQLite Persistence | [crates/persistence-sqlite/PLAN.md](./crates/persistence-sqlite/PLAN.md) | Domain |
+| 03 | Game Engine | [crates/game-engine/PLAN.md](./crates/game-engine/PLAN.md) | Domain, Persistence |
+| 04 | Connector Core | [crates/connector-core/PLAN.md](./crates/connector-core/PLAN.md) | Contracts, Domain |
+| 05 | Local API | [crates/local-api/PLAN.md](./crates/local-api/PLAN.md) | Game Engine |
+| 06 | Event Simulator | [tools/event-simulator/PLAN.md](./tools/event-simulator/PLAN.md) | Contracts, Local API |
+| 07 | OBS Overlay | [apps/overlay/PLAN.md](./apps/overlay/PLAN.md) | Contracts, Local API |
+| 08 | Studio Desktop | [apps/studio/PLAN.md](./apps/studio/PLAN.md) | Local API, Overlay |
+| 09 | YouTube Connector | [crates/connector-youtube/PLAN.md](./crates/connector-youtube/PLAN.md) | Connector Core |
+| 10 | Voice Runtime | [crates/voice-runtime/PLAN.md](./crates/voice-runtime/PLAN.md) | Game Engine, Overlay |
+| 11 | OBS Integration | [crates/obs-integration/PLAN.md](./crates/obs-integration/PLAN.md) | Studio, Voice Runtime |
+| 12 | Cloud Core API | [services/core-api/PLAN.md](./services/core-api/PLAN.md) | Contracts |
+| 13 | Shared UI/SDK | [packages/PLAN.md](./packages/PLAN.md) | Contracts, Overlay, Studio |
+| 14 | TikTok Connector | [crates/connector-tiktok/PLAN.md](./crates/connector-tiktok/PLAN.md) | Quyền nền tảng, Connector Core |
+| 15 | Kiểm thử hệ thống | [tests/PLAN.md](./tests/PLAN.md) | Tất cả module cần kiểm thử |
+| 16 | Hạ tầng và phát hành | [infrastructure/PLAN.md](./infrastructure/PLAN.md) | Build ổn định |
+
+## Mốc sản phẩm
+
+### Milestone A — Game chạy hoàn toàn bằng dữ liệu giả
+
+- [ ] Contracts v1 ổn định.
+- [ ] Domain chấm exact-word đúng.
+- [ ] Game Engine chạy state machine.
+- [ ] Simulator phát comment giả.
+- [ ] Overlay hiển thị câu hỏi, timer và kết quả.
+
+### Milestone B — Live thật trên YouTube
+
+- [ ] OAuth và YouTube streaming chat hoạt động.
+- [ ] Dedup/reconnect không chấm trùng.
+- [ ] OBS nhận overlay và âm thanh.
+- [ ] Voice đọc người thắng và có fallback.
+
+### Milestone C — Kho nội dung cloud
+
+- [ ] Laravel quản lý category/game pack/question.
+- [ ] Publish version và signed package.
+- [ ] Studio đồng bộ, pin version và chạy offline.
+
+### Milestone D — Production
+
+- [ ] Signed Windows installer.
+- [ ] Auto-update có xác minh chữ ký.
+- [ ] Security, load và endurance tests đạt yêu cầu.
+- [ ] Support bundle và runbook hoàn chỉnh.
+
+## Definition of Ready cho một work package
+
+- Input/output đã rõ.
+- Contract liên quan đã tồn tại.
+- Không còn quyết định kiến trúc chưa chốt.
+- Có test cases và tiêu chí nghiệm thu.
+- Không phụ thuộc một API chưa được cấp quyền.
+
+## Definition of Done cho một work package
+
+- Code, test và tài liệu hoàn tất.
+- Không còn cảnh báo lint/type-check.
+- Test tự động chạy trong CI.
+- Không log secret hoặc PII ngoài quy định.
+- Đã cập nhật trạng thái trong plan.
+
+## Tài liệu liên quan
+
+- [Chỉ mục tài liệu](./docs/README.md)
+- [Quy tắc code chung](./docs/standards/CODING_STANDARDS.md)
+- [Quan hệ module](./docs/architecture/MODULE_DEPENDENCIES.md)
+- [Kế hoạch kiến trúc tổng](./LIVE_QUIZ_STUDIO_IMPLEMENTATION_PLAN.md)

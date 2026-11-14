@@ -1,0 +1,18 @@
+# 08.03 — Live control
+
+- [ ] Preview overlay.
+- [ ] Prepare/start/close/skip round.
+- [ ] Hiển thị participants, correct count và leaderboard.
+- [ ] Voice replay/cancel và emergency stop.
+- [ ] Confirmation cho hành động phá hủy phiên.
+
+## Nghiệm thu
+
+- Nút enable/disable theo state thực từ Engine.
+- Double click không gửi command hai lần.
+
+## Tài liệu liên quan
+
+- [Studio plan](../PLAN.md)
+- [Game Command contract](../../../contracts/plans/02-game-command.md)
+- [Game Engine plan](../../../crates/game-engine/PLAN.md)

@@ -1,0 +1,155 @@
+# Luồng chức năng xuyên module
+
+## 1. Khởi động ứng dụng
+
+```text
+Tauri Shell
+→ single-instance lock
+→ mở credential vault
+→ khởi động Rust runtime
+→ mở SQLite và chạy migration
+→ khôi phục snapshot nếu có
+→ start Local API loopback
+→ Control UI kết nối WebSocket
+→ hiển thị preflight
+```
+
+Owner chính: `apps/studio`, `local-api`, `persistence-sqlite`, `game-engine`.
+
+## 2. Đồng bộ bộ câu hỏi
+
+```text
+Studio → Cloud manifest(cursor)
+Cloud → changed packages + checksums
+Studio → download package/assets
+Persistence → verify checksum/signature
+Persistence → transaction activate package
+Studio → cập nhật catalog local
+```
+
+Không được activate package thiếu hoặc sửa published version.
+
+## 3. Bắt đầu phiên live
+
+```text
+Control UI → StartSession command
+Local API → authenticate + validate
+Game Engine → pin content version
+Game Engine → persist SessionStarted
+Game Engine → emit snapshot
+Overlay → render waiting/preparing
+```
+
+Cloud không nằm trên đường start nếu entitlement/cache còn hợp lệ.
+
+## 4. Chạy một vòng
+
+```text
+PrepareRound
+→ load question/assets
+→ COUNTDOWN
+→ ACCEPTING_ANSWERS với monotonic deadline
+→ platform comments đi vào connector
+→ Connector Core tạo PlatformEvent
+→ Game Engine deduplicate và kiểm tra state/time
+→ Domain normalize + score
+→ deadline đóng vòng
+→ commit RoundResult + leaderboard
+→ ANNOUNCING
+→ SHOWING_RESULT
+→ next round
+```
+
+Game Engine là owner của mọi transition.
+
+## 5. Nhận bình luận
+
+```text
+Platform API
+→ platform-specific parser
+→ validate size/required fields
+→ normalize identity/event ID
+→ PlatformEvent contract
+→ bounded ingestion queue
+→ event dedup
+→ first-answer policy
+→ domain scoring
+→ persistence + overlay delta
+```
+
+Thứ tự thắng dựa trên thời điểm local nhận event, không dựa trên UI timestamp.
+
+## 6. Công bố kết quả bằng giọng nói
+
+```text
+RoundResult committed
+→ VoiceJob created
+→ sanitize winner display name
+→ deterministic announcement template
+→ OpenAI adapter tạo audio chunks
+→ bounded audio queue
+→ Overlay phát audio vào OBS
+→ playback acknowledgement
+→ VoiceJob completed
+→ Game Engine tiếp tục
+```
+
+Nếu OpenAI lỗi: local TTS → prerecorded clip → skip voice sau timeout. RoundResult không thay đổi.
+
+## 7. Overlay reconnect
+
+```text
+Overlay mất WebSocket
+→ reconnect với token
+→ gửi last sequence
+→ nếu sequence còn trong buffer: replay delta
+→ nếu không: gửi full snapshot
+→ Overlay apply atomically
+```
+
+Effect/audio completed không được phát lại chỉ vì reconnect.
+
+## 8. Connector reconnect
+
+```text
+Connector disconnected
+→ health=degraded/reconnecting
+→ exponential backoff
+→ resume bằng cursor/token nếu có
+→ PlatformEvent đi qua dedup
+→ health=connected
+```
+
+Nếu nền tảng không đảm bảo resume, UI phải cảnh báo khoảng dữ liệu có thể bị thiếu.
+
+## 9. Crash recovery
+
+```text
+Process restart
+→ load latest valid snapshot
+→ replay event log tail
+→ validate invariant
+→ phát hiện incomplete session
+→ người điều khiển chọn continue/safely terminate
+```
+
+Không tự động tiếp tục phát audio cũ sau restart.
+
+## 10. Kết thúc phiên và báo cáo
+
+```text
+CompleteSession command
+→ freeze final leaderboard
+→ persist SessionCompleted
+→ generate local summary
+→ idempotent upload cloud khi online
+→ retention job xử lý raw data
+```
+
+## Tài liệu liên quan
+
+- [Module dependencies](./MODULE_DEPENDENCIES.md)
+- [Contract rules](./CONTRACT_RULES.md)
+- [Hướng dẫn đọc code](../operations/READING_GUIDE.md)
+- [Game Engine plan](../../crates/game-engine/PLAN.md)
+

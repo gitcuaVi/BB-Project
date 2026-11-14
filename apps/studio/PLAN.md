@@ -1,0 +1,25 @@
+# Module plan: Studio Desktop
+
+## Mục tiêu
+
+Ứng dụng Tauri cho streamer cấu hình, kiểm tra và điều khiển toàn bộ buổi live.
+
+## Work packages
+
+1. [Desktop shell](./plans/01-desktop-shell.md)
+2. [Onboarding và preflight](./plans/02-onboarding.md)
+3. [Live control](./plans/03-live-control.md)
+4. [Settings và secrets](./plans/04-settings-secrets.md)
+
+## Nghiệm thu module
+
+- Cài và chạy trên Windows target.
+- Không để API key/token trong frontend bundle.
+- Control UI phản ánh state từ Engine, không tự giả định state.
+
+## Tài liệu liên quan
+
+- [TypeScript standards](../../docs/standards/TYPESCRIPT.md)
+- [Local API plan](../../crates/local-api/PLAN.md)
+- [OBS Integration plan](../../crates/obs-integration/PLAN.md)
+- [Hướng dẫn đọc code](../../docs/operations/READING_GUIDE.md)

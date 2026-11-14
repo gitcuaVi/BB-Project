@@ -1,0 +1,43 @@
+# Module plan: OBS Integration
+
+## Mục tiêu
+
+Thiết lập Browser Source, kiểm tra OBS, điều khiển scene/audio có sự đồng ý và giữ overlay ổn định.
+
+## Work packages
+
+### 11.01 — Browser Source setup
+
+- [ ] Sinh local overlay URL/token.
+- [ ] Hướng dẫn hoặc tạo source 1080×1920.
+- [ ] Bật control audio via OBS.
+
+### 11.02 — OBS WebSocket client
+
+- [ ] Pair/authenticate.
+- [ ] Health và current scene.
+- [ ] Source visibility và scene switch commands.
+
+### 11.03 — Audio ducking
+
+- [ ] Giảm nhạc khi voice bắt đầu.
+- [ ] Khôi phục volume khi voice done/timeout.
+- [ ] Idempotent restore khi crash.
+
+### 11.04 — Diagnostics
+
+- [ ] Detect Browser Source offline/reload.
+- [ ] Test pattern và test tone.
+- [ ] Preflight status.
+
+## Nghiệm thu
+
+- Không tự start/stop stream nếu người dùng chưa xác nhận.
+- Crash giữa ducking không để nhạc bị giảm vĩnh viễn.
+
+## Tài liệu liên quan
+
+- [Studio plan](../../apps/studio/PLAN.md)
+- [Overlay plan](../../apps/overlay/PLAN.md)
+- [Voice Runtime plan](../voice-runtime/PLAN.md)
+- [Troubleshooting map](../../docs/operations/TROUBLESHOOTING_MAP.md)

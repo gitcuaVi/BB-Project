@@ -1,0 +1,21 @@
+# Architecture Decision Records
+
+Mỗi quyết định lớn tạo file `NNNN-title.md` gồm Context, Decision, Alternatives, Consequences và Status.
+
+ADR cần tạo trước khi code:
+
+- [ ] 0001 — Local-first runtime.
+- [ ] 0002 — Rust domain/game engine.
+- [ ] 0003 — Tauri desktop shell.
+- [ ] 0004 — OBS Browser Source overlay.
+- [ ] 0005 — SQLite event log và snapshot.
+- [ ] 0006 — Platform connector boundary.
+- [ ] 0007 — OpenAI voice adapter và fallback.
+- [ ] 0008 — Laravel cloud control plane.
+
+## Tài liệu liên quan
+
+- [Documentation standards](../standards/DOCUMENTATION.md)
+- [Module dependencies](../architecture/MODULE_DEPENDENCIES.md)
+- [Kế hoạch kiến trúc tổng](../../LIVE_QUIZ_STUDIO_IMPLEMENTATION_PLAN.md)
+- [Chỉ mục tài liệu](../README.md)
