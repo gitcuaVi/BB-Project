@@ -1,0 +1,140 @@
+{
+  "leaderboard": {
+    "entries": [
+      {
+        "correct_answers_count": 2,
+        "participant": {
+          "display_name": "kyn",
+          "platform": "youtube",
+          "platform_user_id": "kyn"
+        },
+        "previous_rank": 1,
+        "rank": 1,
+        "total_correct_response_time_ms": 6000,
+        "total_score": 270
+      },
+      {
+        "correct_answers_count": 1,
+        "participant": {
+          "display_name": "minh",
+          "platform": "youtube",
+          "platform_user_id": "minh"
+        },
+        "previous_rank": 2,
+        "rank": 2,
+        "total_correct_response_time_ms": 500,
+        "total_score": 147
+      },
+      {
+        "correct_answers_count": 1,
+        "participant": {
+          "display_name": "lan",
+          "platform": "youtube",
+          "platform_user_id": "lan"
+        },
+        "previous_rank": 3,
+        "rank": 3,
+        "total_correct_response_time_ms": 2000,
+        "total_score": 140
+      }
+    ],
+    "ranked_participants_count": 3
+  },
+  "rounds": [
+    {
+      "assessments": [
+        [
+          "e2",
+          "wrong_answer"
+        ],
+        [
+          "e3",
+          "already_answered"
+        ],
+        [
+          "e0",
+          "correct:140"
+        ],
+        [
+          "e1",
+          "correct:140"
+        ],
+        [
+          "e4",
+          "after_answer_window"
+        ]
+      ],
+      "result": {
+        "accepted_comment_count": 4,
+        "answer": "LIGHTER",
+        "correct_users_count": 2,
+        "explanation": "Lighter có nghĩa là cái bật lửa.",
+        "unique_participants_count": 3,
+        "winner": {
+          "participant": {
+            "display_name": "lan",
+            "platform": "youtube",
+            "platform_user_id": "lan"
+          },
+          "response_time_ms": 2000,
+          "round_score": 140
+        }
+      },
+      "round_id": "round-1"
+    },
+    {
+      "assessments": [
+        [
+          "e8",
+          "wrong_answer"
+        ],
+        [
+          "e5",
+          "correct:147"
+        ],
+        [
+          "e6",
+          "invalid_answer_format"
+        ],
+        [
+          "e7",
+          "correct:130"
+        ]
+      ],
+      "result": {
+        "accepted_comment_count": 4,
+        "answer": "B",
+        "correct_users_count": 2,
+        "explanation": "Lighter có nghĩa là cái bật lửa.",
+        "unique_participants_count": 3,
+        "winner": {
+          "participant": {
+            "display_name": "minh",
+            "platform": "youtube",
+            "platform_user_id": "minh"
+          },
+          "response_time_ms": 500,
+          "round_score": 147
+        }
+      },
+      "round_id": "round-2"
+    },
+    {
+      "assessments": [
+        [
+          "e9",
+          "wrong_answer"
+        ]
+      ],
+      "result": {
+        "accepted_comment_count": 1,
+        "answer": "LIGHTER",
+        "correct_users_count": 0,
+        "explanation": "Lighter có nghĩa là cái bật lửa.",
+        "unique_participants_count": 1,
+        "winner": null
+      },
+      "round_id": "round-3"
+    }
+  ]
+}

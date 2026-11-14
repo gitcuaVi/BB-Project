@@ -1,8 +1,9 @@
-// Dùng chung cho nhiều test binary; mỗi binary chỉ dùng một phần.
+//! Hỗ trợ test dùng chung cho nhiều test binary (mỗi binary chỉ dùng một phần).
+//! Bộ sinh input có seed cho property test, không cần dependency ngoài: cùng seed luôn sinh
+//! cùng chuỗi input, nên một case lỗi tái hiện được bằng seed in ra.
 #![allow(dead_code)]
 
-//! Bộ sinh input có seed cho property test, không cần dependency ngoài.
-//! Cùng seed luôn sinh cùng chuỗi input, nên một case lỗi tái hiện được bằng seed in ra.
+pub mod builders;
 
 /// xorshift64*: đủ tốt cho sinh test case; không dùng cho mục đích bảo mật.
 #[derive(Debug, Clone)]
