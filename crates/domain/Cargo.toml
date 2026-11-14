@@ -1,0 +1,18 @@
+[package]
+name = "live-quiz-domain"
+version = "0.1.0"
+description = "Quy tắc game thuần Rust: entities, chuẩn hóa, chấm điểm, leaderboard. Không phụ thuộc database, HTTP, nền tảng hay OpenAI."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+# Chỉ dùng để serialize domain type theo contracts v1; không kéo theo I/O.
+serde = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+
+[lints]
+workspace = true
