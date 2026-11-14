@@ -1,0 +1,16 @@
+{
+  "fixture_version": 1,
+  "description": "Gộp nhiều lượt thích thành một event.",
+  "expected_valid": true,
+  "message": {
+    "schema_version": 1,
+    "event_id": "sim-like-000001",
+    "platform": "simulator",
+    "room_id": "sim-room-1",
+    "event_type": "like_batch",
+    "user": { "platform_user_id": "sim-user-011", "display_name": "Liker" },
+    "content": { "like_count": 15 },
+    "occurred_at": "2026-11-14T12:01:01.000Z",
+    "local_received_at_monotonic_ms": 123501000
+  }
+}

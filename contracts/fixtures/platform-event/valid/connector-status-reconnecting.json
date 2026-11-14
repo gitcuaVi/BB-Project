@@ -1,0 +1,15 @@
+{
+  "fixture_version": 1,
+  "description": "Connector status không có user, kèm error_code ổn định.",
+  "expected_valid": true,
+  "message": {
+    "schema_version": 1,
+    "event_id": "yt-status-000001",
+    "platform": "youtube",
+    "room_id": "yt-livechat-room-a",
+    "event_type": "connector_status",
+    "content": { "status": "reconnecting", "error_code": "stream_closed_by_server" },
+    "occurred_at": "2026-11-14T12:02:00.000Z",
+    "local_received_at_monotonic_ms": 123600000
+  }
+}

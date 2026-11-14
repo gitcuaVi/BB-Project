@@ -1,0 +1,20 @@
+{
+  "fixture_version": 1,
+  "description": "avatar_url phải là https; javascript:/http: bị từ chối.",
+  "expected_valid": false,
+  "message": {
+    "schema_version": 1,
+    "event_id": "sim-msg-000022",
+    "platform": "simulator",
+    "room_id": "sim-room-1",
+    "event_type": "comment",
+    "user": {
+      "platform_user_id": "sim-user-022",
+      "display_name": "Bad Avatar",
+      "avatar_url": "javascript:alert(1)"
+    },
+    "content": { "text": "lighter" },
+    "occurred_at": "2026-11-14T12:00:07.000Z",
+    "local_received_at_monotonic_ms": 123458000
+  }
+}

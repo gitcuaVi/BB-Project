@@ -1,0 +1,16 @@
+{
+  "fixture_version": 1,
+  "description": "event_type comment nhưng content là payload gift.",
+  "expected_valid": false,
+  "message": {
+    "schema_version": 1,
+    "event_id": "sim-msg-000024",
+    "platform": "simulator",
+    "room_id": "sim-room-1",
+    "event_type": "comment",
+    "user": { "platform_user_id": "sim-user-024", "display_name": "Mixed" },
+    "content": { "gift_id": "rose", "gift_name": "Rose", "gift_count": 1 },
+    "occurred_at": "2026-11-14T12:01:00.000Z",
+    "local_received_at_monotonic_ms": 123500000
+  }
+}

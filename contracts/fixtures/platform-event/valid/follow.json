@@ -1,0 +1,16 @@
+{
+  "fixture_version": 1,
+  "description": "Follow có content rỗng.",
+  "expected_valid": true,
+  "message": {
+    "schema_version": 1,
+    "event_id": "sim-follow-000001",
+    "platform": "simulator",
+    "room_id": "sim-room-1",
+    "event_type": "follow",
+    "user": { "platform_user_id": "sim-user-012", "display_name": "Follower" },
+    "content": {},
+    "occurred_at": "2026-11-14T12:01:02.000Z",
+    "local_received_at_monotonic_ms": 123502000
+  }
+}

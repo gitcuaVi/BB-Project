@@ -1,0 +1,16 @@
+{
+  "fixture_version": 1,
+  "description": "Gift với số lượng; giá trị riêng nền tảng (nếu có) nằm trong extensions.",
+  "expected_valid": true,
+  "message": {
+    "schema_version": 1,
+    "event_id": "sim-gift-000001",
+    "platform": "simulator",
+    "room_id": "sim-room-1",
+    "event_type": "gift",
+    "user": { "platform_user_id": "sim-user-010", "display_name": "Gifter" },
+    "content": { "gift_id": "rose", "gift_name": "Rose", "gift_count": 5 },
+    "occurred_at": "2026-11-14T12:01:00.000Z",
+    "local_received_at_monotonic_ms": 123500000
+  }
+}

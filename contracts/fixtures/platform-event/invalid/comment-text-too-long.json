@@ -1,0 +1,21 @@
+{
+  "fixture_version": 1,
+  "description": "Boundary: text 501 ký tự vượt giới hạn 500.",
+  "expected_valid": false,
+  "message": {
+    "schema_version": 1,
+    "event_id": "sim-msg-000004",
+    "platform": "simulator",
+    "room_id": "sim-room-1",
+    "event_type": "comment",
+    "user": {
+      "platform_user_id": "sim-user-004",
+      "display_name": "Long Writer"
+    },
+    "content": {
+      "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "occurred_at": "2026-11-14T12:00:07.000Z",
+    "local_received_at_monotonic_ms": 123458000
+  }
+}

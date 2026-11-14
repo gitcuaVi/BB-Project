@@ -1,0 +1,19 @@
+{
+  "fixture_version": 1,
+  "description": "Display name rỗng vẫn hợp lệ vì định danh là platform_user_id.",
+  "expected_valid": true,
+  "message": {
+    "schema_version": 1,
+    "event_id": "sim-msg-000003",
+    "platform": "simulator",
+    "room_id": "sim-room-1",
+    "event_type": "comment",
+    "user": {
+      "platform_user_id": "sim-user-003",
+      "display_name": ""
+    },
+    "content": { "text": "LIGHTER" },
+    "occurred_at": "2026-11-14T12:00:06.500Z",
+    "local_received_at_monotonic_ms": 0
+  }
+}

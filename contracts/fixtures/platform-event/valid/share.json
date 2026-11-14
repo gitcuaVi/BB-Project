@@ -1,0 +1,16 @@
+{
+  "fixture_version": 1,
+  "description": "Share có content rỗng.",
+  "expected_valid": true,
+  "message": {
+    "schema_version": 1,
+    "event_id": "sim-share-000001",
+    "platform": "simulator",
+    "room_id": "sim-room-1",
+    "event_type": "share",
+    "user": { "platform_user_id": "sim-user-013", "display_name": "Sharer" },
+    "content": {},
+    "occurred_at": "2026-11-14T12:01:03.000Z",
+    "local_received_at_monotonic_ms": 123503000
+  }
+}

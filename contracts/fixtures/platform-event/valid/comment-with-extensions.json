@@ -1,0 +1,20 @@
+{
+  "fixture_version": 1,
+  "description": "Connector giữ field riêng trong extensions; consumer bỏ qua được.",
+  "expected_valid": true,
+  "message": {
+    "schema_version": 1,
+    "event_id": "yt-msg-000005",
+    "platform": "youtube",
+    "room_id": "yt-livechat-room-a",
+    "event_type": "comment",
+    "user": { "platform_user_id": "UC-fixture-viewer-005", "display_name": "Mod Five" },
+    "content": { "text": "lighter" },
+    "occurred_at": "2026-11-14T12:00:08.000Z",
+    "local_received_at_monotonic_ms": 123459000,
+    "extensions": {
+      "youtube_author_is_moderator": true,
+      "youtube_message_type": "textMessageEvent"
+    }
+  }
+}

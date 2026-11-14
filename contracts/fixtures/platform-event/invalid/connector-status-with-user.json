@@ -1,0 +1,16 @@
+{
+  "fixture_version": 1,
+  "description": "connector_status là event hệ thống, không được mang user.",
+  "expected_valid": false,
+  "message": {
+    "schema_version": 1,
+    "event_id": "yt-status-000002",
+    "platform": "youtube",
+    "room_id": "yt-livechat-room-a",
+    "event_type": "connector_status",
+    "user": { "platform_user_id": "UC-fixture-viewer-001", "display_name": "Viewer One" },
+    "content": { "status": "connected" },
+    "occurred_at": "2026-11-14T12:02:00.000Z",
+    "local_received_at_monotonic_ms": 123600000
+  }
+}

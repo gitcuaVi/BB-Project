@@ -1,0 +1,201 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:live-quiz-studio:contracts:platform-event:v1",
+  "title": "PlatformEvent",
+  "description": "Sự kiện chuẩn hóa từ connector nền tảng (comment, gift, follow, share, join, subscription, like_batch, connector_status). Connector chỉ chuyển raw event sang contract này; Game Engine không đọc raw event.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "event_id",
+    "platform",
+    "room_id",
+    "event_type",
+    "content",
+    "occurred_at",
+    "local_received_at_monotonic_ms"
+  ],
+  "properties": {
+    "schema_version": {
+      "description": "Major version của contract. Breaking change phải tăng số này.",
+      "const": 1
+    },
+    "event_id": {
+      "description": "ID opaque do nền tảng cấp (hoặc connector sinh ổn định). Cặp (platform, event_id) là khóa dedup.",
+      "$ref": "#/$defs/opaque_id"
+    },
+    "platform": {
+      "description": "Nền tảng nguồn. 'simulator' chỉ dùng cho dev/test.",
+      "type": "string",
+      "enum": ["youtube", "tiktok", "simulator"]
+    },
+    "room_id": {
+      "description": "ID opaque của phòng LIVE / live chat.",
+      "$ref": "#/$defs/opaque_id"
+    },
+    "event_type": {
+      "type": "string",
+      "enum": [
+        "comment",
+        "gift",
+        "like_batch",
+        "follow",
+        "share",
+        "join",
+        "subscription",
+        "connector_status"
+      ]
+    },
+    "user": {
+      "description": "Bắt buộc với mọi event_type trừ connector_status. Định danh người chơi là platform_user_id, không bao giờ là display_name.",
+      "$ref": "#/$defs/platform_user"
+    },
+    "content": {
+      "description": "Payload theo event_type; ràng buộc chi tiết ở allOf bên dưới.",
+      "type": "object"
+    },
+    "platform_created_at": {
+      "description": "Thời điểm nền tảng ghi nhận (UTC ISO-8601). Optional vì không phải nền tảng nào cũng cung cấp. Chỉ dùng cho audit, không dùng xếp hạng.",
+      "$ref": "#/$defs/utc_timestamp"
+    },
+    "occurred_at": {
+      "description": "Đồng hồ hệ thống UTC lúc connector nhận event. Dùng cho lưu trữ/audit; có thể nhảy nên không dùng để xếp hạng.",
+      "$ref": "#/$defs/utc_timestamp"
+    },
+    "local_received_at_monotonic_ms": {
+      "description": "Monotonic clock (ms) của runtime local lúc nhận event. Nguồn duy nhất để xét cửa sổ đáp án và người nhanh nhất.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "extensions": {
+      "description": "Field riêng của connector. Consumer phải bỏ qua được; Game Engine không dùng để chấm điểm.",
+      "type": "object",
+      "maxProperties": 32,
+      "propertyNames": { "maxLength": 64 }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "event_type": { "const": "connector_status" } }, "required": ["event_type"] },
+      "then": {
+        "properties": {
+          "user": false,
+          "content": { "$ref": "#/$defs/connector_status_content" }
+        }
+      },
+      "else": { "required": ["user"] }
+    },
+    {
+      "if": { "properties": { "event_type": { "const": "comment" } }, "required": ["event_type"] },
+      "then": { "properties": { "content": { "$ref": "#/$defs/comment_content" } } }
+    },
+    {
+      "if": { "properties": { "event_type": { "const": "gift" } }, "required": ["event_type"] },
+      "then": { "properties": { "content": { "$ref": "#/$defs/gift_content" } } }
+    },
+    {
+      "if": { "properties": { "event_type": { "const": "like_batch" } }, "required": ["event_type"] },
+      "then": { "properties": { "content": { "$ref": "#/$defs/like_batch_content" } } }
+    },
+    {
+      "if": { "properties": { "event_type": { "const": "subscription" } }, "required": ["event_type"] },
+      "then": { "properties": { "content": { "$ref": "#/$defs/subscription_content" } } }
+    },
+    {
+      "if": { "properties": { "event_type": { "enum": ["follow", "share", "join"] } }, "required": ["event_type"] },
+      "then": { "properties": { "content": { "$ref": "#/$defs/empty_content" } } }
+    }
+  ],
+  "$defs": {
+    "opaque_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "utc_timestamp": {
+      "description": "UTC ISO-8601 với hậu tố Z.",
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "platform_user": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["platform_user_id", "display_name"],
+      "properties": {
+        "platform_user_id": { "$ref": "#/$defs/opaque_id" },
+        "display_name": {
+          "description": "Tên hiển thị do người dùng đặt; untrusted, phải escape khi render và sanitize trước khi đọc.",
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "avatar_url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://",
+          "maxLength": 2048
+        }
+      }
+    },
+    "comment_content": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text"],
+      "properties": {
+        "text": {
+          "description": "Raw comment text; không trim/chuẩn hóa ở connector.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        }
+      }
+    },
+    "gift_content": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["gift_id", "gift_name", "gift_count"],
+      "properties": {
+        "gift_id": { "$ref": "#/$defs/opaque_id" },
+        "gift_name": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "gift_count": { "type": "integer", "minimum": 1, "maximum": 1000000 }
+      }
+    },
+    "like_batch_content": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["like_count"],
+      "properties": {
+        "like_count": { "type": "integer", "minimum": 1, "maximum": 1000000 }
+      }
+    },
+    "subscription_content": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tier_name": { "type": "string", "minLength": 1, "maxLength": 128 }
+      }
+    },
+    "empty_content": {
+      "type": "object",
+      "additionalProperties": false
+    },
+    "connector_status_content": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status"],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": ["connected", "degraded", "reconnecting", "unauthorized", "unsupported", "disconnected"]
+        },
+        "error_code": {
+          "description": "Mã lỗi ổn định của connector (snake_case). Không chứa message tự do hay secret.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,63}$"
+        }
+      }
+    }
+  }
+}

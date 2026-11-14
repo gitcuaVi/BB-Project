@@ -1,0 +1,15 @@
+{
+  "fixture_version": 1,
+  "description": "Thiếu event_id: không thể dedup nên phải bị từ chối.",
+  "expected_valid": false,
+  "message": {
+    "schema_version": 1,
+    "platform": "youtube",
+    "room_id": "yt-livechat-room-a",
+    "event_type": "comment",
+    "user": { "platform_user_id": "UC-fixture-viewer-001", "display_name": "Viewer One" },
+    "content": { "text": "lighter" },
+    "occurred_at": "2026-11-14T12:00:05.120Z",
+    "local_received_at_monotonic_ms": 123456789
+  }
+}

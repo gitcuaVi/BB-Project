@@ -1,0 +1,16 @@
+{
+  "fixture_version": 1,
+  "description": "occurred_at có offset +07:00 thay vì UTC Z.",
+  "expected_valid": false,
+  "message": {
+    "schema_version": 1,
+    "event_id": "yt-msg-000001",
+    "platform": "youtube",
+    "room_id": "yt-livechat-room-a",
+    "event_type": "comment",
+    "user": { "platform_user_id": "UC-fixture-viewer-001", "display_name": "Viewer One" },
+    "content": { "text": "lighter" },
+    "occurred_at": "2026-11-14T19:00:05.120+07:00",
+    "local_received_at_monotonic_ms": 123456789
+  }
+}

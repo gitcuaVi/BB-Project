@@ -1,0 +1,17 @@
+{
+  "fixture_version": 1,
+  "description": "Membership YouTube với tier_name.",
+  "expected_valid": true,
+  "message": {
+    "schema_version": 1,
+    "event_id": "yt-sub-000001",
+    "platform": "youtube",
+    "room_id": "yt-livechat-room-a",
+    "event_type": "subscription",
+    "user": { "platform_user_id": "UC-fixture-viewer-015", "display_name": "Member" },
+    "content": { "tier_name": "Gold" },
+    "platform_created_at": "2026-11-14T12:01:05.000Z",
+    "occurred_at": "2026-11-14T12:01:05.200Z",
+    "local_received_at_monotonic_ms": 123505000
+  }
+}

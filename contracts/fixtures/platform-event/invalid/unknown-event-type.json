@@ -1,0 +1,16 @@
+{
+  "fixture_version": 1,
+  "description": "event_type lạ phải bị từ chối tại boundary.",
+  "expected_valid": false,
+  "message": {
+    "schema_version": 1,
+    "event_id": "sim-msg-000023",
+    "platform": "simulator",
+    "room_id": "sim-room-1",
+    "event_type": "super_reaction",
+    "user": { "platform_user_id": "sim-user-023", "display_name": "Reactor" },
+    "content": {},
+    "occurred_at": "2026-11-14T12:00:07.000Z",
+    "local_received_at_monotonic_ms": 123458000
+  }
+}

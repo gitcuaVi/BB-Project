@@ -1,0 +1,19 @@
+{
+  "fixture_version": 1,
+  "description": "Comment tiếng Việt có dấu và emoji; text giữ nguyên khoảng trắng hai đầu (connector không chuẩn hóa).",
+  "expected_valid": true,
+  "message": {
+    "schema_version": 1,
+    "event_id": "sim-msg-000002",
+    "platform": "simulator",
+    "room_id": "sim-room-1",
+    "event_type": "comment",
+    "user": {
+      "platform_user_id": "sim-user-002",
+      "display_name": "Người chơi 🎉"
+    },
+    "content": { "text": "  bật lửa 🔥  " },
+    "occurred_at": "2026-11-14T12:00:06.000Z",
+    "local_received_at_monotonic_ms": 123457000
+  }
+}

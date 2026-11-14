@@ -1,0 +1,16 @@
+{
+  "fixture_version": 1,
+  "description": "Người xem vào phòng; content rỗng.",
+  "expected_valid": true,
+  "message": {
+    "schema_version": 1,
+    "event_id": "sim-join-000001",
+    "platform": "simulator",
+    "room_id": "sim-room-1",
+    "event_type": "join",
+    "user": { "platform_user_id": "sim-user-014", "display_name": "Joiner" },
+    "content": {},
+    "occurred_at": "2026-11-14T12:01:04.000Z",
+    "local_received_at_monotonic_ms": 123504000
+  }
+}

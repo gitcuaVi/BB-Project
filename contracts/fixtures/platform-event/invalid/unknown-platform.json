@@ -1,0 +1,16 @@
+{
+  "fixture_version": 1,
+  "description": "platform ngoài danh sách hỗ trợ.",
+  "expected_valid": false,
+  "message": {
+    "schema_version": 1,
+    "event_id": "fb-msg-000001",
+    "platform": "facebook",
+    "room_id": "fb-room-1",
+    "event_type": "comment",
+    "user": { "platform_user_id": "fb-user-001", "display_name": "Someone" },
+    "content": { "text": "lighter" },
+    "occurred_at": "2026-11-14T12:00:07.000Z",
+    "local_received_at_monotonic_ms": 123458000
+  }
+}
