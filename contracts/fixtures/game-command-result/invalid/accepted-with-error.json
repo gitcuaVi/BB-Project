@@ -1,0 +1,22 @@
+{
+  "fixture_version": 1,
+  "description": "accepted không được mang error.",
+  "expected_valid": false,
+  "message": {
+    "schema_version": 1,
+    "command_id": "cmd-0303",
+    "outcome": "accepted",
+    "processed_at": "2026-11-14T12:00:00.015Z",
+    "effect": {
+      "session_id": "session-0001",
+      "resulting_state": {
+        "session_state": "active",
+        "round_state": "idle"
+      }
+    },
+    "error": {
+      "code": "internal_error",
+      "category": "internal"
+    }
+  }
+}

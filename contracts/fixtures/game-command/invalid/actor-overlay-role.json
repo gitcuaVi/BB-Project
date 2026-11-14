@@ -1,0 +1,19 @@
+{
+  "fixture_version": 1,
+  "description": "Overlay không được gửi command.",
+  "expected_valid": false,
+  "message": {
+    "schema_version": 1,
+    "command_id": "cmd-0110",
+    "command_type": "close_round",
+    "session_id": "session-0001",
+    "actor": {
+      "role": "overlay",
+      "client_id": "obs-browser"
+    },
+    "issued_at": "2026-11-14T12:00:00.000Z",
+    "payload": {
+      "round_id": "round-0001"
+    }
+  }
+}

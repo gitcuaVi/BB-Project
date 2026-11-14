@@ -1,0 +1,18 @@
+{
+  "fixture_version": 1,
+  "description": "start_session được chấp nhận; Engine cấp session_id.",
+  "expected_valid": true,
+  "message": {
+    "schema_version": 1,
+    "command_id": "cmd-0001",
+    "outcome": "accepted",
+    "processed_at": "2026-11-14T12:00:00.015Z",
+    "effect": {
+      "session_id": "session-0001",
+      "resulting_state": {
+        "session_state": "active",
+        "round_state": "idle"
+      }
+    }
+  }
+}

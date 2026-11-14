@@ -1,0 +1,19 @@
+{
+  "fixture_version": 1,
+  "description": "Đóng vòng thủ công trước deadline.",
+  "expected_valid": true,
+  "message": {
+    "schema_version": 1,
+    "command_id": "cmd-0009",
+    "command_type": "close_round",
+    "session_id": "session-0001",
+    "actor": {
+      "role": "control",
+      "client_id": "studio-window-1"
+    },
+    "issued_at": "2026-11-14T12:00:00.000Z",
+    "payload": {
+      "round_id": "round-0001"
+    }
+  }
+}

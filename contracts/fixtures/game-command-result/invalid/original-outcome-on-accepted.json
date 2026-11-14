@@ -1,0 +1,19 @@
+{
+  "fixture_version": 1,
+  "description": "original_outcome chỉ dùng cho duplicate.",
+  "expected_valid": false,
+  "message": {
+    "schema_version": 1,
+    "command_id": "cmd-0305",
+    "outcome": "accepted",
+    "processed_at": "2026-11-14T12:00:00.015Z",
+    "effect": {
+      "session_id": "session-0001",
+      "resulting_state": {
+        "session_state": "active",
+        "round_state": "idle"
+      }
+    },
+    "original_outcome": "accepted"
+  }
+}

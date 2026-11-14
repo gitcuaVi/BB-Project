@@ -1,0 +1,19 @@
+{
+  "fixture_version": 1,
+  "description": "Đóng vòng thủ công chuyển sang scoring.",
+  "expected_valid": true,
+  "message": {
+    "schema_version": 1,
+    "command_id": "cmd-0009",
+    "outcome": "accepted",
+    "processed_at": "2026-11-14T12:00:00.015Z",
+    "effect": {
+      "session_id": "session-0001",
+      "round_id": "round-0001",
+      "resulting_state": {
+        "session_state": "active",
+        "round_state": "scoring"
+      }
+    }
+  }
+}

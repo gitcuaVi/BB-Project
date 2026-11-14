@@ -1,0 +1,15 @@
+{
+  "fixture_version": 1,
+  "description": "Không cho start hai session đồng thời.",
+  "expected_valid": true,
+  "message": {
+    "schema_version": 1,
+    "command_id": "cmd-0203",
+    "outcome": "rejected",
+    "processed_at": "2026-11-14T12:00:00.015Z",
+    "error": {
+      "code": "session_already_active",
+      "category": "conflict"
+    }
+  }
+}

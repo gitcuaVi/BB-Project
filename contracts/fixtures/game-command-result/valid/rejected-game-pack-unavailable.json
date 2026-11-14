@@ -1,0 +1,15 @@
+{
+  "fixture_version": 1,
+  "description": "Game pack version chưa có trong cache local.",
+  "expected_valid": true,
+  "message": {
+    "schema_version": 1,
+    "command_id": "cmd-0204",
+    "outcome": "rejected",
+    "processed_at": "2026-11-14T12:00:00.015Z",
+    "error": {
+      "code": "game_pack_unavailable",
+      "category": "unavailable"
+    }
+  }
+}

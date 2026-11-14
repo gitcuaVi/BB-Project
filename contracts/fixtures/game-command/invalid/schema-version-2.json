@@ -1,0 +1,17 @@
+{
+  "fixture_version": 1,
+  "description": "schema_version khác 1.",
+  "expected_valid": false,
+  "message": {
+    "schema_version": 2,
+    "command_id": "cmd-0112",
+    "command_type": "pause_session",
+    "session_id": "session-0001",
+    "actor": {
+      "role": "control",
+      "client_id": "studio-window-1"
+    },
+    "issued_at": "2026-11-14T12:00:00.000Z",
+    "payload": {}
+  }
+}

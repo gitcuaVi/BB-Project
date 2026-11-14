@@ -1,0 +1,15 @@
+{
+  "fixture_version": 1,
+  "description": "Thiếu actor: không audit được người gửi.",
+  "expected_valid": false,
+  "message": {
+    "schema_version": 1,
+    "command_id": "cmd-0111",
+    "command_type": "skip_round",
+    "session_id": "session-0001",
+    "issued_at": "2026-11-14T12:00:00.000Z",
+    "payload": {
+      "round_id": "round-0001"
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "fixture_version": 1,
+  "description": "Hủy phiên khi người điều khiển chọn terminate sau crash recovery.",
+  "expected_valid": true,
+  "message": {
+    "schema_version": 1,
+    "command_id": "cmd-0005",
+    "command_type": "abort_session",
+    "session_id": "session-0001",
+    "actor": {
+      "role": "control",
+      "client_id": "studio-window-1"
+    },
+    "issued_at": "2026-11-14T12:00:00.000Z",
+    "payload": {
+      "reason_code": "recovery_terminated"
+    }
+  }
+}

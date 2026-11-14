@@ -6,6 +6,7 @@ import formatsModule from "ajv-formats";
 
 const CONTRACTS_ROOT = fileURLToPath(new URL("..", import.meta.url));
 const SCHEMA_DIR = join(CONTRACTS_ROOT, "json-schema");
+const SHARED_SCHEMA_DIR = join(SCHEMA_DIR, "shared");
 const FIXTURE_DIR = join(CONTRACTS_ROOT, "fixtures");
 const SCHEMA_FILE_PATTERN = /^(?<name>[a-z0-9-]+)\.v(?<major>\d+)\.schema\.json$/;
 
@@ -38,15 +39,25 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/** Top-level message schemas; each must have fixtures. */
 export function loadSchemas(): ContractSchema[] {
-  return readdirSync(SCHEMA_DIR)
+  return loadSchemaDirectory(SCHEMA_DIR);
+}
+
+/** Definition-only schemas referenced by $ref from message schemas; no fixtures. */
+export function loadSharedSchemas(): ContractSchema[] {
+  return loadSchemaDirectory(SHARED_SCHEMA_DIR);
+}
+
+function loadSchemaDirectory(dir: string): ContractSchema[] {
+  return readdirSync(dir)
     .filter((fileName) => fileName.endsWith(".json"))
     .map((fileName) => {
       const match = SCHEMA_FILE_PATTERN.exec(fileName);
       if (!match?.groups?.name || !match.groups.major) {
         throw new Error(`Schema file name must be <name>.v<major>.schema.json: ${fileName}`);
       }
-      const document = readJson(join(SCHEMA_DIR, fileName));
+      const document = readJson(join(dir, fileName));
       if (!isRecord(document)) {
         throw new Error(`Schema root must be an object: ${fileName}`);
       }
@@ -90,5 +101,8 @@ export function loadFixtures(schemaName: string): ContractFixture[] {
 export function compileSchema(schema: ContractSchema): ValidateFunction {
   const ajv = new Ajv2020({ strict: true, allErrors: true });
   formatsModule.default(ajv);
+  for (const shared of loadSharedSchemas()) {
+    ajv.addSchema(shared.document);
+  }
   return ajv.compile(schema.document);
 }

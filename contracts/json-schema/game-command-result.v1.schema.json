@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:live-quiz-studio:contracts:game-command-result:v1",
+  "title": "GameCommandResult",
+  "description": "Kết quả xử lý một GameCommand. 'duplicate' nghĩa là command_id đã xử lý trước đó: không có transition mới, và kết quả gốc (effect hoặc error) được trả lại nguyên vẹn.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "command_id", "outcome", "processed_at"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "command_id": { "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id" },
+    "outcome": {
+      "type": "string",
+      "enum": ["accepted", "rejected", "duplicate"]
+    },
+    "original_outcome": {
+      "description": "Chỉ có khi outcome = duplicate: kết quả của lần xử lý đầu tiên.",
+      "type": "string",
+      "enum": ["accepted", "rejected"]
+    },
+    "processed_at": {
+      "description": "Thời điểm xử lý lần đầu (UTC). Với duplicate, giữ nguyên giá trị gốc.",
+      "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/utc_timestamp"
+    },
+    "effect": { "$ref": "#/$defs/command_effect" },
+    "error": { "$ref": "#/$defs/command_error" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "outcome": { "const": "duplicate" } }, "required": ["outcome"] },
+      "then": { "required": ["original_outcome"], "properties": { "original_outcome": true } },
+      "else": { "properties": { "original_outcome": false } }
+    },
+    {
+      "if": {
+        "anyOf": [
+          { "properties": { "outcome": { "const": "accepted" } }, "required": ["outcome"] },
+          { "properties": { "original_outcome": { "const": "accepted" } }, "required": ["original_outcome"] }
+        ]
+      },
+      "then": { "required": ["effect"], "properties": { "effect": true, "error": false } }
+    },
+    {
+      "if": {
+        "anyOf": [
+          { "properties": { "outcome": { "const": "rejected" } }, "required": ["outcome"] },
+          { "properties": { "original_outcome": { "const": "rejected" } }, "required": ["original_outcome"] }
+        ]
+      },
+      "then": { "required": ["error"], "properties": { "error": true, "effect": false } }
+    }
+  ],
+  "$defs": {
+    "command_effect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["session_id", "resulting_state"],
+      "properties": {
+        "session_id": { "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id" },
+        "round_id": {
+          "description": "Có khi command tạo hoặc tác động lên một vòng.",
+          "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id"
+        },
+        "resulting_state": {
+          "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/game_state"
+        }
+      }
+    },
+    "command_error": {
+      "description": "Error code ổn định quyết định logic; message chỉ cho người đọc. Mỗi code thuộc đúng một category.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "category"],
+      "properties": {
+        "code": { "type": "string" },
+        "category": { "type": "string" },
+        "message": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "actual_state": {
+          "description": "State hiện tại khi bị từ chối vì state (invalid_transition, expected_state_mismatch).",
+          "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/game_state"
+        }
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "category": { "const": "validation" },
+            "code": { "enum": ["invalid_command", "unsupported_schema_version"] }
+          }
+        },
+        {
+          "properties": {
+            "category": { "const": "conflict" },
+            "code": {
+              "enum": [
+                "invalid_transition",
+                "expected_state_mismatch",
+                "session_already_active",
+                "session_not_found",
+                "round_mismatch",
+                "question_not_found",
+                "no_remaining_questions",
+                "command_id_conflict"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "category": { "const": "unauthorized" },
+            "code": { "enum": ["actor_not_authorized"] }
+          }
+        },
+        {
+          "properties": {
+            "category": { "const": "unavailable" },
+            "code": { "enum": ["game_pack_unavailable", "voice_unavailable"] }
+          }
+        },
+        {
+          "properties": {
+            "category": { "const": "timeout" },
+            "code": { "enum": ["command_timeout"] }
+          }
+        },
+        {
+          "properties": {
+            "category": { "const": "internal" },
+            "code": { "enum": ["internal_error"] }
+          }
+        }
+      ]
+    }
+  }
+}

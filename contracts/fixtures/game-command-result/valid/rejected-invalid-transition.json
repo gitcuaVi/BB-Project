@@ -1,0 +1,20 @@
+{
+  "fixture_version": 1,
+  "description": "start_round khi vòng đang accepting_answers: transition không hợp lệ.",
+  "expected_valid": true,
+  "message": {
+    "schema_version": 1,
+    "command_id": "cmd-0201",
+    "outcome": "rejected",
+    "processed_at": "2026-11-14T12:00:00.015Z",
+    "error": {
+      "code": "invalid_transition",
+      "category": "conflict",
+      "message": "Round is already accepting answers.",
+      "actual_state": {
+        "session_state": "active",
+        "round_state": "accepting_answers"
+      }
+    }
+  }
+}

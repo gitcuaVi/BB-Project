@@ -61,6 +61,53 @@ Quyết định thiết kế:
 - Connector **không** trim/chuẩn hóa comment text; chuẩn hóa đáp án thuộc `crates/domain`.
 - Event type lạ bị từ chối tại boundary thay vì đi vào Game Engine.
 
+## Schema dùng chung
+
+`json-schema/shared/` chứa định nghĩa không phải message top-level (không có fixture riêng), được `$ref` bằng `$id` dạng `urn:live-quiz-studio:contracts:shared:...`. Validator mọi ngôn ngữ phải nạp các file này trước khi compile schema message.
+
+- [game-vocabulary.v1](./json-schema/shared/game-vocabulary.v1.schema.json): `opaque_id`, `utc_timestamp`, `semantic_version`, `session_state`, `round_state`, `game_state`.
+
+## GameCommand v1 và GameCommandResult v1
+
+Schema: [game-command.v1](./json-schema/game-command.v1.schema.json), [game-command-result.v1](./json-schema/game-command-result.v1.schema.json).
+
+- `command_id` do client sinh; retry phải dùng lại cùng `command_id` **và** cùng nội dung. Cùng ID khác nội dung → `command_id_conflict`.
+- `session_id` bắt buộc với mọi command trừ `start_session` (Engine cấp ID trong `effect.session_id`).
+- `expected_state` là optimistic check tùy chọn; không khớp → `expected_state_mismatch` kèm `actual_state`.
+- Command nhắm vào vòng mang `payload.round_id`; không phải vòng hiện tại → `round_mismatch`.
+- `actor.role` chỉ có `control`: Overlay không bao giờ gửi command.
+- Result `duplicate` không tạo transition mới; trả lại `original_outcome`, `processed_at` và `effect`/`error` của lần đầu.
+- Logic chỉ dựa vào `error.code`; `message` chỉ để hiển thị. Schema ràng buộc mỗi code thuộc đúng một `category`:
+
+| Category | Codes |
+|---|---|
+| validation | `invalid_command`, `unsupported_schema_version` |
+| conflict | `invalid_transition`, `expected_state_mismatch`, `session_already_active`, `session_not_found`, `round_mismatch`, `question_not_found`, `no_remaining_questions`, `command_id_conflict` |
+| unauthorized | `actor_not_authorized` |
+| unavailable | `game_pack_unavailable`, `voice_unavailable` |
+| timeout | `command_timeout` |
+| internal | `internal_error` |
+
+### Transition kỳ vọng
+
+Owner là `crates/game-engine` (03.01, 03.02); bảng này là hợp đồng mà Engine phải tuân theo. State ngoài cột "Hợp lệ từ" → `invalid_transition`.
+
+| Command | Hợp lệ từ (session / round) | Kết quả |
+|---|---|---|
+| `start_session` | không có session đang chạy | `active` / `idle` (đang có → `session_already_active`) |
+| `pause_session` | `active` / `idle`, `showing_result` | `paused` / giữ nguyên |
+| `resume_session` | `paused` / bất kỳ | `active` / giữ nguyên |
+| `complete_session` | `active` / `idle`, `showing_result` | `completed` |
+| `abort_session` | `active` hoặc `paused` / bất kỳ | `aborted` (luôn tạo final snapshot) |
+| `prepare_round` | `active` / `idle`, `showing_result` | `active` / `preparing`, trả `round_id` |
+| `start_round` | `active` / `preparing` | `active` / `countdown` |
+| `close_round` | `active` / `accepting_answers` | `active` / `scoring` |
+| `skip_round` | `active` / `preparing`, `countdown`, `accepting_answers` | `active` / `idle`, không cộng điểm |
+| `replay_voice` | `active` / `showing_result` | `active` / `announcing` |
+| `cancel_voice` | `active` / `announcing` | `active` / `showing_result` |
+
+Không cho pause giữa vòng để timer và cửa sổ đáp án không bị ảnh hưởng. Transition tự động (`countdown` → `accepting_answers`, deadline → `scoring`, voice done/timeout → `showing_result`) do Engine tự thực hiện, không phải command.
+
 ## Trạng thái validator đa ngôn ngữ
 
 - TypeScript (Ajv strict): có.
