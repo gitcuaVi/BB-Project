@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\AccountController;
 use App\Http\Controllers\Api\V1\Catalog\CategoryController;
 use App\Http\Controllers\Api\V1\Catalog\GamePackController;
+use App\Http\Controllers\Api\V1\Catalog\PublishingController;
 use App\Http\Controllers\Api\V1\Catalog\QuestionController;
 use App\Http\Controllers\Api\V1\DeviceAuthController;
 use App\Http\Controllers\Api\V1\UserAuthController;
@@ -30,6 +31,8 @@ Route::prefix('v1')->group(function (): void {
         Route::get('game-packs/{gamePackId}', [GamePackController::class, 'show']);
         Route::get('game-packs/{gamePackId}/questions', [QuestionController::class, 'index']);
         Route::get('game-packs/{gamePackId}/preview', [GamePackController::class, 'preview']);
+        Route::get('game-packs/{gamePackId}/versions', [PublishingController::class, 'index']);
+        Route::get('game-packs/{gamePackId}/versions/{gamePackVersion}', [PublishingController::class, 'show']);
     });
     Route::middleware('auth.bearer:user,catalog.write')->prefix('catalog')->group(function (): void {
         Route::post('categories', [CategoryController::class, 'store']);
@@ -41,6 +44,12 @@ Route::prefix('v1')->group(function (): void {
         Route::post('game-packs/{gamePackId}/assets', [GamePackController::class, 'uploadAsset']);
         Route::put('questions/{questionId}', [QuestionController::class, 'update']);
         Route::delete('questions/{questionId}', [QuestionController::class, 'destroy']);
+    });
+
+    // Publish/rollback tạo version phát hành cho mọi Studio: chỉ catalog.publish (admin).
+    Route::middleware('auth.bearer:user,catalog.publish')->prefix('catalog')->group(function (): void {
+        Route::post('game-packs/{gamePackId}/publish', [PublishingController::class, 'publish']);
+        Route::post('game-packs/{gamePackId}/versions/{gamePackVersion}/republish', [PublishingController::class, 'republish']);
     });
 
     Route::middleware('auth.bearer:user,devices.manage')->group(function (): void {

@@ -27,6 +27,7 @@ enum CloudErrorCode: string
     case AssetInvalid = 'asset_invalid';
     case CatalogItemNotFound = 'catalog_item_not_found';
     case GamePackArchived = 'game_pack_archived';
+    case GamePackNotPublishable = 'game_pack_not_publishable';
 
     public function category(): string
     {
@@ -35,7 +36,7 @@ enum CloudErrorCode: string
             self::InvalidToken, self::TokenExpired, self::DeviceRevoked, self::ActivationCodeInvalid,
             self::InvalidCredentials, self::InsufficientScope => 'unauthorized',
             self::DeviceNotFound, self::CatalogItemNotFound => 'not_found',
-            self::StudioVersionUnsupported, self::GamePackArchived => 'conflict',
+            self::StudioVersionUnsupported, self::GamePackArchived, self::GamePackNotPublishable => 'conflict',
             self::RateLimited, self::ServiceUnavailable => 'unavailable',
             self::InternalError => 'internal',
         };
@@ -50,7 +51,7 @@ enum CloudErrorCode: string
             self::InvalidCredentials => 401,
             self::QuestionInvalid, self::AssetInvalid => 422,
             self::DeviceNotFound, self::CatalogItemNotFound => 404,
-            self::StudioVersionUnsupported, self::GamePackArchived => 409,
+            self::StudioVersionUnsupported, self::GamePackArchived, self::GamePackNotPublishable => 409,
             self::RateLimited => 429,
             self::ServiceUnavailable => 503,
             self::InternalError => 500,

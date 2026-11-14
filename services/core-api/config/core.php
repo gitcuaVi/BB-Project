@@ -14,6 +14,16 @@ return [
         'user_refresh_ttl_days' => (int) env('CORE_USER_REFRESH_TTL_DAYS', 30),
     ],
 
+    // Content package (12.03). Seed Ed25519 32 byte dạng base64url, lấy từ secret manager; tạo bằng
+    // `php artisan core:package-signing-key`. Không commit, không log.
+    'packages' => [
+        'disk' => env('CORE_PACKAGE_DISK', 'local'),
+        'signing_key_id' => env('CORE_PACKAGE_SIGNING_KEY_ID'),
+        'signing_seed' => env('CORE_PACKAGE_SIGNING_SEED'),
+        // Mức Studio tối thiểu mặc định cho package mới; publish không được đặt thấp hơn.
+        'minimum_studio_version' => env('CORE_PACKAGE_MINIMUM_STUDIO_VERSION', '1.0.0'),
+    ],
+
     'activation_code_ttl_minutes' => (int) env('CORE_ACTIVATION_CODE_TTL_MINUTES', 10),
 
     // Mỗi phút; khóa theo IP (và email với login).

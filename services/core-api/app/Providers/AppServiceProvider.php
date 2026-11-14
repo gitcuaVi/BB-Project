@@ -4,10 +4,17 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Catalog\PreviewBuilder;
 use App\Contracts\ContractValidator;
+use App\Publishing\PackageBlobStore;
+use App\Publishing\PackageBuilder;
+use App\Publishing\PackageSigner;
+use App\Publishing\Publisher;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -15,6 +22,15 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(ContractValidator::class, fn () => new ContractValidator((string) config('core.contracts_path')));
+        // Khóa ký đọc từ config mỗi lần resolve; không giữ singleton chứa secret lâu hơn cần thiết.
+        $this->app->bind(PackageSigner::class, fn () => new PackageSigner(self::optionalString('core.packages.signing_key_id'), self::optionalString('core.packages.signing_seed')));
+        $this->app->bind(PackageBlobStore::class, fn () => new PackageBlobStore(Storage::disk((string) config('core.packages.disk'))));
+        $this->app->bind(Publisher::class, fn (Application $app) => new Publisher(
+            $app->make(PreviewBuilder::class),
+            $app->make(PackageBuilder::class),
+            $app->make(PackageBlobStore::class),
+            (string) config('core.packages.minimum_studio_version'),
+        ));
     }
 
     public function boot(): void
@@ -29,5 +45,12 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('core-device-activation', fn (Request $request) => Limit::perMinute((int) $limits['device_activation'])->by((string) $request->ip()));
         RateLimiter::for('core-token-refresh', fn (Request $request) => Limit::perMinute((int) $limits['token_refresh'])->by((string) $request->ip()));
         RateLimiter::for('core-activation-code', fn (Request $request) => Limit::perMinute((int) $limits['activation_code'])->by((string) $request->ip()));
+    }
+
+    private static function optionalString(string $key): ?string
+    {
+        $value = config($key);
+
+        return is_string($value) && $value !== '' ? $value : null;
     }
 }

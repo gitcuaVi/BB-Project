@@ -26,6 +26,7 @@ Test dùng SQLite in-memory (`phpunit.xml`). Production dùng PostgreSQL (`.env.
 |---|---|
 | `app/Identity` | Role và scope, phát/xoay vòng/thu hồi token, activation code, device activation, audit log |
 | `app/Catalog` | Authoring bản nháp: quy tắc câu hỏi, display pattern, kiểm ảnh, position, preview trước publish |
+| `app/Publishing` | Version immutable, tính semver, JCS (RFC 8785), ký Ed25519, blob store theo SHA-256, rollback |
 | `app/Http/Controllers/Api/V1` | Controller mỏng: validate body theo contract, gọi service, trả response theo contract |
 | `app/Http/Errors` | `CloudErrorCode` (code ↔ category ↔ HTTP status) và body `cloud-api-error` |
 | `app/Http/Middleware` | Request ID, xác thực bearer token theo loại subject và scope |
@@ -37,6 +38,7 @@ Test dùng SQLite in-memory (`phpunit.xml`). Production dùng PostgreSQL (`.env.
 - Scope suy ra từ role, không do client tự khai. Device token chỉ có scope `studio.*`.
 - Đăng nhập sai email hay sai mật khẩu đều trả `invalid_credentials`, với thời gian xử lý tương đương. Rate limit theo email + IP.
 - Audit log không chứa token, mật khẩu, activation code hay email/IP thô.
+- Khóa ký package (seed Ed25519) chỉ nằm trong secret manager (`CORE_PACKAGE_SIGNING_SEED`). Tạo bằng `php artisan core:package-signing-key <key_id>`, đưa public key vào danh sách trusted key của Studio. Version đã publish không sửa/xóa được; rollback tạo version mới.
 
 ## Tài liệu liên quan
 
