@@ -1,0 +1,10 @@
+{
+  "fixture_version": 1,
+  "description": "Code chứa ký tự dễ nhầm.",
+  "expected_valid": false,
+  "message": {
+    "schema_version": 1,
+    "activation_code": "K7MO-4XZ0",
+    "expires_at": "2026-11-14T12:10:00.000Z"
+  }
+}

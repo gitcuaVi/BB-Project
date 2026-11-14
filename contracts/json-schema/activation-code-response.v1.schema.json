@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:live-quiz-studio:contracts:activation-code-response:v1",
+  "title": "ActivationCodeResponse",
+  "description": "Activation code dùng một lần, hết hạn ngắn, để người dùng nhập vào Studio (POST /v1/me/activation-codes).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "activation_code", "expires_at"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "activation_code": { "type": "string", "pattern": "^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$" },
+    "expires_at": { "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/utc_timestamp" }
+  }
+}

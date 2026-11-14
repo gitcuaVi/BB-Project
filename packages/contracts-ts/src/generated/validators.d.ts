@@ -4,9 +4,11 @@ export interface GeneratedValidator {
   errors?: readonly { readonly instancePath: string; readonly message?: string }[] | null;
 }
 
+export { validateActivationCodeResponse } from "./validators/activation-code-response.js";
 export { validateCloudApiError } from "./validators/cloud-api-error.js";
 export { validateContentPackageManifest } from "./validators/content-package-manifest.js";
 export { validateDeviceActivationRequest } from "./validators/device-activation-request.js";
+export { validateDeviceListResponse } from "./validators/device-list-response.js";
 export { validateDeviceTokenResponse } from "./validators/device-token-response.js";
 export { validateGameCommandResult } from "./validators/game-command-result.js";
 export { validateGameCommand } from "./validators/game-command.js";
@@ -19,3 +21,6 @@ export { validateSessionSummary } from "./validators/session-summary.js";
 export { validateStateSyncClientMessage } from "./validators/state-sync-client-message.js";
 export { validateSyncChanges } from "./validators/sync-changes.js";
 export { validateTokenRefreshRequest } from "./validators/token-refresh-request.js";
+export { validateUserLoginRequest } from "./validators/user-login-request.js";
+export { validateUserTokenRefreshRequest } from "./validators/user-token-refresh-request.js";
+export { validateUserTokenResponse } from "./validators/user-token-response.js";

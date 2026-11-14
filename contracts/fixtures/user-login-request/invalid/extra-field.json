@@ -1,0 +1,11 @@
+{
+  "fixture_version": 1,
+  "description": "Không nhận field lạ (ví dụ role tự khai).",
+  "expected_valid": false,
+  "message": {
+    "schema_version": 1,
+    "email": "editor@example.com",
+    "password": "fixture-password-not-real",
+    "role": "admin"
+  }
+}

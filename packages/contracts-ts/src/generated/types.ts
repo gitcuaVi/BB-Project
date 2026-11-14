@@ -228,6 +228,15 @@ export type GameState = {
   readonly round_state: RoundState;
 };
 
+// ---- activation-code-response.v1.schema.json
+
+/** Activation code dùng một lần, hết hạn ngắn, để người dùng nhập vào Studio (POST /v1/me/activation-codes). */
+export type ActivationCodeResponse = {
+  readonly schema_version: 1;
+  readonly activation_code: string;
+  readonly expires_at: UtcTimestamp;
+};
+
 // ---- cloud-api-error.v1.schema.json
 
 /** Body của mọi phản hồi lỗi 4xx/5xx từ Cloud Core API. Logic client chỉ dựa vào error.code; message chỉ để hiển thị. Mỗi code thuộc đúng một category. */
@@ -244,11 +253,11 @@ export type CloudApiErrorCloudError = {
   readonly is_retryable?: false;
 } | {
   readonly category?: "unauthorized";
-  readonly code?: "invalid_token" | "token_expired" | "device_revoked" | "activation_code_invalid" | "insufficient_scope" | "entitlement_required";
+  readonly code?: "invalid_token" | "token_expired" | "device_revoked" | "activation_code_invalid" | "invalid_credentials" | "insufficient_scope" | "entitlement_required";
   readonly is_retryable?: false;
 } | {
   readonly category?: "not_found";
-  readonly code?: "package_not_found" | "package_file_not_found";
+  readonly code?: "package_not_found" | "package_file_not_found" | "device_not_found";
   readonly is_retryable?: false;
 } | {
   readonly category?: "conflict";
@@ -337,6 +346,25 @@ export type DeviceActivationRequest = {
   readonly device_name: string;
   readonly studio_version: SemanticVersion;
   readonly os_platform: "windows";
+};
+
+// ---- device-list-response.v1.schema.json
+
+/** Thiết bị Studio của người dùng hiện tại (GET /v1/me/devices), mới activate trước. Không chứa token. */
+export type DeviceListResponse = {
+  readonly schema_version: 1;
+  readonly devices: readonly DeviceListResponseDevice[];
+};
+
+export type DeviceListResponseDevice = {
+  readonly device_id: DeviceId;
+  readonly device_name: string;
+  readonly os_platform: "windows";
+  readonly studio_version: SemanticVersion;
+  readonly activated_at: UtcTimestamp;
+  readonly last_seen_at?: UtcTimestamp;
+  readonly status: "active" | "revoked";
+  readonly revoked_at?: UtcTimestamp;
 };
 
 // ---- device-token-response.v1.schema.json
@@ -903,4 +931,36 @@ export type TokenRefreshRequest = {
   readonly schema_version: 1;
   readonly device_id: DeviceId;
   readonly refresh_token: BearerToken;
+};
+
+// ---- user-login-request.v1.schema.json
+
+/** Người dùng web (admin/editor/streamer) đăng nhập bằng email + mật khẩu (POST /v1/auth/login). Mật khẩu chỉ đi qua TLS, không log; Studio không dùng endpoint này. */
+export type UserLoginRequest = {
+  readonly schema_version: 1;
+  readonly email: string;
+  readonly password: string;
+};
+
+// ---- user-token-refresh-request.v1.schema.json
+
+/** Đổi refresh token của người dùng web (POST /v1/auth/user-token/refresh). Dùng lại refresh token đã xoay → invalid_token và thu hồi cả chuỗi. */
+export type UserTokenRefreshRequest = {
+  readonly schema_version: 1;
+  readonly refresh_token: BearerToken;
+};
+
+// ---- user-token-response.v1.schema.json
+
+/** Cặp token của người dùng web. Scope suy ra từ role (least privilege); access token sống ngắn, refresh token xoay vòng. */
+export type UserTokenResponse = {
+  readonly schema_version: 1;
+  readonly user_id: OpaqueId;
+  readonly role: "admin" | "editor" | "streamer";
+  readonly token_type: "Bearer";
+  readonly access_token: BearerToken;
+  readonly access_token_expires_in_s: number;
+  readonly refresh_token: BearerToken;
+  readonly refresh_token_expires_at: UtcTimestamp;
+  readonly scopes: readonly ("account.read" | "devices.manage" | "catalog.read" | "catalog.write" | "catalog.publish" | "users.manage" | "reports.read")[];
 };

@@ -1,0 +1,9 @@
+{
+  "fixture_version": 1,
+  "description": "Thiếu expires_at.",
+  "expected_valid": false,
+  "message": {
+    "schema_version": 1,
+    "activation_code": "K7MQ-4XZP"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "fixture_version": 1,
+  "description": "Một thiết bị đang dùng và một thiết bị đã thu hồi.",
+  "expected_valid": true,
+  "message": {
+    "schema_version": 1,
+    "devices": [
+      {
+        "device_id": "device-0001",
+        "device_name": "Máy live phòng khách",
+        "os_platform": "windows",
+        "studio_version": "1.2.0",
+        "activated_at": "2026-11-01T08:00:00.000Z",
+        "last_seen_at": "2026-11-14T11:59:00.000Z",
+        "status": "active"
+      },
+      {
+        "device_id": "device-0002",
+        "device_name": "Máy live phòng khách",
+        "os_platform": "windows",
+        "studio_version": "1.2.0",
+        "activated_at": "2026-11-01T08:00:00.000Z",
+        "status": "revoked",
+        "revoked_at": "2026-11-10T09:00:00.000Z"
+      }
+    ]
+  }
+}

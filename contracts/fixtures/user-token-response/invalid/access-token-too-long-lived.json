@@ -1,0 +1,20 @@
+{
+  "fixture_version": 1,
+  "description": "Access token người dùng sống quá 1 giờ.",
+  "expected_valid": false,
+  "message": {
+    "schema_version": 1,
+    "user_id": "user-0001",
+    "role": "editor",
+    "token_type": "Bearer",
+    "access_token": "fixture-access-token-00000000000000000000000000000",
+    "access_token_expires_in_s": 86400,
+    "refresh_token": "fixture-refresh-token-0000000000000000000000000000",
+    "refresh_token_expires_at": "2026-12-14T12:00:00.000Z",
+    "scopes": [
+      "account.read",
+      "catalog.read",
+      "catalog.write"
+    ]
+  }
+}

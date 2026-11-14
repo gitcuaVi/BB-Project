@@ -156,13 +156,24 @@ OpenAPI: [cloud-core.v1.openapi.json](./openapi/cloud-core.v1.openapi.json) (ph�
 | `GET /v1/packages/{package_id}/files/{sha256}` | byte | Range/If-Range để resume; 416 → tải lại từ đầu |
 | `POST /v1/session-summaries` | SessionSummary → SessionSummaryReceipt | 201 accepted, 200 duplicate, 409 `summary_conflict` |
 
-Mọi lỗi 4xx/5xx dùng `cloud-api-error`; mỗi response khai `x-error-codes`, và test kiểm tra code ↔ category ↔ HTTP status:
+API tài khoản/quản trị nằm ở [cloud-admin.v1.openapi.json](./openapi/cloud-admin.v1.openapi.json) (bearer `userBearer`):
+
+| Endpoint | Body/response | Ghi chú |
+|---|---|---|
+| `POST /v1/auth/login` | UserLoginRequest → UserTokenResponse | Sai email hay sai mật khẩu đều `invalid_credentials`; scope suy ra từ role |
+| `POST /v1/auth/user-token/refresh` | UserTokenRefreshRequest → UserTokenResponse | Xoay vòng; dùng lại token cũ → thu hồi cả chuỗi |
+| `POST /v1/auth/user-token/revoke` | — → 204 | Đăng xuất |
+| `POST /v1/me/activation-codes` | — → ActivationCodeResponse | Scope `devices.manage`; code dùng một lần |
+| `GET /v1/me/devices` | — → DeviceListResponse | Không chứa token |
+| `POST /v1/me/devices/{device_id}/revoke` | — → 204 | Thiết bị của người khác → `device_not_found` |
+
+Mọi lỗi 4xx/5xx dùng `cloud-api-error`; mỗi response khai `x-error-codes`, và test kiểm tra code ↔ category ↔ HTTP status trên cả hai file OpenAPI:
 
 | Category | Status | Codes | Retry |
 |---|---|---|---|
 | validation | 400, 422 | `invalid_request`, `unsupported_schema_version`, `summary_inconsistent` | Không |
-| unauthorized | 401, 403 | `invalid_token`, `token_expired`, `device_revoked`, `activation_code_invalid`, `insufficient_scope`, `entitlement_required` | Không (`token_expired` → refresh một lần) |
-| not_found | 404 | `package_not_found`, `package_file_not_found` | Không |
+| unauthorized | 401, 403 | `invalid_token`, `token_expired`, `device_revoked`, `activation_code_invalid`, `invalid_credentials`, `insufficient_scope`, `entitlement_required` | Không (`token_expired` → refresh một lần) |
+| not_found | 404 | `package_not_found`, `package_file_not_found`, `device_not_found` | Không |
 | conflict | 409, 410, 416 | `summary_conflict`, `sync_cursor_expired`, `studio_version_unsupported`, `range_not_satisfiable` | Không |
 | unavailable | 429, 503 | `rate_limited`, `service_unavailable` (bắt buộc `retry_after_s`) | Có |
 | timeout | 504 | `upstream_timeout` | Có |
@@ -211,7 +222,7 @@ Quyết định thiết kế:
 | Ngôn ngữ | Công cụ | Chạy | Trạng thái |
 |---|---|---|---|
 | TypeScript | Ajv 2020 strict | `npm run check` | Có, mọi schema và fixture |
-| PHP | `opis/json-schema` 2.6 | `cd validators/php && composer install && composer check` | Có, 213 fixture của 15 schema khớp `expected_valid` |
+| PHP | `opis/json-schema` 2.6 | `cd validators/php && composer install && composer check` | Có, 235 fixture của 20 schema khớp `expected_valid` |
 | Rust | — | — | Chưa có: crate `jsonschema` cần `getrandom`/`parking_lot`, không build được trên toolchain GNU hiện tại (thiếu MinGW binutils). `crates/domain/tests/contract_v1.rs` đã round-trip một phần fixture bằng domain type |
 
 Hai validator đều so mỗi fixture với `expected_valid`, nên khớp `expected_valid` nghĩa là các ngôn ngữ cho cùng kết quả.

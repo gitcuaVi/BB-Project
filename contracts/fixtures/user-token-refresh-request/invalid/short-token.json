@@ -1,0 +1,9 @@
+{
+  "fixture_version": 1,
+  "description": "Token quá ngắn.",
+  "expected_valid": false,
+  "message": {
+    "schema_version": 1,
+    "refresh_token": "abc"
+  }
+}

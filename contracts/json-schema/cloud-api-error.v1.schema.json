@@ -5,89 +5,176 @@
   "description": "Body của mọi phản hồi lỗi 4xx/5xx từ Cloud Core API. Logic client chỉ dựa vào error.code; message chỉ để hiển thị. Mỗi code thuộc đúng một category.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema_version", "request_id", "error"],
+  "required": [
+    "schema_version",
+    "request_id",
+    "error"
+  ],
   "properties": {
-    "schema_version": { "const": 1 },
+    "schema_version": {
+      "const": 1
+    },
     "request_id": {
       "description": "Correlation ID để tra log; không chứa thông tin người dùng.",
       "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id"
     },
-    "error": { "$ref": "#/$defs/cloud_error" }
+    "error": {
+      "$ref": "#/$defs/cloud_error"
+    }
   },
   "$defs": {
     "cloud_error": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["code", "category", "is_retryable"],
+      "required": [
+        "code",
+        "category",
+        "is_retryable"
+      ],
       "properties": {
-        "code": { "type": "string" },
-        "category": { "type": "string" },
+        "code": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
         "is_retryable": {
           "description": "true chỉ với lỗi tạm thời; client retry với backoff có giới hạn.",
           "type": "boolean"
         },
-        "retry_after_s": { "type": "integer", "minimum": 1, "maximum": 3600 },
-        "message": { "type": "string", "minLength": 1, "maxLength": 500 }
+        "retry_after_s": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3600
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        }
       },
       "oneOf": [
         {
           "properties": {
-            "category": { "const": "validation" },
-            "code": { "enum": ["invalid_request", "unsupported_schema_version", "summary_inconsistent"] },
-            "is_retryable": { "const": false }
+            "category": {
+              "const": "validation"
+            },
+            "code": {
+              "enum": [
+                "invalid_request",
+                "unsupported_schema_version",
+                "summary_inconsistent"
+              ]
+            },
+            "is_retryable": {
+              "const": false
+            }
           }
         },
         {
           "properties": {
-            "category": { "const": "unauthorized" },
+            "category": {
+              "const": "unauthorized"
+            },
             "code": {
               "enum": [
                 "invalid_token",
                 "token_expired",
                 "device_revoked",
                 "activation_code_invalid",
+                "invalid_credentials",
                 "insufficient_scope",
                 "entitlement_required"
               ]
             },
-            "is_retryable": { "const": false }
+            "is_retryable": {
+              "const": false
+            }
           }
         },
         {
           "properties": {
-            "category": { "const": "not_found" },
-            "code": { "enum": ["package_not_found", "package_file_not_found"] },
-            "is_retryable": { "const": false }
+            "category": {
+              "const": "not_found"
+            },
+            "code": {
+              "enum": [
+                "package_not_found",
+                "package_file_not_found",
+                "device_not_found"
+              ]
+            },
+            "is_retryable": {
+              "const": false
+            }
           }
         },
         {
           "properties": {
-            "category": { "const": "conflict" },
-            "code": { "enum": ["summary_conflict", "sync_cursor_expired", "studio_version_unsupported", "range_not_satisfiable"] },
-            "is_retryable": { "const": false }
+            "category": {
+              "const": "conflict"
+            },
+            "code": {
+              "enum": [
+                "summary_conflict",
+                "sync_cursor_expired",
+                "studio_version_unsupported",
+                "range_not_satisfiable"
+              ]
+            },
+            "is_retryable": {
+              "const": false
+            }
           }
         },
         {
           "properties": {
-            "category": { "const": "unavailable" },
-            "code": { "enum": ["rate_limited", "service_unavailable"] },
-            "is_retryable": { "const": true },
+            "category": {
+              "const": "unavailable"
+            },
+            "code": {
+              "enum": [
+                "rate_limited",
+                "service_unavailable"
+              ]
+            },
+            "is_retryable": {
+              "const": true
+            },
             "retry_after_s": true
           },
-          "required": ["retry_after_s"]
+          "required": [
+            "retry_after_s"
+          ]
         },
         {
           "properties": {
-            "category": { "const": "timeout" },
-            "code": { "enum": ["upstream_timeout"] },
-            "is_retryable": { "const": true }
+            "category": {
+              "const": "timeout"
+            },
+            "code": {
+              "enum": [
+                "upstream_timeout"
+              ]
+            },
+            "is_retryable": {
+              "const": true
+            }
           }
         },
         {
           "properties": {
-            "category": { "const": "internal" },
-            "code": { "enum": ["internal_error"] },
-            "is_retryable": { "const": true }
+            "category": {
+              "const": "internal"
+            },
+            "code": {
+              "enum": [
+                "internal_error"
+              ]
+            },
+            "is_retryable": {
+              "const": true
+            }
           }
         }
       ]

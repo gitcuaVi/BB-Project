@@ -1,0 +1,20 @@
+{
+  "fixture_version": 1,
+  "description": "Danh sách thiết bị không được chứa token.",
+  "expected_valid": false,
+  "message": {
+    "schema_version": 1,
+    "devices": [
+      {
+        "device_id": "device-0001",
+        "device_name": "Máy live phòng khách",
+        "os_platform": "windows",
+        "studio_version": "1.2.0",
+        "activated_at": "2026-11-01T08:00:00.000Z",
+        "last_seen_at": "2026-11-14T11:59:00.000Z",
+        "status": "active",
+        "refresh_token": "fixture-refresh-token-0000000000000000000000000000"
+      }
+    ]
+  }
+}

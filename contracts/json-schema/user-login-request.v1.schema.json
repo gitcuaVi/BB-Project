@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:live-quiz-studio:contracts:user-login-request:v1",
+  "title": "UserLoginRequest",
+  "description": "Người dùng web (admin/editor/streamer) đăng nhập bằng email + mật khẩu (POST /v1/auth/login). Mật khẩu chỉ đi qua TLS, không log; Studio không dùng endpoint này.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "email", "password"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "email": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 254,
+      "pattern": "^[^@\\s]+@[^@\\s]+$"
+    },
+    "password": { "type": "string", "minLength": 8, "maxLength": 256 }
+  }
+}
