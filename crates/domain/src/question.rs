@@ -11,7 +11,8 @@ pub const MAX_PROMPT_CHARS: usize = 300;
 pub const MAX_TOPIC_CHARS: usize = 80;
 pub const MAX_TEXT_ANSWER_CHARS: usize = 100;
 pub const MAX_DISPLAY_PATTERN_CHARS: usize = 100;
-pub const MAX_EXPLANATION_CHARS: usize = 500;
+/// Bằng `round_result.explanation` để công bố nguyên văn.
+pub const MAX_EXPLANATION_CHARS: usize = 300;
 pub const MAX_CHOICE_LABEL_CHARS: usize = 120;
 pub const MIN_CHOICES: usize = 2;
 pub const MAX_CHOICES: usize = 4;

@@ -1,3 +1,6 @@
+// Dùng chung cho nhiều test binary; mỗi binary chỉ dùng một phần.
+#![allow(dead_code)]
+
 //! Bộ sinh input có seed cho property test, không cần dependency ngoài.
 //! Cùng seed luôn sinh cùng chuỗi input, nên một case lỗi tái hiện được bằng seed in ra.
 

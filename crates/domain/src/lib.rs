@@ -14,6 +14,7 @@ pub mod question;
 pub mod result;
 pub mod round;
 pub mod score;
+pub mod scoring;
 pub mod time;
 
 pub use answer::{AnswerEvent, AnswerText};

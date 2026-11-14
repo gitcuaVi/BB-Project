@@ -418,8 +418,10 @@ Không dùng đồng hồ hệ thống có thể nhảy lùi để xếp hạng.
 
 Mặc định:
 
-- Mỗi người chỉ được ghi nhận đáp án hợp lệ đầu tiên trong một vòng.
+- Mỗi người chỉ được ghi nhận đáp án hợp lệ đầu tiên trong một vòng, xét theo `local_received_at_monotonic_ms` rồi `(platform, event_id)` (không theo thứ tự comment tới).
 - Nếu đáp án đầu tiên sai, các bình luận sau không thay đổi kết quả.
+- Comment không chuẩn hóa được thành đáp án không tính là một lần trả lời và không mất lượt (ví dụ "haha" ở câu multiple choice, "tám" ở câu exact number). Với exact word, mọi comment không rỗng đều là một lần trả lời.
+- Comment ngoài cửa sổ hoặc của vòng khác không tính là lần trả lời.
 - Chính sách này được hiển thị rõ cho người xem.
 - Có thể tạo rule khác theo từng game pack, nhưng rule phải được khóa trước khi bắt đầu phiên.
 
