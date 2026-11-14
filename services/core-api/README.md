@@ -20,6 +20,8 @@ composer check   # pint --test, phpstan (level 8), php artisan test
 
 Test dùng SQLite in-memory (`phpunit.xml`). Production dùng PostgreSQL (`.env.example`).
 
+Production cần chạy scheduler (`php artisan schedule:work` hoặc cron gọi `schedule:run` mỗi phút) để áp dụng retention của session summary.
+
 ## Bố cục
 
 | Thư mục | Vai trò |
@@ -28,6 +30,7 @@ Test dùng SQLite in-memory (`phpunit.xml`). Production dùng PostgreSQL (`.env.
 | `app/Catalog` | Authoring bản nháp: quy tắc câu hỏi, display pattern, kiểm ảnh, position, preview trước publish |
 | `app/Publishing` | Version immutable, tính semver, JCS (RFC 8785), ký Ed25519, blob store theo SHA-256, rollback |
 | `app/Sync` | Change feed theo cursor, ack của device, deprecate/revoke chỉ tiến, Range cho resume download |
+| `app/Summaries` | Nhận session summary idempotent, quy tắc nhất quán số liệu, báo cáo admin, retention |
 | `app/Http/Controllers/Api/V1` | Controller mỏng: validate body theo contract, gọi service, trả response theo contract |
 | `app/Http/Errors` | `CloudErrorCode` (code ↔ category ↔ HTTP status) và body `cloud-api-error` |
 | `app/Http/Middleware` | Request ID, xác thực bearer token theo loại subject và scope |

@@ -6,7 +6,9 @@ use App\Http\Controllers\Api\V1\Catalog\GamePackController;
 use App\Http\Controllers\Api\V1\Catalog\PublishingController;
 use App\Http\Controllers\Api\V1\Catalog\QuestionController;
 use App\Http\Controllers\Api\V1\DeviceAuthController;
+use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\V1\Studio\PackageController;
+use App\Http\Controllers\Api\V1\Studio\SessionSummaryController;
 use App\Http\Controllers\Api\V1\Studio\SyncController;
 use App\Http\Controllers\Api\V1\UserAuthController;
 use Illuminate\Support\Facades\Route;
@@ -27,6 +29,8 @@ Route::prefix('v1')->group(function (): void {
         Route::get('manifest', [PackageController::class, 'manifest']);
         Route::get('files/{sha256}', [PackageController::class, 'file']);
     });
+
+    Route::post('session-summaries', [SessionSummaryController::class, 'store'])->middleware('auth.bearer:device,studio.summary.write');
 
     // Tài khoản người dùng.
     Route::post('auth/login', [UserAuthController::class, 'login'])->middleware('throttle:core-login');
@@ -62,6 +66,8 @@ Route::prefix('v1')->group(function (): void {
         Route::post('game-packs/{gamePackId}/versions/{gamePackVersion}/deprecate', [PublishingController::class, 'deprecate']);
         Route::post('game-packs/{gamePackId}/versions/{gamePackVersion}/revoke', [PublishingController::class, 'revoke']);
     });
+
+    Route::get('reports/sessions', [ReportController::class, 'sessions'])->middleware('auth.bearer:user,reports.read');
 
     Route::middleware('auth.bearer:user,devices.manage')->group(function (): void {
         Route::post('me/activation-codes', [AccountController::class, 'createActivationCode'])->middleware('throttle:core-activation-code');

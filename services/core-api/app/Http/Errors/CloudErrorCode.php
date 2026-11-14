@@ -32,16 +32,19 @@ enum CloudErrorCode: string
     case PackageFileNotFound = 'package_file_not_found';
     case SyncCursorExpired = 'sync_cursor_expired';
     case RangeNotSatisfiable = 'range_not_satisfiable';
+    case SummaryInconsistent = 'summary_inconsistent';
+    case SummaryConflict = 'summary_conflict';
 
     public function category(): string
     {
         return match ($this) {
-            self::InvalidRequest, self::UnsupportedSchemaVersion, self::QuestionInvalid, self::AssetInvalid => 'validation',
+            self::InvalidRequest, self::UnsupportedSchemaVersion, self::QuestionInvalid, self::AssetInvalid,
+            self::SummaryInconsistent => 'validation',
             self::InvalidToken, self::TokenExpired, self::DeviceRevoked, self::ActivationCodeInvalid,
             self::InvalidCredentials, self::InsufficientScope => 'unauthorized',
             self::DeviceNotFound, self::CatalogItemNotFound, self::PackageNotFound, self::PackageFileNotFound => 'not_found',
             self::StudioVersionUnsupported, self::GamePackArchived, self::GamePackNotPublishable,
-            self::SyncCursorExpired, self::RangeNotSatisfiable => 'conflict',
+            self::SyncCursorExpired, self::RangeNotSatisfiable, self::SummaryConflict => 'conflict',
             self::RateLimited, self::ServiceUnavailable => 'unavailable',
             self::InternalError => 'internal',
         };
@@ -54,9 +57,9 @@ enum CloudErrorCode: string
             self::InsufficientScope => 403,
             self::InvalidToken, self::TokenExpired, self::DeviceRevoked, self::ActivationCodeInvalid,
             self::InvalidCredentials => 401,
-            self::QuestionInvalid, self::AssetInvalid => 422,
+            self::QuestionInvalid, self::AssetInvalid, self::SummaryInconsistent => 422,
             self::DeviceNotFound, self::CatalogItemNotFound, self::PackageNotFound, self::PackageFileNotFound => 404,
-            self::StudioVersionUnsupported, self::GamePackArchived, self::GamePackNotPublishable => 409,
+            self::StudioVersionUnsupported, self::GamePackArchived, self::GamePackNotPublishable, self::SummaryConflict => 409,
             self::SyncCursorExpired => 410,
             self::RangeNotSatisfiable => 416,
             self::RateLimited => 429,

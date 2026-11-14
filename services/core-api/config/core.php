@@ -24,6 +24,12 @@ return [
         'minimum_studio_version' => env('CORE_PACKAGE_MINIMUM_STUDIO_VERSION', '1.0.0'),
     ],
 
+    // Session summary (12.05): số liệu bị xóa khi phiên kết thúc quá số ngày này
+    // (`core:prune-session-summaries`, chạy hằng ngày).
+    'summaries' => [
+        'retention_days' => (int) env('CORE_SUMMARY_RETENTION_DAYS', 365),
+    ],
+
     'activation_code_ttl_minutes' => (int) env('CORE_ACTIVATION_CODE_TTL_MINUTES', 10),
 
     // Mỗi phút; khóa theo IP (và email với login).

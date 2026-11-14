@@ -10,6 +10,7 @@ use App\Publishing\PackageBlobStore;
 use App\Publishing\PackageBuilder;
 use App\Publishing\PackageSigner;
 use App\Publishing\Publisher;
+use App\Summaries\SessionReport;
 use App\Sync\ChangeFeed;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Foundation\Application;
@@ -33,6 +34,7 @@ class AppServiceProvider extends ServiceProvider
             $app->make(ChangeFeed::class),
             (string) config('core.packages.minimum_studio_version'),
         ));
+        $this->app->bind(SessionReport::class, fn () => new SessionReport((int) config('core.summaries.retention_days')));
     }
 
     public function boot(): void
