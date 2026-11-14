@@ -1,6 +1,9 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AccountController;
+use App\Http\Controllers\Api\V1\Catalog\CategoryController;
+use App\Http\Controllers\Api\V1\Catalog\GamePackController;
+use App\Http\Controllers\Api\V1\Catalog\QuestionController;
 use App\Http\Controllers\Api\V1\DeviceAuthController;
 use App\Http\Controllers\Api\V1\UserAuthController;
 use Illuminate\Support\Facades\Route;
@@ -19,6 +22,26 @@ Route::prefix('v1')->group(function (): void {
     Route::post('auth/login', [UserAuthController::class, 'login'])->middleware('throttle:core-login');
     Route::post('auth/user-token/refresh', [UserAuthController::class, 'refresh'])->middleware('throttle:core-token-refresh');
     Route::post('auth/user-token/revoke', [UserAuthController::class, 'revoke'])->middleware('auth.bearer:user');
+
+    // Catalog authoring: đọc cần catalog.read, ghi cần catalog.write.
+    Route::middleware('auth.bearer:user,catalog.read')->prefix('catalog')->group(function (): void {
+        Route::get('categories', [CategoryController::class, 'index']);
+        Route::get('game-packs', [GamePackController::class, 'index']);
+        Route::get('game-packs/{gamePackId}', [GamePackController::class, 'show']);
+        Route::get('game-packs/{gamePackId}/questions', [QuestionController::class, 'index']);
+        Route::get('game-packs/{gamePackId}/preview', [GamePackController::class, 'preview']);
+    });
+    Route::middleware('auth.bearer:user,catalog.write')->prefix('catalog')->group(function (): void {
+        Route::post('categories', [CategoryController::class, 'store']);
+        Route::put('categories/{categoryId}', [CategoryController::class, 'update']);
+        Route::post('game-packs', [GamePackController::class, 'store']);
+        Route::put('game-packs/{gamePackId}', [GamePackController::class, 'update']);
+        Route::post('game-packs/{gamePackId}/archive', [GamePackController::class, 'archive']);
+        Route::post('game-packs/{gamePackId}/questions', [QuestionController::class, 'store']);
+        Route::post('game-packs/{gamePackId}/assets', [GamePackController::class, 'uploadAsset']);
+        Route::put('questions/{questionId}', [QuestionController::class, 'update']);
+        Route::delete('questions/{questionId}', [QuestionController::class, 'destroy']);
+    });
 
     Route::middleware('auth.bearer:user,devices.manage')->group(function (): void {
         Route::post('me/activation-codes', [AccountController::class, 'createActivationCode'])->middleware('throttle:core-activation-code');

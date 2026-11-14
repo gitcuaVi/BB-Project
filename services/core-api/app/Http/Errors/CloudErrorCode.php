@@ -23,15 +23,19 @@ enum CloudErrorCode: string
     case RateLimited = 'rate_limited';
     case ServiceUnavailable = 'service_unavailable';
     case InternalError = 'internal_error';
+    case QuestionInvalid = 'question_invalid';
+    case AssetInvalid = 'asset_invalid';
+    case CatalogItemNotFound = 'catalog_item_not_found';
+    case GamePackArchived = 'game_pack_archived';
 
     public function category(): string
     {
         return match ($this) {
-            self::InvalidRequest, self::UnsupportedSchemaVersion => 'validation',
+            self::InvalidRequest, self::UnsupportedSchemaVersion, self::QuestionInvalid, self::AssetInvalid => 'validation',
             self::InvalidToken, self::TokenExpired, self::DeviceRevoked, self::ActivationCodeInvalid,
             self::InvalidCredentials, self::InsufficientScope => 'unauthorized',
-            self::DeviceNotFound => 'not_found',
-            self::StudioVersionUnsupported => 'conflict',
+            self::DeviceNotFound, self::CatalogItemNotFound => 'not_found',
+            self::StudioVersionUnsupported, self::GamePackArchived => 'conflict',
             self::RateLimited, self::ServiceUnavailable => 'unavailable',
             self::InternalError => 'internal',
         };
@@ -44,8 +48,9 @@ enum CloudErrorCode: string
             self::InsufficientScope => 403,
             self::InvalidToken, self::TokenExpired, self::DeviceRevoked, self::ActivationCodeInvalid,
             self::InvalidCredentials => 401,
-            self::DeviceNotFound => 404,
-            self::StudioVersionUnsupported => 409,
+            self::QuestionInvalid, self::AssetInvalid => 422,
+            self::DeviceNotFound, self::CatalogItemNotFound => 404,
+            self::StudioVersionUnsupported, self::GamePackArchived => 409,
             self::RateLimited => 429,
             self::ServiceUnavailable => 503,
             self::InternalError => 500,

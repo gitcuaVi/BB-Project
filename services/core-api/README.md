@@ -25,6 +25,7 @@ Test dùng SQLite in-memory (`phpunit.xml`). Production dùng PostgreSQL (`.env.
 | Thư mục | Vai trò |
 |---|---|
 | `app/Identity` | Role và scope, phát/xoay vòng/thu hồi token, activation code, device activation, audit log |
+| `app/Catalog` | Authoring bản nháp: quy tắc câu hỏi, display pattern, kiểm ảnh, position, preview trước publish |
 | `app/Http/Controllers/Api/V1` | Controller mỏng: validate body theo contract, gọi service, trả response theo contract |
 | `app/Http/Errors` | `CloudErrorCode` (code ↔ category ↔ HTTP status) và body `cloud-api-error` |
 | `app/Http/Middleware` | Request ID, xác thực bearer token theo loại subject và scope |

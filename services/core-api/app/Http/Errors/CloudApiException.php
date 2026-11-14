@@ -47,6 +47,9 @@ final class CloudApiException extends RuntimeException
 
     public function toResponse(Request $request): JsonResponse
     {
-        return self::respond($request, $this->errorCode, $this->retryAfterSeconds);
+        // Message chỉ có khi được truyền tường minh (chuỗi cố định cho người đọc, không chứa dữ liệu nhạy cảm).
+        $message = $this->getMessage() === $this->errorCode->value ? null : $this->getMessage();
+
+        return self::respond($request, $this->errorCode, $this->retryAfterSeconds, $message);
     }
 }
