@@ -20,7 +20,9 @@ pub mod time;
 pub use answer::{AnswerEvent, AnswerText};
 pub use error::ValidationError;
 pub use ids::{AssetId, EventId, QuestionId, RoundId, SessionId, UserId};
-pub use leaderboard::{LeaderboardEntry, ParticipantStanding, Rank, TotalResponseTimeMs};
+pub use leaderboard::{
+    Leaderboard, LeaderboardEntry, LeaderboardView, ParticipantStanding, Rank, TotalResponseTimeMs,
+};
 pub use normalization::{
     AnswerNormalizer, NormalizationRejection, NormalizedAnswer, Normalizer, NumberLocale,
 };

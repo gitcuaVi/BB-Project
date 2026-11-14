@@ -3,7 +3,7 @@
 use crate::error::{ValidationError, integer_in_range};
 use crate::participant::Participant;
 use crate::score::{Count, MAX_COUNT, Score};
-use crate::time::MAX_MONOTONIC_MS;
+use crate::time::{DurationMs, MAX_MONOTONIC_MS};
 use serde::{Deserialize, Serialize};
 
 /// Hạng bắt đầu từ 1.
@@ -79,11 +79,56 @@ impl From<TotalResponseTimeMs> for u64 {
 }
 
 /// Số liệu tích lũy của một người chơi.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct ParticipantStanding {
     pub total_score: Score,
     pub correct_answers_count: Count,
     pub total_correct_response_time_ms: TotalResponseTimeMs,
+}
+
+impl ParticipantStanding {
+    pub const EMPTY: Self = Self {
+        total_score: Score::ZERO,
+        correct_answers_count: Count::ZERO,
+        total_correct_response_time_ms: TotalResponseTimeMs::ZERO,
+    };
+
+    /// Invariant: điểm và thời gian chỉ đến từ câu đúng, nên 0 câu đúng ⇒ 0 điểm và 0 ms.
+    pub fn validate(self) -> Result<Self, ValidationError> {
+        let has_no_correct_answers = self.correct_answers_count == Count::ZERO;
+        let has_accumulated_values = self.total_score > Score::ZERO
+            || self.total_correct_response_time_ms > TotalResponseTimeMs::ZERO;
+        if has_no_correct_answers && has_accumulated_values {
+            return Err(ValidationError::Inconsistent {
+                rule: "score and response time require at least one correct answer",
+            });
+        }
+        Ok(self)
+    }
+
+    /// Cộng thêm một câu đúng; `None` nếu bất kỳ tổng nào vượt giới hạn contract.
+    pub fn with_correct_answer(
+        self,
+        round_score: Score,
+        response_time: DurationMs,
+    ) -> Option<Self> {
+        let total_time = self
+            .total_correct_response_time_ms
+            .get()
+            .checked_add(response_time.get())
+            .and_then(|value| TotalResponseTimeMs::new(value).ok())?;
+        Some(Self {
+            total_score: self.total_score.checked_add(round_score)?,
+            correct_answers_count: self
+                .correct_answers_count
+                .checked_add(Count::new(1).ok()?)?,
+            total_correct_response_time_ms: total_time,
+        })
+    }
+
+    pub fn has_scored(self) -> bool {
+        self.correct_answers_count > Count::ZERO
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -106,14 +151,7 @@ impl LeaderboardEntry {
         participant: Participant,
         standing: ParticipantStanding,
     ) -> Result<Self, ValidationError> {
-        let has_no_correct_answers = standing.correct_answers_count == Count::ZERO;
-        let has_accumulated_values = standing.total_score > Score::ZERO
-            || standing.total_correct_response_time_ms > TotalResponseTimeMs::ZERO;
-        if has_no_correct_answers && has_accumulated_values {
-            return Err(ValidationError::Inconsistent {
-                rule: "score and response time require at least one correct answer",
-            });
-        }
+        let standing = standing.validate()?;
         Ok(Self {
             rank,
             previous_rank,

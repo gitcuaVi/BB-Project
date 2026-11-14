@@ -520,8 +520,10 @@ Tie-break leaderboard:
 1. Tổng điểm cao hơn.
 2. Số câu đúng nhiều hơn.
 3. Tổng thời gian trả lời đúng thấp hơn.
-4. Thời điểm tham gia phiên sớm hơn.
+4. Thời điểm tham gia phiên sớm hơn, lưu bằng thứ tự tham gia (số tăng dần theo thứ tự Engine nhận comment đầu tiên của người đó), không dùng monotonic timestamp, để còn đúng sau khi restore snapshot.
 5. Platform user ID để bảo đảm thứ tự ổn định.
+
+Chỉ người đã có ít nhất một câu đúng mới được xếp hạng. Cộng điểm idempotent theo `round_id`, nên replay event log không cộng điểm hai lần.
 
 ## 11. Voice Runtime và OpenAI
 

@@ -1,7 +1,7 @@
 //! Domain type phải đọc được và serialize lại đúng fixture của contracts v1, và từ chối các
 //! fixture invalid thuộc phạm vi rule của domain. Dùng chung fixtures với validator TypeScript.
 
-use live_quiz_domain::{LeaderboardEntry, Question, RoundResult, RoundState};
+use live_quiz_domain::{LeaderboardEntry, LeaderboardView, Question, RoundResult, RoundState};
 use serde::Deserialize;
 use serde_json::Value;
 use std::fs;
@@ -109,6 +109,9 @@ fn reads_and_writes_results_leaderboards_and_round_states_from_snapshots() -> Te
                 assert_round_trip::<RoundResult>(&name, &round["result"])?;
                 results_checked += 1;
             }
+        }
+        if fixture.message["leaderboard"].is_object() {
+            assert_round_trip::<LeaderboardView>(&name, &fixture.message["leaderboard"])?;
         }
         if let Some(entries) = fixture.message["leaderboard"]["entries"].as_array() {
             for entry in entries {
