@@ -1,0 +1,138 @@
+import { act, cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import type { GameSnapshot } from "../src/contract/types.ts";
+import { parseStreamMessage } from "../src/contract/validate.ts";
+import { OverlayRoot } from "../src/components/OverlayRoot.tsx";
+import { patternCells } from "../src/components/DisplayPattern.tsx";
+import type { FrameClock } from "../src/components/TimerBar.tsx";
+import { STAGE_HEIGHT, STAGE_WIDTH, stageScale } from "../src/layout/stage.ts";
+import { type GameView, applyStreamMessage, initialOverlayState } from "../src/sync/overlayState.ts";
+import { snapshotFixtures, validSnapshot } from "./fixtures.ts";
+
+afterEach(cleanup);
+
+/** Frame clock điều khiển tay: test tự chọn thời điểm vẽ. */
+function manualFrameClock(start: number) {
+  let now = start;
+  const callbacks: (() => void)[] = [];
+  const clock: FrameClock = {
+    now: () => now,
+    requestFrame: (callback) => callbacks.push(callback),
+    cancelFrame: () => {},
+  };
+  return {
+    clock,
+    advanceTo(next: number) {
+      now = next;
+      act(() => callbacks.splice(0).forEach((callback) => callback()));
+    },
+  };
+}
+
+function viewOf(fixtureName: string, localReceivedAtMs = 0): GameView {
+  const parsed = parseStreamMessage(JSON.stringify(validSnapshot(fixtureName)));
+  if (!parsed.ok) throw new Error(parsed.reason);
+  const view = applyStreamMessage(initialOverlayState, parsed.value, localReceivedAtMs).state.view;
+  if (view === null) throw new Error("view expected");
+  return view;
+}
+
+function withRound(view: GameView, change: (round: NonNullable<GameView["round"]>) => NonNullable<GameView["round"]>): GameView {
+  if (view.round === null) throw new Error("round expected");
+  return { ...view, round: change(view.round) };
+}
+
+describe("overlay rendering", () => {
+  it.each(snapshotFixtures.filter(([name]) => name.startsWith("valid/")))("renders snapshot %s without errors", (_name, fixture) => {
+    const parsed = parseStreamMessage(JSON.stringify(fixture.message));
+    if (!parsed.ok) throw new Error(parsed.reason);
+    const view = applyStreamMessage(initialOverlayState, parsed.value, 0).state.view;
+    const { container } = render(<OverlayRoot view={view} connection="connected" frameClock={manualFrameClock(0).clock} />);
+    expect(container.querySelector(".overlay")).not.toBeNull();
+  });
+
+  it("shows question, pattern and choices while accepting answers", () => {
+    render(<OverlayRoot view={viewOf("multiple-choice-accepting")} connection="connected" frameClock={manualFrameClock(0).clock} />);
+    expect(screen.getByRole("heading", { name: "Thủ đô của Úc?" })).toBeTruthy();
+    expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual(["ASydney", "BCanberra", "CMelbourne", "DPerth"]);
+  });
+
+  it("hides the prompt while preparing", () => {
+    render(<OverlayRoot view={viewOf("round-preparing")} connection="connected" />);
+    expect(screen.getByText("Đang chuẩn bị câu hỏi…")).toBeTruthy();
+    expect(screen.queryByRole("heading")).toBeNull();
+  });
+
+  it("never shows the answer before the result is announced", () => {
+    const accepting = viewOf("round-accepting-answers");
+    const { container } = render(<OverlayRoot view={accepting} connection="connected" frameClock={manualFrameClock(0).clock} />);
+    expect(container.querySelector(".result")).toBeNull();
+    cleanup();
+    render(<OverlayRoot view={viewOf("round-announcing")} connection="connected" />);
+    expect(screen.getByText("Đáp án")).toBeTruthy();
+  });
+
+  it("renders the result with winner and counts", () => {
+    const view = viewOf("round-announcing");
+    render(<OverlayRoot view={view} connection="connected" />);
+    const result = view.round?.result;
+    if (result?.winner == null) throw new Error("fixture must have a winner");
+    expect(screen.getByText(result.answer)).toBeTruthy();
+    expect(screen.getByText(result.winner.participant.display_name)).toBeTruthy();
+    expect(screen.getByText(`${result.correct_users_count} / ${result.unique_participants_count} người trả lời đúng`)).toBeTruthy();
+  });
+
+  it("renders platform text containing HTML as plain text", () => {
+    const view = viewOf("round-announcing");
+    const hostile = withRound(view, (round) => {
+      if (round.result === undefined) throw new Error("result expected");
+      const winner = round.result.winner;
+      if (winner === null) throw new Error("winner expected");
+      return { ...round, result: { ...round.result, winner: { ...winner, participant: { ...winner.participant, display_name: "<img src=x onerror=alert(1)>Kyn" } } } };
+    });
+    const { container } = render(<OverlayRoot view={hostile} connection="connected" />);
+    expect(container.querySelector("img")).toBeNull();
+    expect(screen.getByText("<img src=x onerror=alert(1)>Kyn")).toBeTruthy();
+  });
+
+  it("shows the AI voice disclosure when enabled", () => {
+    render(<OverlayRoot view={viewOf("multiple-choice-accepting")} connection="connected" frameClock={manualFrameClock(0).clock} />);
+    expect(screen.getByText("Giọng đọc do AI tạo")).toBeTruthy();
+  });
+
+  it("shows a reconnect banner but keeps the last state", () => {
+    render(<OverlayRoot view={viewOf("multiple-choice-accepting")} connection="reconnecting" frameClock={manualFrameClock(0).clock} />);
+    expect(screen.getByRole("status").textContent).toContain("đang kết nối lại");
+    expect(screen.getByRole("heading", { name: "Thủ đô của Úc?" })).toBeTruthy();
+  });
+
+  it("counts the timer down from the engine deadline", () => {
+    const view = viewOf("multiple-choice-accepting", 100);
+    const timer = view.round?.timer;
+    if (timer == null) throw new Error("timer expected");
+    const frames = manualFrameClock(100);
+    render(<OverlayRoot view={view} connection="connected" frameClock={frames.clock} />);
+    const expectedAtStart = Math.ceil((timer.ends_at_monotonic_ms - view.clock.serverMonotonicMs) / 1000);
+    expect(screen.getByRole("timer").textContent).toBe(String(expectedAtStart));
+    frames.advanceTo(100 + 60_000);
+    expect(screen.getByRole("timer").textContent).toBe("0");
+  });
+});
+
+describe("layout helpers", () => {
+  it("scales the 9:16 stage to 1080×1920 and 720×1280 exactly", () => {
+    expect(stageScale(STAGE_WIDTH, STAGE_HEIGHT)).toBe(1);
+    expect(stageScale(720, 1280)).toBeCloseTo(2 / 3);
+    expect(stageScale(1920, 1080)).toBeCloseTo(1080 / 1920);
+  });
+
+  it("splits display patterns into grapheme cells", () => {
+    expect(patternCells("L_G____")).toHaveLength(7);
+    expect(patternCells("bật")).toEqual(["b", "ậ", "t"]);
+  });
+
+  it("only renders snapshots that passed validation", () => {
+    const snapshot = validSnapshot("round-accepting-answers") as GameSnapshot;
+    expect(parseStreamMessage(JSON.stringify({ ...snapshot, round: { ...snapshot.round, answer: "LIGHTER" } })).ok).toBe(false);
+  });
+});

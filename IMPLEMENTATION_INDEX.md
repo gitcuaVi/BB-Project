@@ -29,7 +29,7 @@ Tài liệu này là điểm bắt đầu cho toàn bộ quá trình code. Kiế
 | 04 `[x]` | Connector Core | [crates/connector-core/PLAN.md](./crates/connector-core/PLAN.md) | Contracts, Domain |
 | 05 | Local API | [crates/local-api/PLAN.md](./crates/local-api/PLAN.md) | Game Engine |
 | 06 | Event Simulator | [tools/event-simulator/PLAN.md](./tools/event-simulator/PLAN.md) | Contracts, Local API |
-| 07 | OBS Overlay | [apps/overlay/PLAN.md](./apps/overlay/PLAN.md) | Contracts, Local API |
+| 07 `[~]` | OBS Overlay | [apps/overlay/PLAN.md](./apps/overlay/PLAN.md) | Contracts, Local API |
 | 08 | Studio Desktop | [apps/studio/PLAN.md](./apps/studio/PLAN.md) | Local API, Overlay |
 | 09 | YouTube Connector | [crates/connector-youtube/PLAN.md](./crates/connector-youtube/PLAN.md) | Connector Core |
 | 10 | Voice Runtime | [crates/voice-runtime/PLAN.md](./crates/voice-runtime/PLAN.md) | Game Engine, Overlay |
@@ -48,7 +48,7 @@ Tài liệu này là điểm bắt đầu cho toàn bộ quá trình code. Kiế
 - [x] Domain chấm exact-word đúng.
 - [ ] Game Engine chạy state machine.
 - [ ] Simulator phát comment giả.
-- [ ] Overlay hiển thị câu hỏi, timer và kết quả.
+- [x] Overlay hiển thị câu hỏi, timer và kết quả (chạy với fixture; end-to-end chờ Local API).
 
 ### Milestone B — Live thật trên YouTube
 

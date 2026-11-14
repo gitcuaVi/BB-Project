@@ -1,0 +1,26 @@
+/* Theme tokens. Theme SDK (13.03) sẽ ghi đè các biến này; component chỉ dùng biến, không hard-code màu. */
+:root {
+  --font-family: "Segoe UI", "Noto Sans", "Helvetica Neue", Arial, sans-serif; /* đều có đủ glyph tiếng Việt */
+  --color-surface: rgba(12, 18, 38, 0.82);
+  --color-surface-strong: rgba(12, 18, 38, 0.94);
+  --color-text: #ffffff;
+  --color-text-muted: #c9d3ee;
+  --color-accent: #ffd54a;
+  --color-success: #3ddc97;
+  --color-danger: #ff5c7a;
+  --color-cell: rgba(255, 255, 255, 0.14);
+  --radius-lg: 36px;
+  --radius-md: 20px;
+  --duration-fast: 160ms;
+  --duration-normal: 320ms;
+  --safe-top: 240px;
+  --safe-bottom: 420px;
+  --safe-side: 48px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration-normal: 0ms;
+  }
+}
