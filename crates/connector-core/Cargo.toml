@@ -1,0 +1,17 @@
+[package]
+name = "live-quiz-connector-core"
+version = "0.1.0"
+description = "Interface chung cho platform connector: PlatformEvent v1, normalization, capability, error code, reconnect/cursor và conformance suite. Không phụ thuộc API nền tảng cụ thể."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+live-quiz-domain = { workspace = true }
+serde = { workspace = true }
+# PlatformEvent giữ `extensions` của connector dưới dạng JSON tùy ý.
+serde_json = { workspace = true }
+
+[lints]
+workspace = true
