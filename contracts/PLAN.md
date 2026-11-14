@@ -24,10 +24,12 @@ contracts/
 
 ## Tiêu chí hoàn thành module
 
-- Tất cả schema có `schema_version`.
-- Có fixture hợp lệ và không hợp lệ.
-- Rust/TypeScript/PHP validate cùng kết quả.
-- CI phát hiện breaking change không tăng major version.
+- [x] Tất cả schema có `schema_version`.
+- [x] Có fixture hợp lệ và không hợp lệ.
+- [ ] Rust/TypeScript/PHP validate cùng kết quả. TypeScript và PHP đã có, 213/213 fixture khớp. **Bị chặn:** validator Rust cần MinGW binutils hoặc MSVC Build Tools, vì crate `jsonschema` kéo theo `getrandom`.
+- [x] CI phát hiện breaking change không tăng major version: `npm run check:compat` + [compat/released-schemas.json](./compat/released-schemas.json).
+
+Generated types thuộc work package [13.01 contracts-ts](../packages/PLAN.md), không thuộc điều kiện đóng module này.
 
 ## Tài liệu liên quan
 

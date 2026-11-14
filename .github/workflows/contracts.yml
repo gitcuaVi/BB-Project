@@ -14,6 +14,8 @@ jobs:
         working-directory: contracts
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -21,3 +23,21 @@ jobs:
           cache-dependency-path: contracts/package-lock.json
       - run: npm ci
       - run: npm run check
+      - name: Breaking-change gate for released schemas
+        run: npm run check:compat -- --base "$BASE_REF"
+        env:
+          BASE_REF: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+
+  php-validator:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: contracts/validators/php
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          tools: composer:v2
+      - run: composer install --no-interaction --no-progress
+      - run: composer check

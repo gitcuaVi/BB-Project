@@ -208,8 +208,27 @@ Quyết định thiết kế:
 
 ## Trạng thái validator đa ngôn ngữ
 
-- TypeScript (Ajv strict): có.
-- Rust, PHP: chưa có; sẽ dùng chung `fixtures/` khi các module tương ứng được dựng.
+| Ngôn ngữ | Công cụ | Chạy | Trạng thái |
+|---|---|---|---|
+| TypeScript | Ajv 2020 strict | `npm run check` | Có, mọi schema và fixture |
+| PHP | `opis/json-schema` 2.6 | `cd validators/php && composer install && composer check` | Có, 213 fixture của 15 schema khớp `expected_valid` |
+| Rust | — | — | Chưa có: crate `jsonschema` cần `getrandom`/`parking_lot`, không build được trên toolchain GNU hiện tại (thiếu MinGW binutils). `crates/domain/tests/contract_v1.rs` đã round-trip một phần fixture bằng domain type |
+
+Hai validator đều so mỗi fixture với `expected_valid`, nên khớp `expected_valid` nghĩa là các ngôn ngữ cho cùng kết quả.
+
+## Phát hành và breaking change
+
+- [compat/released-schemas.json](./compat/released-schemas.json) liệt kê schema đã phát hành (hiện là toàn bộ schema v1, cả `shared/`). Không được xóa mục khỏi danh sách.
+- `npm run check:compat -- --base <git-ref>` so mọi schema đã phát hành với bản ở `<git-ref>`. Lệnh fail khi có breaking change:
+    - xóa property hoặc `$defs`,
+    - thêm `required`,
+    - bỏ giá trị enum,
+    - đổi/thu hẹp `type`,
+    - tăng `min*` hoặc giảm `max*`,
+    - đổi `const`/`pattern`/`format`/`$ref`,
+    - thêm/bớt nhánh `allOf`/`anyOf`/`oneOf`.
+- Thay đổi tương thích: thêm property optional, thêm giá trị enum, nới giới hạn, sửa description.
+- CI chạy gate này với base branch (pull request) hoặc commit trước (push). Thay đổi breaking phải tạo file `<name>.v<major+1>.schema.json` mới và giữ bản cũ trong migration period.
 
 ## Tài liệu liên quan
 

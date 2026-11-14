@@ -43,6 +43,11 @@
 - CI kiểm tra generated-code drift.
 - Rust/TS/PHP dùng cùng fixture contract.
 
+## Phát hành
+
+- Schema có trong `contracts/compat/released-schemas.json` là đã phát hành; CI (`npm run check:compat`) chặn mọi thay đổi breaking so với base.
+- Không xóa mục khỏi danh sách phát hành. Breaking change phải đi qua file major version mới.
+
 ## Checklist thay đổi contract
 
 - [ ] Cập nhật schema/OpenAPI.

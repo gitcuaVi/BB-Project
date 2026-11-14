@@ -1,0 +1,22 @@
+{
+    "name": "live-quiz-studio/contracts-php-validator",
+    "description": "Validate contracts/fixtures bằng PHP để đối chiếu cùng kết quả với validator TypeScript (và Rust khi có toolchain).",
+    "type": "project",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.3",
+        "ext-json": "*",
+        "opis/json-schema": "^2.6"
+    },
+    "autoload": {
+        "psr-4": {
+            "LiveQuizStudio\\Contracts\\": "src/"
+        }
+    },
+    "scripts": {
+        "check": "php bin/validate-fixtures.php"
+    },
+    "config": {
+        "sort-packages": true
+    }
+}

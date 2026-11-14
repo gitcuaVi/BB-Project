@@ -1,0 +1,23 @@
+{
+  "description": "Schema đã phát hành: chỉ được đổi theo cách tương thích (xem docs/architecture/CONTRACT_RULES.md). Đổi breaking phải tạo file <name>.v<major+1>.schema.json. Không được xóa mục khỏi danh sách.",
+  "released": [
+    "shared/cloud-vocabulary.v1.schema.json",
+    "shared/game-view.v1.schema.json",
+    "shared/game-vocabulary.v1.schema.json",
+    "cloud-api-error.v1.schema.json",
+    "content-package-manifest.v1.schema.json",
+    "device-activation-request.v1.schema.json",
+    "device-token-response.v1.schema.json",
+    "game-command-result.v1.schema.json",
+    "game-command.v1.schema.json",
+    "game-pack-content.v1.schema.json",
+    "game-snapshot.v1.schema.json",
+    "overlay-delta.v1.schema.json",
+    "platform-event.v1.schema.json",
+    "session-summary-receipt.v1.schema.json",
+    "session-summary.v1.schema.json",
+    "state-sync-client-message.v1.schema.json",
+    "sync-changes.v1.schema.json",
+    "token-refresh-request.v1.schema.json"
+  ]
+}

@@ -3,3 +3,6 @@ node_modules/
 
 # Rust
 /target/
+
+# PHP
+vendor/
