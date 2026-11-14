@@ -1,0 +1,44 @@
+# Core API (Laravel)
+
+Cloud control plane của Live Quiz Studio: tài khoản, thiết bị, kho nội dung, publish, Studio sync, session summary và entitlement. Hợp đồng API:
+
+- [cloud-core.v1](../../contracts/openapi/cloud-core.v1.openapi.json): phía Studio.
+- [cloud-admin.v1](../../contracts/openapi/cloud-admin.v1.openapi.json): phía tài khoản và quản trị.
+
+Body request được validate bằng chính JSON Schema trong `contracts/json-schema` (`App\Contracts\ContractValidator`), nên deploy phải mang theo thư mục `contracts/` (cấu hình qua `CORE_CONTRACTS_PATH`).
+
+## Chạy local
+
+Yêu cầu PHP 8.3+ với `pdo_sqlite` (test) và `pdo_pgsql` (PostgreSQL). Nếu PHP chưa bật hai extension này, có thể bật theo từng lệnh mà không sửa `php.ini`:
+
+```powershell
+cd services/core-api
+$env:PHP_INI_SCAN_DIR = (Resolve-Path dev).Path
+composer install
+composer check   # pint --test, phpstan (level 8), php artisan test
+```
+
+Test dùng SQLite in-memory (`phpunit.xml`). Production dùng PostgreSQL (`.env.example`).
+
+## Bố cục
+
+| Thư mục | Vai trò |
+|---|---|
+| `app/Identity` | Role và scope, phát/xoay vòng/thu hồi token, activation code, device activation, audit log |
+| `app/Http/Controllers/Api/V1` | Controller mỏng: validate body theo contract, gọi service, trả response theo contract |
+| `app/Http/Errors` | `CloudErrorCode` (code ↔ category ↔ HTTP status) và body `cloud-api-error` |
+| `app/Http/Middleware` | Request ID, xác thực bearer token theo loại subject và scope |
+
+## Bảo mật
+
+- Token và activation code chỉ lưu dưới dạng SHA-256. Response chứa token có `Cache-Control: no-store`.
+- Refresh token xoay vòng theo family. Dùng lại token đã xoay sẽ thu hồi cả family và ghi audit `refresh_token_reused`.
+- Scope suy ra từ role, không do client tự khai. Device token chỉ có scope `studio.*`.
+- Đăng nhập sai email hay sai mật khẩu đều trả `invalid_credentials`, với thời gian xử lý tương đương. Rate limit theo email + IP.
+- Audit log không chứa token, mật khẩu, activation code hay email/IP thô.
+
+## Tài liệu liên quan
+
+- [Cloud Core API plan](./PLAN.md)
+- [PHP/Laravel standards](../../docs/standards/PHP_LARAVEL.md)
+- [Contracts](../../contracts/README.md)

@@ -1,0 +1,28 @@
+<?php
+
+use App\Http\Controllers\Api\V1\AccountController;
+use App\Http\Controllers\Api\V1\DeviceAuthController;
+use App\Http\Controllers\Api\V1\UserAuthController;
+use Illuminate\Support\Facades\Route;
+
+/*
+ * Đường dẫn khớp contracts/openapi/cloud-core.v1 (Studio) và cloud-admin.v1 (tài khoản).
+ * Không có prefix `/api` vì contract đã cố định `/v1/...`.
+ */
+Route::prefix('v1')->group(function (): void {
+    // Studio: device auth.
+    Route::post('devices/activate', [DeviceAuthController::class, 'activate'])->middleware('throttle:core-device-activation');
+    Route::post('auth/token/refresh', [DeviceAuthController::class, 'refresh'])->middleware('throttle:core-token-refresh');
+    Route::post('auth/token/revoke', [DeviceAuthController::class, 'revoke'])->middleware('auth.bearer:device');
+
+    // Tài khoản người dùng.
+    Route::post('auth/login', [UserAuthController::class, 'login'])->middleware('throttle:core-login');
+    Route::post('auth/user-token/refresh', [UserAuthController::class, 'refresh'])->middleware('throttle:core-token-refresh');
+    Route::post('auth/user-token/revoke', [UserAuthController::class, 'revoke'])->middleware('auth.bearer:user');
+
+    Route::middleware('auth.bearer:user,devices.manage')->group(function (): void {
+        Route::post('me/activation-codes', [AccountController::class, 'createActivationCode'])->middleware('throttle:core-activation-code');
+        Route::get('me/devices', [AccountController::class, 'listDevices']);
+        Route::post('me/devices/{deviceId}/revoke', [AccountController::class, 'revokeDevice']);
+    });
+});

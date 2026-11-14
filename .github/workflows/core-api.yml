@@ -1,0 +1,25 @@
+name: core-api
+
+on:
+  push:
+    paths: ["services/core-api/**", "contracts/json-schema/**", ".github/workflows/core-api.yml"]
+  pull_request:
+    paths: ["services/core-api/**", "contracts/json-schema/**", ".github/workflows/core-api.yml"]
+
+jobs:
+  core-api:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/core-api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: pdo_sqlite, pdo_pgsql, sodium
+          tools: composer:v2
+      - run: composer install --no-interaction --no-progress
+      - run: cp .env.example .env && php artisan key:generate
+      # Pint, PHPStan level 8, feature test (response được kiểm bằng schema contract).
+      - run: composer check
