@@ -27,6 +27,7 @@ export const SCHEMA_VERSIONS = {
   "game-snapshot": 1,
   "overlay-delta": 1,
   "platform-event": 1,
+  "session-report-response": 1,
   "session-summary-receipt": 1,
   "session-summary": 1,
   "state-sync-client-message": 1,

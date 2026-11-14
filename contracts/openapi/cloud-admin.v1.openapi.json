@@ -33,6 +33,10 @@
     {
       "name": "publishing",
       "description": "Publish version immutable, manifest đã ký và rollback (scope catalog.publish / catalog.read)"
+    },
+    {
+      "name": "reports",
+      "description": "Báo cáo tổng hợp từ session summary (scope reports.read)"
     }
   ],
   "paths": {
@@ -1681,6 +1685,73 @@
                 }
               }
             }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/reports/sessions": {
+      "get": {
+        "operationId": "getSessionReport",
+        "tags": [
+          "reports"
+        ],
+        "summary": "Báo cáo phiên tối thiểu: tổng và theo game pack (reports.read).",
+        "description": "Mặc định 30 ngày gần nhất. from < to, khoảng tối đa 366 ngày; sai thì invalid_request.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "game_pack_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Báo cáo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/session-report-response.v1.schema.json"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
           },
           "500": {
             "$ref": "#/components/responses/InternalError"

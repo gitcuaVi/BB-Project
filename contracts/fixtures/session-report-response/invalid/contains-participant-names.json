@@ -1,0 +1,26 @@
+{
+  "fixture_version": 1,
+  "description": "Báo cáo không được chứa dữ liệu người xem.",
+  "expected_valid": false,
+  "message": {
+    "schema_version": 1,
+    "from": "2026-10-16T00:00:00.000Z",
+    "to": "2026-11-15T00:00:00.000Z",
+    "retention_days": 365,
+    "totals": {
+      "sessions_count": 3,
+      "completed_sessions_count": 2,
+      "aborted_sessions_count": 1,
+      "rounds_count": 7,
+      "scored_rounds_count": 6,
+      "participants_count": 250,
+      "answers_count": 900,
+      "correct_answers_count": 210,
+      "correct_rate_permille": 233,
+      "top_players": [
+        "Lan"
+      ]
+    },
+    "game_packs": []
+  }
+}

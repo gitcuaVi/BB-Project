@@ -41,6 +41,7 @@ const CLOUD_MESSAGE_SCHEMAS = [
   "device-activation-request",
   "device-list-response",
   "device-token-response",
+  "session-report-response",
   "session-summary",
   "session-summary-receipt",
   "sync-changes",

@@ -1,0 +1,22 @@
+{
+  "fixture_version": 1,
+  "description": "Không có phiên nào: không có correct_rate_permille.",
+  "expected_valid": true,
+  "message": {
+    "schema_version": 1,
+    "from": "2026-10-16T00:00:00.000Z",
+    "to": "2026-11-15T00:00:00.000Z",
+    "retention_days": 365,
+    "totals": {
+      "sessions_count": 0,
+      "completed_sessions_count": 0,
+      "aborted_sessions_count": 0,
+      "rounds_count": 0,
+      "scored_rounds_count": 0,
+      "participants_count": 0,
+      "answers_count": 0,
+      "correct_answers_count": 0
+    },
+    "game_packs": []
+  }
+}

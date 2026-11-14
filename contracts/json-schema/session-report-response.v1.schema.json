@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:live-quiz-studio:contracts:session-report-response:v1",
+  "title": "SessionReportResponse",
+  "description": "Báo cáo tối thiểu cho admin (GET /v1/reports/sessions, scope reports.read): tổng và theo game pack. Summary cũ hơn retention_days đã bị xóa nên không còn trong báo cáo.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "from",
+    "to",
+    "retention_days",
+    "totals",
+    "game_packs"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "from": {
+      "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/utc_timestamp"
+    },
+    "to": {
+      "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/utc_timestamp"
+    },
+    "retention_days": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3650
+    },
+    "totals": {
+      "$ref": "#/$defs/aggregate"
+    },
+    "game_packs": {
+      "description": "Mỗi game pack có ít nhất một phiên trong khoảng; nhiều phiên trước.",
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "game_pack_id",
+          "aggregate"
+        ],
+        "properties": {
+          "game_pack_id": {
+            "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id"
+          },
+          "aggregate": {
+            "$ref": "#/$defs/aggregate"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "aggregate": {
+      "description": "Tổng hợp các phiên có started_at trong [from, to). Chỉ số liệu tổng hợp, không có dữ liệu người xem.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sessions_count",
+        "completed_sessions_count",
+        "aborted_sessions_count",
+        "rounds_count",
+        "scored_rounds_count",
+        "participants_count",
+        "answers_count",
+        "correct_answers_count"
+      ],
+      "properties": {
+        "sessions_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "completed_sessions_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "aborted_sessions_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "rounds_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "scored_rounds_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "participants_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Tổng participants_count của từng phiên (một người chơi nhiều phiên được đếm nhiều lần)."
+        },
+        "answers_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "correct_answers_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "correct_rate_permille": {
+          "description": "correct_answers_count * 1000 / answers_count, làm tròn xuống; số nguyên để mọi ngôn ngữ ra cùng giá trị. Không có khi answers_count = 0.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        }
+      }
+    }
+  }
+}

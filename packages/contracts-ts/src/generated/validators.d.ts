@@ -30,6 +30,7 @@ export { validateGamePackContent } from "./validators/game-pack-content.js";
 export { validateGameSnapshot } from "./validators/game-snapshot.js";
 export { validateOverlayDelta } from "./validators/overlay-delta.js";
 export { validatePlatformEvent } from "./validators/platform-event.js";
+export { validateSessionReportResponse } from "./validators/session-report-response.js";
 export { validateSessionSummaryReceipt } from "./validators/session-summary-receipt.js";
 export { validateSessionSummary } from "./validators/session-summary.js";
 export { validateStateSyncClientMessage } from "./validators/state-sync-client-message.js";

@@ -1051,6 +1051,37 @@ export type PlatformEventConnectorStatusContent = {
   readonly error_code?: string;
 };
 
+// ---- session-report-response.v1.schema.json
+
+/** Báo cáo tối thiểu cho admin (GET /v1/reports/sessions, scope reports.read): tổng và theo game pack. Summary cũ hơn retention_days đã bị xóa nên không còn trong báo cáo. */
+export type SessionReportResponse = {
+  readonly schema_version: 1;
+  readonly from: UtcTimestamp;
+  readonly to: UtcTimestamp;
+  readonly retention_days: number;
+  readonly totals: SessionReportResponseAggregate;
+  /** Mỗi game pack có ít nhất một phiên trong khoảng; nhiều phiên trước. */
+  readonly game_packs: readonly {
+    readonly game_pack_id: OpaqueId;
+    readonly aggregate: SessionReportResponseAggregate;
+  }[];
+};
+
+/** Tổng hợp các phiên có started_at trong [from, to). Chỉ số liệu tổng hợp, không có dữ liệu người xem. */
+export type SessionReportResponseAggregate = {
+  readonly sessions_count: number;
+  readonly completed_sessions_count: number;
+  readonly aborted_sessions_count: number;
+  readonly rounds_count: number;
+  readonly scored_rounds_count: number;
+  /** Tổng participants_count của từng phiên (một người chơi nhiều phiên được đếm nhiều lần). */
+  readonly participants_count: number;
+  readonly answers_count: number;
+  readonly correct_answers_count: number;
+  /** correct_answers_count * 1000 / answers_count, làm tròn xuống; số nguyên để mọi ngôn ngữ ra cùng giá trị. Không có khi answers_count = 0. */
+  readonly correct_rate_permille?: number;
+};
+
 // ---- session-summary-receipt.v1.schema.json
 
 /** Phản hồi khi Cloud đã lưu summary. 'duplicate' = cùng session_id và cùng nội dung đã nhận trước đó; received_at giữ giá trị lần đầu và không tạo báo cáo thứ hai. */

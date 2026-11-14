@@ -1,0 +1,22 @@
+{
+  "fixture_version": 1,
+  "description": "Báo cáo phải nói rõ retention đang áp dụng.",
+  "expected_valid": false,
+  "message": {
+    "schema_version": 1,
+    "from": "2026-10-16T00:00:00.000Z",
+    "to": "2026-11-15T00:00:00.000Z",
+    "totals": {
+      "sessions_count": 3,
+      "completed_sessions_count": 2,
+      "aborted_sessions_count": 1,
+      "rounds_count": 7,
+      "scored_rounds_count": 6,
+      "participants_count": 250,
+      "answers_count": 900,
+      "correct_answers_count": 210,
+      "correct_rate_permille": 233
+    },
+    "game_packs": []
+  }
+}

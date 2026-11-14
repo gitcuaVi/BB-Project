@@ -30,6 +30,7 @@
     "game-snapshot.v1.schema.json",
     "overlay-delta.v1.schema.json",
     "platform-event.v1.schema.json",
+    "session-report-response.v1.schema.json",
     "session-summary-receipt.v1.schema.json",
     "session-summary.v1.schema.json",
     "state-sync-client-message.v1.schema.json",

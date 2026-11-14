@@ -1,0 +1,52 @@
+{
+  "fixture_version": 1,
+  "description": "Tổng và hai game pack.",
+  "expected_valid": true,
+  "message": {
+    "schema_version": 1,
+    "from": "2026-10-16T00:00:00.000Z",
+    "to": "2026-11-15T00:00:00.000Z",
+    "retention_days": 365,
+    "totals": {
+      "sessions_count": 3,
+      "completed_sessions_count": 2,
+      "aborted_sessions_count": 1,
+      "rounds_count": 7,
+      "scored_rounds_count": 6,
+      "participants_count": 250,
+      "answers_count": 900,
+      "correct_answers_count": 210,
+      "correct_rate_permille": 233
+    },
+    "game_packs": [
+      {
+        "game_pack_id": "pack-household-objects",
+        "aggregate": {
+          "sessions_count": 2,
+          "completed_sessions_count": 2,
+          "aborted_sessions_count": 0,
+          "rounds_count": 7,
+          "scored_rounds_count": 6,
+          "participants_count": 250,
+          "answers_count": 900,
+          "correct_answers_count": 210,
+          "correct_rate_permille": 233
+        }
+      },
+      {
+        "game_pack_id": "pack-animals",
+        "aggregate": {
+          "sessions_count": 1,
+          "completed_sessions_count": 0,
+          "aborted_sessions_count": 1,
+          "rounds_count": 7,
+          "scored_rounds_count": 6,
+          "participants_count": 250,
+          "answers_count": 900,
+          "correct_answers_count": 210,
+          "correct_rate_permille": 233
+        }
+      }
+    ]
+  }
+}
