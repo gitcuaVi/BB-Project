@@ -1,0 +1,12 @@
+{
+  "fixture_version": 1,
+  "description": "Chỉ hỗ trợ Windows.",
+  "expected_valid": false,
+  "message": {
+    "schema_version": 1,
+    "activation_code": "K7MQ-4XZP",
+    "device_name": "Máy live phòng khách",
+    "studio_version": "1.2.0",
+    "os_platform": "macos"
+  }
+}

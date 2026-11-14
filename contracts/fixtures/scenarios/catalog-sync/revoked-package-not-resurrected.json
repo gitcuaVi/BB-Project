@@ -1,0 +1,93 @@
+{
+  "scenario_version": 1,
+  "description": "Trạng thái package chỉ tiến: change published gửi lặp không hồi sinh package đã revoke; gỡ game pack = package_revoked cho từng version, version publish sau đó vẫn available.",
+  "initial_state": {
+    "cursor": "cursor-0100",
+    "packages": {
+      "pkg-household-objects-1.0.0": { "game_pack_id": "pack-household-objects", "status": "available" },
+      "pkg-household-objects-1.1.0": { "game_pack_id": "pack-household-objects", "status": "available" },
+      "pkg-animals-1.0.0": { "game_pack_id": "pack-animals", "status": "available" }
+    }
+  },
+  "steps": [
+    {
+      "request_cursor": "cursor-0100",
+      "response": {
+        "schema_version": 1,
+        "next_cursor": "cursor-0101",
+        "has_more": true,
+        "server_time": "2026-11-12T08:00:00.000Z",
+        "changes": [
+          {
+            "change_id": "change-0101",
+            "change_type": "package_revoked",
+            "game_pack_id": "pack-household-objects",
+            "package_id": "pkg-household-objects-1.0.0",
+            "game_pack_version": "1.0.0",
+            "changed_at": "2026-11-12T07:00:00.000Z"
+          },
+          {
+            "change_id": "change-0001",
+            "change_type": "package_published",
+            "game_pack_id": "pack-household-objects",
+            "package_id": "pkg-household-objects-1.0.0",
+            "game_pack_version": "1.0.0",
+            "changed_at": "2026-10-01T08:00:00.000Z",
+            "manifest_sha256": "1f0e2c3a4b5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f7",
+            "manifest_size_bytes": 1830,
+            "minimum_studio_version": "1.0.0"
+          }
+        ]
+      },
+      "client_action": "commit",
+      "expected_state_after": {
+        "cursor": "cursor-0101",
+        "packages": {
+          "pkg-household-objects-1.0.0": { "game_pack_id": "pack-household-objects", "status": "revoked" },
+          "pkg-household-objects-1.1.0": { "game_pack_id": "pack-household-objects", "status": "available" },
+          "pkg-animals-1.0.0": { "game_pack_id": "pack-animals", "status": "available" }
+        }
+      }
+    },
+    {
+      "request_cursor": "cursor-0101",
+      "response": {
+        "schema_version": 1,
+        "next_cursor": "cursor-0102",
+        "has_more": false,
+        "server_time": "2026-11-12T08:00:01.000Z",
+        "changes": [
+          {
+            "change_id": "change-0102",
+            "change_type": "package_revoked",
+            "game_pack_id": "pack-animals",
+            "package_id": "pkg-animals-1.0.0",
+            "game_pack_version": "1.0.0",
+            "changed_at": "2026-11-12T07:30:00.000Z"
+          },
+          {
+            "change_id": "change-0103",
+            "change_type": "package_published",
+            "game_pack_id": "pack-animals",
+            "package_id": "pkg-animals-2.0.0",
+            "game_pack_version": "2.0.0",
+            "changed_at": "2026-11-12T07:45:00.000Z",
+            "manifest_sha256": "2a1b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f809",
+            "manifest_size_bytes": 2410,
+            "minimum_studio_version": "1.0.0"
+          }
+        ]
+      },
+      "client_action": "commit",
+      "expected_state_after": {
+        "cursor": "cursor-0102",
+        "packages": {
+          "pkg-household-objects-1.0.0": { "game_pack_id": "pack-household-objects", "status": "revoked" },
+          "pkg-household-objects-1.1.0": { "game_pack_id": "pack-household-objects", "status": "available" },
+          "pkg-animals-1.0.0": { "game_pack_id": "pack-animals", "status": "revoked" },
+          "pkg-animals-2.0.0": { "game_pack_id": "pack-animals", "status": "available" }
+        }
+      }
+    }
+  ]
+}

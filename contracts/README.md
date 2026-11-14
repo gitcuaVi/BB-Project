@@ -10,6 +10,8 @@ contracts/
 ├── fixtures/<name>/valid/*.json              # message phải được chấp nhận
 ├── fixtures/<name>/invalid/*.json            # message phải bị từ chối
 ├── fixtures/scenarios/<flow>/*.json          # chuỗi message + hành động kỳ vọng (conformance)
+├── openapi/<api>.v<major>.openapi.json       # OpenAPI 3.1; body $ref tới json-schema/
+├── tools/                                    # script sinh fixture (golden, review diff khi chạy lại)
 └── tests/                                    # contract tests (Node, TypeScript)
 ```
 
@@ -68,6 +70,7 @@ Quyết định thiết kế:
 
 - [game-vocabulary.v1](./json-schema/shared/game-vocabulary.v1.schema.json): `opaque_id`, `utc_timestamp`, `semantic_version`, `platform`, `connector_health`, `https_url`, `display_name`, `session_state`, `round_state`, `game_state`.
 - [game-view.v1](./json-schema/shared/game-view.v1.schema.json): entity hiển thị (session, round, question, timer, result, leaderboard, comment, voice, connector, effect) dùng chung cho snapshot và delta.
+- [cloud-vocabulary.v1](./json-schema/shared/cloud-vocabulary.v1.schema.json): `sha256_hex`, `package_file_path`, `package_file_size_bytes`, `package_signature`, `device_id`, `bearer_token`.
 
 ## GameCommand v1 và GameCommandResult v1
 
@@ -138,6 +141,70 @@ Reference implementation: [state-sync-rules.ts](./tests/state-sync-rules.ts); k�
 - Effect chỉ có trong delta, có `effect_id`; snapshot không chứa effect nên reconnect không phát lại.
 - Danh sách có giới hạn: leaderboard ≤ 50, recent_comments ≤ 50, connectors ≤ 8.
 - Định danh người chơi là (`platform`, `platform_user_id`); mọi `display_name`/`text` là untrusted và chỉ render dạng text.
+
+## Cloud Sync v1
+
+OpenAPI: [cloud-core.v1.openapi.json](./openapi/cloud-core.v1.openapi.json) (phần API mà Studio gọi). Schema: [content-package-manifest](./json-schema/content-package-manifest.v1.schema.json), [game-pack-content](./json-schema/game-pack-content.v1.schema.json), [sync-changes](./json-schema/sync-changes.v1.schema.json), [session-summary](./json-schema/session-summary.v1.schema.json), [session-summary-receipt](./json-schema/session-summary-receipt.v1.schema.json), [device-activation-request](./json-schema/device-activation-request.v1.schema.json), [token-refresh-request](./json-schema/token-refresh-request.v1.schema.json), [device-token-response](./json-schema/device-token-response.v1.schema.json), [cloud-api-error](./json-schema/cloud-api-error.v1.schema.json); định nghĩa dùng chung [cloud-vocabulary.v1](./json-schema/shared/cloud-vocabulary.v1.schema.json).
+
+| Endpoint | Body/response | Ghi chú |
+|---|---|---|
+| `POST /v1/devices/activate` | DeviceActivationRequest → DeviceTokenResponse | Không cần token; activation code dùng một lần, Studio không nhận mật khẩu |
+| `POST /v1/auth/token/refresh` | TokenRefreshRequest → DeviceTokenResponse | Refresh token xoay vòng; dùng lại token cũ → `invalid_token` |
+| `POST /v1/auth/token/revoke` | — → 204 | Disconnect, idempotent |
+| `GET /v1/sync/changes?cursor=&limit=` | SyncChanges | Bỏ cursor = full sync; cursor hết hạn → 410 `sync_cursor_expired` |
+| `GET /v1/packages/{package_id}/manifest` | ContentPackageManifest | Byte phải khớp `manifest_sha256` từ sync |
+| `GET /v1/packages/{package_id}/files/{sha256}` | byte | Range/If-Range để resume; 416 → tải lại từ đầu |
+| `POST /v1/session-summaries` | SessionSummary → SessionSummaryReceipt | 201 accepted, 200 duplicate, 409 `summary_conflict` |
+
+Mọi lỗi 4xx/5xx dùng `cloud-api-error`; mỗi response khai `x-error-codes`, và test kiểm tra code ↔ category ↔ HTTP status:
+
+| Category | Status | Codes | Retry |
+|---|---|---|---|
+| validation | 400, 422 | `invalid_request`, `unsupported_schema_version`, `summary_inconsistent` | Không |
+| unauthorized | 401, 403 | `invalid_token`, `token_expired`, `device_revoked`, `activation_code_invalid`, `insufficient_scope`, `entitlement_required` | Không (`token_expired` → refresh một lần) |
+| not_found | 404 | `package_not_found`, `package_file_not_found` | Không |
+| conflict | 409, 410, 416 | `summary_conflict`, `sync_cursor_expired`, `studio_version_unsupported`, `range_not_satisfiable` | Không |
+| unavailable | 429, 503 | `rate_limited`, `service_unavailable` (bắt buộc `retry_after_s`) | Có |
+| timeout | 504 | `upstream_timeout` | Có |
+| internal | 500 | `internal_error` | Có |
+
+### Đồng bộ catalog
+
+Reference implementation: [catalog-sync-rules.ts](./tests/catalog-sync-rules.ts); kịch bản: `fixtures/scenarios/catalog-sync/`.
+
+1. Studio gọi `GET /v1/sync/changes` với cursor đã commit gần nhất (không có → full sync).
+2. Áp dụng cả trang và lưu `next_cursor` trong **cùng một transaction**. Bị ngắt trước commit → cursor cũ còn nguyên, tải lại đúng trang đó.
+3. Lặp tới khi `has_more = false`.
+4. Mỗi change nhắm đúng một `package_id`. Trạng thái chỉ tiến `available` → `deprecated` → `revoked`, nên áp dụng lại một change hay một trang là no-op và change cũ gửi lặp không hồi sinh package đã revoke.
+5. Gỡ cả game pack = một `package_revoked` cho từng version. Không có change "xóa game pack" vì kết quả của nó phụ thuộc tập package client đang biết, nên không idempotent (property test đã bắt được lỗi này khi thiết kế).
+6. `package_published` chỉ đánh dấu có thể tải; package chỉ được activate sau khi qua bước xác minh bên dưới. `revoked` không được chọn cho phiên mới; phiên đang chạy giữ version đã pin.
+
+### Xác minh package trước khi activate
+
+Reference implementation: [package-verification-rules.ts](./tests/package-verification-rules.ts); kịch bản: `fixtures/scenarios/package-verification/` (sinh bằng [tools/generate-package-verification-fixtures.ts](./tools/generate-package-verification-fixtures.ts) với khóa Ed25519 tạm, chỉ lưu public key).
+
+Thứ tự kiểm tra cố định để mọi ngôn ngữ trả cùng reason. Lỗi đầu tiên dừng và package **không** được activate; version đang dùng giữ nguyên.
+
+| # | Kiểm tra | Reason khi sai |
+|---:|---|---|
+| 1 | Kích thước byte manifest = `manifest_size_bytes` | `manifest_size_mismatch` |
+| 2 | SHA-256 byte manifest = `manifest_sha256` | `manifest_checksum_mismatch` |
+| 3 | Parse UTF-8 JSON + schema manifest | `manifest_invalid` |
+| 4 | `signature.key_id` có trong public key đóng gói sẵn của Studio | `signature_key_unknown` |
+| 5 | Ed25519 trên JCS (RFC 8785) của manifest bỏ `signature` | `signature_invalid` |
+| 6 | `package_id`, `game_pack_id`, `game_pack_version`, `minimum_studio_version` khớp sync change | `package_identity_mismatch` |
+| 7 | Studio version ≥ `minimum_studio_version` | `studio_version_too_old` |
+| 8 | Path và `asset_id` không trùng, `total_size_bytes` = tổng `size_bytes` | `manifest_invalid` |
+| 9 | Từng file: có, đúng `size_bytes`, đúng `sha256` | `file_missing`, `file_size_mismatch`, `file_checksum_mismatch` |
+| 10 | File questions hợp lệ schema game-pack-content, cùng game pack/version, số câu = `question_count`, mọi `image_asset_id` trỏ tới file role=image | `content_invalid` |
+
+Quyết định thiết kế:
+
+- Manifest chỉ dùng số nguyên để JCS cho cùng byte ở Rust/TypeScript/PHP.
+- File tải theo `sha256` (content-addressed) nên resume an toàn bằng `Range` + `If-Range`, và CDN cache được vĩnh viễn.
+- `game-pack-content` chứa đáp án: chỉ Rust runtime đọc; Overlay chỉ nhận question view trong `game-view` (không có đáp án).
+- Pattern trong schema không dùng lookahead để Rust `regex` và PHP dùng lại nguyên văn.
+- Session summary mặc định chỉ có số liệu tổng hợp: không raw chat, display name hay `platform_user_id`.
 
 ## Trạng thái validator đa ngôn ngữ
 

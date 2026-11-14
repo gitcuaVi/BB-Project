@@ -1,0 +1,720 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Live Quiz Studio Cloud Core API (Studio surface)",
+    "version": "1.0.0",
+    "description": "Hợp đồng giữa Studio và services/core-api cho device auth, catalog sync, tải content package và upload session summary. Body được định nghĩa bằng JSON Schema trong ../json-schema (nguồn thật). Logic client chỉ dựa vào error.code; x-error-codes liệt kê code có thể xuất hiện ở từng response."
+  },
+  "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
+  "servers": [
+    {
+      "url": "https://api.example.invalid",
+      "description": "Placeholder; URL thật cấu hình theo môi trường."
+    }
+  ],
+  "security": [
+    {
+      "deviceBearer": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "auth",
+      "description": "Device activation và token"
+    },
+    {
+      "name": "sync",
+      "description": "Catalog changes theo cursor"
+    },
+    {
+      "name": "packages",
+      "description": "Manifest và file của content package"
+    },
+    {
+      "name": "summaries",
+      "description": "Session summary idempotent"
+    }
+  ],
+  "paths": {
+    "/v1/devices/activate": {
+      "post": {
+        "operationId": "activateDevice",
+        "tags": [
+          "auth"
+        ],
+        "summary": "Đổi activation code lấy device token.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../json-schema/device-activation-request.v1.schema.json"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Device đã activate.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/device-token-response.v1.schema.json"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "description": "Activation code sai, đã dùng hoặc hết hạn.",
+            "x-error-codes": [
+              "activation_code_invalid"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/cloud-api-error.v1.schema.json"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Studio quá cũ để được activate.",
+            "x-error-codes": [
+              "studio_version_unsupported"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/cloud-api-error.v1.schema.json"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          },
+          "504": {
+            "$ref": "#/components/responses/GatewayTimeout"
+          }
+        }
+      }
+    },
+    "/v1/auth/token/refresh": {
+      "post": {
+        "operationId": "refreshDeviceToken",
+        "tags": [
+          "auth"
+        ],
+        "summary": "Xoay vòng refresh token và cấp access token mới.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../json-schema/token-refresh-request.v1.schema.json"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Cặp token mới; refresh token cũ hết hiệu lực.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/device-token-response.v1.schema.json"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "description": "Refresh token không hợp lệ, đã dùng, hết hạn hoặc device bị thu hồi.",
+            "x-error-codes": [
+              "invalid_token",
+              "token_expired",
+              "device_revoked"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/cloud-api-error.v1.schema.json"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          },
+          "504": {
+            "$ref": "#/components/responses/GatewayTimeout"
+          }
+        }
+      }
+    },
+    "/v1/auth/token/revoke": {
+      "post": {
+        "operationId": "revokeDeviceToken",
+        "tags": [
+          "auth"
+        ],
+        "summary": "Thu hồi token hiện tại (disconnect Studio khỏi tài khoản). Idempotent.",
+        "responses": {
+          "204": {
+            "description": "Đã thu hồi (hoặc đã bị thu hồi trước đó)."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          },
+          "504": {
+            "$ref": "#/components/responses/GatewayTimeout"
+          }
+        }
+      }
+    },
+    "/v1/sync/changes": {
+      "get": {
+        "operationId": "listCatalogChanges",
+        "tags": [
+          "sync"
+        ],
+        "summary": "Lấy trang thay đổi catalog sau cursor.",
+        "description": "Bỏ cursor = full sync (mọi package hiện có dưới dạng package_published). Client chỉ lưu next_cursor sau khi commit cả trang; lặp tới khi has_more = false.",
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 100
+            }
+          },
+          {
+            "$ref": "#/components/parameters/StudioVersion"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Một trang thay đổi.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/sync-changes.v1.schema.json"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "410": {
+            "description": "Cursor quá cũ; client bỏ cursor và full sync lại. Package đã activate vẫn dùng được.",
+            "x-error-codes": [
+              "sync_cursor_expired"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/cloud-api-error.v1.schema.json"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          },
+          "504": {
+            "$ref": "#/components/responses/GatewayTimeout"
+          }
+        }
+      }
+    },
+    "/v1/packages/{package_id}/manifest": {
+      "get": {
+        "operationId": "getPackageManifest",
+        "tags": [
+          "packages"
+        ],
+        "summary": "Tải manifest đã ký của một package.",
+        "description": "Byte trả về phải khớp manifest_sha256/manifest_size_bytes trong sync change. Published version là immutable nên response cache được vĩnh viễn.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PackageId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Manifest.",
+            "headers": {
+              "ETag": {
+                "description": "\"<manifest_sha256>\"",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/content-package-manifest.v1.schema.json"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "Package không tồn tại hoặc không hiển thị với tài khoản.",
+            "x-error-codes": [
+              "package_not_found"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/cloud-api-error.v1.schema.json"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          },
+          "504": {
+            "$ref": "#/components/responses/GatewayTimeout"
+          }
+        }
+      }
+    },
+    "/v1/packages/{package_id}/files/{sha256}": {
+      "get": {
+        "operationId": "downloadPackageFile",
+        "tags": [
+          "packages"
+        ],
+        "summary": "Tải một file của package theo sha256 (content-addressed), hỗ trợ resume bằng Range.",
+        "description": "Studio ghi vào file tạm, resume bằng Range + If-Range, rồi xác minh size + sha256 trước khi activate. Có thể trả 302 tới CDN URL ngắn hạn; client theo redirect nhưng không gửi Authorization tới host khác.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PackageId"
+          },
+          {
+            "name": "sha256",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "../json-schema/shared/cloud-vocabulary.v1.schema.json#/$defs/sha256_hex"
+            }
+          },
+          {
+            "name": "Range",
+            "in": "header",
+            "required": false,
+            "description": "Một khoảng byte duy nhất, ví dụ bytes=1048576-.",
+            "schema": {
+              "type": "string",
+              "pattern": "^bytes=[0-9]+-[0-9]*$"
+            }
+          },
+          {
+            "name": "If-Range",
+            "in": "header",
+            "required": false,
+            "description": "ETag đã nhận; khác thì server trả 200 toàn bộ file.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Toàn bộ file.",
+            "headers": {
+              "ETag": {
+                "description": "\"<sha256>\"",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Accept-Ranges": {
+                "schema": {
+                  "const": "bytes"
+                }
+              }
+            },
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "contentEncoding": "binary"
+                }
+              }
+            }
+          },
+          "206": {
+            "description": "Phần còn lại của file khi resume.",
+            "headers": {
+              "Content-Range": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "description": "\"<sha256>\"",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "contentEncoding": "binary"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "Redirect tới CDN URL ngắn hạn.",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string",
+                  "format": "uri"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "Package hoặc file không tồn tại.",
+            "x-error-codes": [
+              "package_not_found",
+              "package_file_not_found"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/cloud-api-error.v1.schema.json"
+                }
+              }
+            }
+          },
+          "416": {
+            "description": "Range vượt kích thước file; client xóa file tạm và tải lại từ đầu.",
+            "x-error-codes": [
+              "range_not_satisfiable"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/cloud-api-error.v1.schema.json"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          },
+          "504": {
+            "$ref": "#/components/responses/GatewayTimeout"
+          }
+        }
+      }
+    },
+    "/v1/session-summaries": {
+      "post": {
+        "operationId": "uploadSessionSummary",
+        "tags": [
+          "summaries"
+        ],
+        "summary": "Upload summary idempotent theo session_id.",
+        "description": "Cùng session_id + cùng nội dung → 200 duplicate (không nhân đôi báo cáo). Cùng session_id khác nội dung → 409 summary_conflict; Studio giữ bản local và báo lỗi, không tự ghi đè.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../json-schema/session-summary.v1.schema.json"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Summary đã nhận trước đó (outcome = duplicate).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/session-summary-receipt.v1.schema.json"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Summary được lưu lần đầu (outcome = accepted).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/session-summary-receipt.v1.schema.json"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "description": "Đã có summary khác nội dung cho session_id này.",
+            "x-error-codes": [
+              "summary_conflict"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/cloud-api-error.v1.schema.json"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Số liệu mâu thuẫn (ví dụ correct_answers_count > answers_count, ended_at trước started_at).",
+            "x-error-codes": [
+              "summary_inconsistent"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/cloud-api-error.v1.schema.json"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          },
+          "504": {
+            "$ref": "#/components/responses/GatewayTimeout"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "deviceBearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "access_token từ device-token-response. Không log header Authorization."
+      }
+    },
+    "parameters": {
+      "PackageId": {
+        "name": "package_id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      },
+      "StudioVersion": {
+        "name": "Studio-Version",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "$ref": "../json-schema/shared/game-vocabulary.v1.schema.json#/$defs/semantic_version"
+        }
+      }
+    },
+    "responses": {
+      "InvalidRequest": {
+        "description": "Body/tham số không hợp lệ theo schema.",
+        "x-error-codes": [
+          "invalid_request",
+          "unsupported_schema_version"
+        ],
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../json-schema/cloud-api-error.v1.schema.json"
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "Access token thiếu, sai, hết hạn hoặc device bị thu hồi. token_expired → refresh rồi thử lại một lần.",
+        "x-error-codes": [
+          "invalid_token",
+          "token_expired",
+          "device_revoked"
+        ],
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../json-schema/cloud-api-error.v1.schema.json"
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "Token hợp lệ nhưng thiếu scope hoặc entitlement.",
+        "x-error-codes": [
+          "insufficient_scope",
+          "entitlement_required"
+        ],
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../json-schema/cloud-api-error.v1.schema.json"
+            }
+          }
+        }
+      },
+      "RateLimited": {
+        "description": "Quá giới hạn tần suất; chờ retry_after_s.",
+        "x-error-codes": [
+          "rate_limited"
+        ],
+        "headers": {
+          "Retry-After": {
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../json-schema/cloud-api-error.v1.schema.json"
+            }
+          }
+        }
+      },
+      "InternalError": {
+        "description": "Lỗi nội bộ; retry với backoff có giới hạn.",
+        "x-error-codes": [
+          "internal_error"
+        ],
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../json-schema/cloud-api-error.v1.schema.json"
+            }
+          }
+        }
+      },
+      "ServiceUnavailable": {
+        "description": "Cloud tạm không phục vụ; game local đã tải vẫn chạy.",
+        "x-error-codes": [
+          "service_unavailable"
+        ],
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../json-schema/cloud-api-error.v1.schema.json"
+            }
+          }
+        }
+      },
+      "GatewayTimeout": {
+        "description": "Cloud quá thời gian xử lý phụ thuộc phía sau; retry với backoff có giới hạn.",
+        "x-error-codes": [
+          "upstream_timeout"
+        ],
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../json-schema/cloud-api-error.v1.schema.json"
+            }
+          }
+        }
+      }
+    }
+  }
+}

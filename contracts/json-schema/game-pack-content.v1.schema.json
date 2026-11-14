@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:live-quiz-studio:contracts:game-pack-content:v1",
+  "title": "GamePackContent",
+  "description": "Nội dung file role=questions trong content package. Chứa đáp án nên chỉ được đọc bởi Rust runtime; không bao giờ gửi tới Overlay (Overlay nhận question view trong game-view, không có đáp án).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "game_pack_id", "game_pack_version", "questions"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "game_pack_id": { "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id" },
+    "game_pack_version": { "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/semantic_version" },
+    "questions": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 500,
+      "items": { "$ref": "#/$defs/question" }
+    }
+  },
+  "$defs": {
+    "trimmed_text_answer": {
+      "description": "Đáp án đã lưu ở dạng trim; khoảng trắng giữa được giữ nguyên vì exact-word không xóa khoảng trắng giữa.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100,
+      "pattern": "^\\S(.*\\S)?$"
+    },
+    "question": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "question_id",
+        "question_type",
+        "prompt",
+        "answer",
+        "duration_ms",
+        "base_score",
+        "difficulty",
+        "is_enabled"
+      ],
+      "properties": {
+        "question_id": { "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id" },
+        "question_type": {
+          "type": "string",
+          "enum": ["exact_word", "multiple_choice", "exact_number", "image_word"]
+        },
+        "topic": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "prompt": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "answer": {
+          "description": "exact_word/image_word: chuỗi trim; multiple_choice: choice_key; exact_number: số dạng canonical (dấu chấm thập phân, không phân cách hàng nghìn).",
+          "type": "string"
+        },
+        "display_pattern": {
+          "description": "Gợi ý hiển thị, ví dụ L_G____. Độ dài khớp đáp án được kiểm tra khi authoring (12.02).",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "choices": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["choice_key", "label"],
+            "properties": {
+              "choice_key": { "type": "string", "enum": ["A", "B", "C", "D"] },
+              "label": { "type": "string", "minLength": 1, "maxLength": 120 }
+            }
+          }
+        },
+        "image_asset_id": {
+          "description": "Tham chiếu asset_id của một file role=image trong cùng manifest.",
+          "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id"
+        },
+        "duration_ms": { "type": "integer", "minimum": 3000, "maximum": 120000 },
+        "base_score": { "type": "integer", "minimum": 1, "maximum": 10000 },
+        "difficulty": { "type": "string", "enum": ["easy", "normal", "hard"] },
+        "explanation": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "is_enabled": { "type": "boolean" }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": { "question_type": { "enum": ["exact_word", "image_word"] } },
+            "required": ["question_type"]
+          },
+          "then": {
+            "properties": { "answer": { "$ref": "#/$defs/trimmed_text_answer" } }
+          }
+        },
+        {
+          "if": { "properties": { "question_type": { "const": "multiple_choice" } }, "required": ["question_type"] },
+          "then": {
+            "required": ["choices"],
+            "properties": { "answer": { "type": "string", "enum": ["A", "B", "C", "D"] }, "choices": true }
+          },
+          "else": { "properties": { "choices": false } }
+        },
+        {
+          "if": { "properties": { "question_type": { "const": "exact_number" } }, "required": ["question_type"] },
+          "then": {
+            "properties": { "answer": { "type": "string", "pattern": "^-?(0|[1-9][0-9]{0,14})(\\.[0-9]{1,6})?$" } }
+          }
+        },
+        {
+          "if": { "properties": { "question_type": { "const": "image_word" } }, "required": ["question_type"] },
+          "then": { "required": ["image_asset_id"], "properties": { "image_asset_id": true } }
+        }
+      ]
+    }
+  }
+}

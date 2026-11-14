@@ -1,0 +1,22 @@
+{
+  "fixture_version": 1,
+  "description": "Đáp án exact_number có dấu phân cách hàng nghìn.",
+  "expected_valid": false,
+  "message": {
+    "schema_version": 1,
+    "game_pack_id": "pack-household-objects",
+    "game_pack_version": "1.4.0",
+    "questions": [
+      {
+        "question_id": "question-legs-of-spider",
+        "question_type": "exact_number",
+        "prompt": "Con nhện có bao nhiêu chân?",
+        "answer": "1,000",
+        "duration_ms": 8000,
+        "base_score": 100,
+        "difficulty": "easy",
+        "is_enabled": true
+      }
+    ]
+  }
+}

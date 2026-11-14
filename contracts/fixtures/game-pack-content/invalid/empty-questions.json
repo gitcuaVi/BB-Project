@@ -1,0 +1,11 @@
+{
+  "fixture_version": 1,
+  "description": "Game pack không có câu hỏi.",
+  "expected_valid": false,
+  "message": {
+    "schema_version": 1,
+    "game_pack_id": "pack-household-objects",
+    "game_pack_version": "1.4.0",
+    "questions": []
+  }
+}

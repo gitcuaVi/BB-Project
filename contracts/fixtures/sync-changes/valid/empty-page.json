@@ -1,0 +1,12 @@
+{
+  "fixture_version": 1,
+  "description": "Không có thay đổi mới; cursor vẫn trả về.",
+  "expected_valid": true,
+  "message": {
+    "schema_version": 1,
+    "next_cursor": "cursor-0042",
+    "has_more": false,
+    "server_time": "2026-11-10T08:00:05.000Z",
+    "changes": []
+  }
+}

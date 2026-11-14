@@ -1,0 +1,32 @@
+{
+  "scenario_version": 1,
+  "description": "Download bị ngắt giữa chừng để lại file thiếu byte: không activate; resume bằng Range rồi xác minh lại.",
+  "studio_version": "1.2.0",
+  "trusted_public_keys": {
+    "fixture-signing-key-2026": "yysnRwXcJfYH6IQnlJZBFh76TvhAXqi-vcPipzdpHAY"
+  },
+  "published_change": {
+    "change_id": "change-0042",
+    "change_type": "package_published",
+    "game_pack_id": "pack-household-objects",
+    "package_id": "pkg-household-objects-1.4.0",
+    "game_pack_version": "1.4.0",
+    "changed_at": "2026-11-10T08:00:01.000Z",
+    "manifest_sha256": "c929d7224fb1324ec27d78672c6a8a8c9fbd4636e762d87ae61017dac9ea6bf8",
+    "manifest_size_bytes": 1160,
+    "minimum_studio_version": "1.0.0"
+  },
+  "manifest_text": "{\n  \"schema_version\": 1,\n  \"package_id\": \"pkg-household-objects-1.4.0\",\n  \"game_pack_id\": \"pack-household-objects\",\n  \"game_pack_version\": \"1.4.0\",\n  \"title\": \"Đồ vật trong nhà\",\n  \"category\": {\n    \"category_id\": \"category-english\",\n    \"title\": \"Học tiếng Anh\"\n  },\n  \"published_at\": \"2026-11-10T08:00:00.000Z\",\n  \"minimum_studio_version\": \"1.0.0\",\n  \"content_schema_version\": 1,\n  \"question_count\": 3,\n  \"total_size_bytes\": 1375,\n  \"files\": [\n    {\n      \"path\": \"questions.json\",\n      \"role\": \"questions\",\n      \"media_type\": \"application/json\",\n      \"size_bytes\": 1360,\n      \"sha256\": \"1e22e520491175d7372f3c67c87c2987c36093d24776cd456b96fba2cb3f6f03\"\n    },\n    {\n      \"path\": \"images/cat.png\",\n      \"role\": \"image\",\n      \"asset_id\": \"asset-cat-image\",\n      \"media_type\": \"image/png\",\n      \"size_bytes\": 15,\n      \"sha256\": \"bd54b02fae14b6b9ed73887ded339b8ef846fbcba0d4e5f9d95470ac23ade242\"\n    }\n  ],\n  \"signature\": {\n    \"algorithm\": \"ed25519\",\n    \"key_id\": \"fixture-signing-key-2026\",\n    \"canonicalization\": \"jcs-rfc8785\",\n    \"value\": \"_f7PhZdBSAhodM7oNx5Ayya55PWyMxNPXy-gm6U_3QSaI8XdQepCm3L4QdMERB0fdhzSe0HQaghfrq1ZRDpMCw\"\n  }\n}\n",
+  "files": [
+    {
+      "path": "questions.json",
+      "content_base64": "ewogICJzY2hlbWFfdmVyc2lvbiI6IDEsCiAgImdhbWVfcGFja19pZCI6ICJwYWNrLWhvdXNlaG9sZC1vYmplY3RzIiwKICAiZ2FtZV9wYWNrX3ZlcnNpb24iOiAiMS40LjAiLAogICJxdWVzdGlvbnMiOiBbCiAgICB7CiAgICAgICJxdWVzdGlvbl9pZCI6ICJxdWVzdGlvbi1saWdodGVyIiwKICAgICAgInF1ZXN0aW9uX3R5cGUiOiAiZXhhY3Rfd29yZCIsCiAgICAgICJ0b3BpYyI6ICJI4buNYyB0aeG6v25nIEFuaCIsCiAgICAgICJwcm9tcHQiOiAiQ8OhaSBi4bqtdCBs4butYSB0aeG6v25nIEFuaCBsw6AgZ8OsPyIsCiAgICAgICJhbnN3ZXIiOiAiTElHSFRFUiIsCiAgICAgICJkaXNwbGF5X3BhdHRlcm4iOiAiTF9HX19fXyIsCiAgICAgICJkdXJhdGlvbl9tcyI6IDEwMDAwLAogICAgICAiYmFzZV9zY29yZSI6IDEwMCwKICAgICAgImRpZmZpY3VsdHkiOiAibm9ybWFsIiwKICAgICAgImV4cGxhbmF0aW9uIjogIkxpZ2h0ZXIgY8OzIG5naMSpYSBsw6AgY8OhaSBi4bqtdCBs4butYS4iLAogICAgICAiaXNfZW5hYmxlZCI6IHRydWUKICAgIH0sCiAgICB7CiAgICAgICJxdWVzdGlvbl9pZCI6ICJxdWVzdGlvbi1jaGFpci1jaG9pY2UiLAogICAgICAicXVlc3Rpb25fdHlwZSI6ICJtdWx0aXBsZV9jaG9pY2UiLAogICAgICAicHJvbXB0IjogIkPDoWkgZ2jhur8gdGnhur9uZyBBbmggbMOgIGfDrD8iLAogICAgICAiYW5zd2VyIjogIkIiLAogICAgICAiY2hvaWNlcyI6IFsKICAgICAgICB7CiAgICAgICAgICAiY2hvaWNlX2tleSI6ICJBIiwKICAgICAgICAgICJsYWJlbCI6ICJUQUJMRSIKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJjaG9pY2Vfa2V5IjogIkIiLAogICAgICAgICAgImxhYmVsIjogIkNIQUlSIgogICAgICAgIH0KICAgICAgXSwKICAgICAgImR1cmF0aW9uX21zIjogODAwMCwKICAgICAgImJhc2Vfc2NvcmUiOiA4MCwKICAgICAgImRpZmZpY3VsdHkiOiAiZWFzeSIsCiAgICAgICJpc19lbmFibGVkIjogdHJ1ZQogICAgfSwKICAgIHsKICAgICAgInF1ZXN0aW9uX2lkIjogInF1ZXN0aW9uLWNhdC1pbWFnZSIsCiAgICAgICJxdWVzdGlvbl90eXBlIjogImltYWdlX3dvcmQiLAogICAgICAicHJvbXB0IjogIkNvbiB24bqtdCB0cm9uZyBow6xuaCB0aeG6v25nIEFuaCBsw6AgZ8OsPyIsCiAgICAgICJhbnN3ZXIiOiAiQ0FUIiwKICAgICAgImRpc3BsYXlfcGF0dGVybiI6ICJDX18iLAogICAgICAiaW1hZ2VfYXNzZXRfaWQiOiAiYXNzZXQtY2F0LWltYWdlIiwKICAgICAgImR1cmF0aW9uX21zIjogMTAwMDAsCiAgICAgICJiYXNlX3Njb3JlIjogMTAwLAogICAgICAiZGlmZmljdWx0eSI6ICJlYXN5IiwKICAgICAgImlzX2VuYWJsZWQiOiB0cnVlCiAgICB9CiAgXQp9Cg=="
+    },
+    {
+      "path": "images/cat.png",
+      "content_base64": "iVBORw0KGgo="
+    }
+  ],
+  "expected_decision": "reject",
+  "expected_reason": "file_size_mismatch"
+}

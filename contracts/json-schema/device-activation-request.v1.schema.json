@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:live-quiz-studio:contracts:device-activation-request:v1",
+  "title": "DeviceActivationRequest",
+  "description": "Studio đổi activation code (người dùng lấy sau khi đăng nhập web) lấy device token (POST /v1/devices/activate). Code dùng một lần, hết hạn ngắn; Studio không bao giờ nhận mật khẩu người dùng.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "activation_code", "device_name", "studio_version", "os_platform"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "activation_code": {
+      "description": "8 ký tự chữ hoa/số, nhóm 4-4, bỏ ký tự dễ nhầm (0, O, 1, I).",
+      "type": "string",
+      "pattern": "^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$"
+    },
+    "device_name": {
+      "description": "Tên do người dùng đặt để nhận diện máy trong trang quản lý thiết bị.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "studio_version": { "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/semantic_version" },
+    "os_platform": { "type": "string", "enum": ["windows"] }
+  }
+}

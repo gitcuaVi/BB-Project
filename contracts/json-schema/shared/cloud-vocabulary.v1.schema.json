@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:live-quiz-studio:contracts:shared:cloud-vocabulary:v1",
+  "title": "CloudVocabulary",
+  "description": "Định nghĩa dùng chung cho hợp đồng Cloud ↔ Studio (không phải message top-level). Owner nghiệp vụ là services/core-api.",
+  "$defs": {
+    "sha256_hex": {
+      "description": "SHA-256 của đúng chuỗi byte được phục vụ, viết hex chữ thường.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "package_file_path": {
+      "description": "Đường dẫn tương đối dạng POSIX trong package. Mỗi segment chỉ gồm [a-z0-9] nối bằng '.', '_' hoặc '-', nên không thể có '..', '/' đầu, '\\' hay segment rỗng. Không dùng lookahead để Rust/PHP dùng cùng pattern.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[a-z0-9]+([._-][a-z0-9]+)*(/[a-z0-9]+([._-][a-z0-9]+)*)*$"
+    },
+    "package_file_size_bytes": {
+      "description": "Kích thước một file trong package; tối đa 100 MiB.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 104857600
+    },
+    "package_signature": {
+      "description": "Chữ ký Ed25519 trên bản canonical (RFC 8785 JCS) của manifest sau khi bỏ field `signature`. Studio chỉ tin `key_id` có trong danh sách public key đóng gói sẵn.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["algorithm", "key_id", "canonicalization", "value"],
+      "properties": {
+        "algorithm": { "const": "ed25519" },
+        "key_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "canonicalization": { "const": "jcs-rfc8785" },
+        "value": {
+          "description": "64 byte chữ ký, base64url không padding.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{86}$"
+        }
+      }
+    },
+    "device_id": {
+      "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id"
+    },
+    "bearer_token": {
+      "description": "Token opaque. Chỉ lưu trong credential vault; không log, không đưa vào SQLite plaintext hay frontend bundle.",
+      "type": "string",
+      "minLength": 32,
+      "maxLength": 4096,
+      "pattern": "^[A-Za-z0-9._~+/=-]+$"
+    }
+  }
+}

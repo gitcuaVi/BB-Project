@@ -1,0 +1,12 @@
+{
+  "fixture_version": 1,
+  "description": "Activation code chữ thường (client phải chuẩn hóa trước khi gửi).",
+  "expected_valid": false,
+  "message": {
+    "schema_version": 1,
+    "activation_code": "k7mq-4xzp",
+    "device_name": "Máy live phòng khách",
+    "studio_version": "1.2.0",
+    "os_platform": "windows"
+  }
+}

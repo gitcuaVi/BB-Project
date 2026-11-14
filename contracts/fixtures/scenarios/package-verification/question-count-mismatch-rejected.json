@@ -1,0 +1,32 @@
+{
+  "scenario_version": 1,
+  "description": "Manifest đã ký khai 3 câu hỏi nhưng file questions chỉ có 2: nội dung không nhất quán.",
+  "studio_version": "1.2.0",
+  "trusted_public_keys": {
+    "fixture-signing-key-2026": "yysnRwXcJfYH6IQnlJZBFh76TvhAXqi-vcPipzdpHAY"
+  },
+  "published_change": {
+    "change_id": "change-0042",
+    "change_type": "package_published",
+    "game_pack_id": "pack-household-objects",
+    "package_id": "pkg-household-objects-1.4.0",
+    "game_pack_version": "1.4.0",
+    "changed_at": "2026-11-10T08:00:01.000Z",
+    "manifest_sha256": "2ac08c22659cb9791d3b993b3eba4b5c6b981c9d6cfec43727b8247ce9dcaab3",
+    "manifest_size_bytes": 1160,
+    "minimum_studio_version": "1.0.0"
+  },
+  "manifest_text": "{\n  \"schema_version\": 1,\n  \"package_id\": \"pkg-household-objects-1.4.0\",\n  \"game_pack_id\": \"pack-household-objects\",\n  \"game_pack_version\": \"1.4.0\",\n  \"title\": \"Đồ vật trong nhà\",\n  \"category\": {\n    \"category_id\": \"category-english\",\n    \"title\": \"Học tiếng Anh\"\n  },\n  \"published_at\": \"2026-11-10T08:00:00.000Z\",\n  \"minimum_studio_version\": \"1.0.0\",\n  \"content_schema_version\": 1,\n  \"question_count\": 3,\n  \"total_size_bytes\": 1016,\n  \"files\": [\n    {\n      \"path\": \"questions.json\",\n      \"role\": \"questions\",\n      \"media_type\": \"application/json\",\n      \"size_bytes\": 1001,\n      \"sha256\": \"2e2793169e22a619c0964dd20f358168cb076e4a8011828b92e7365e8fab399b\"\n    },\n    {\n      \"path\": \"images/cat.png\",\n      \"role\": \"image\",\n      \"asset_id\": \"asset-cat-image\",\n      \"media_type\": \"image/png\",\n      \"size_bytes\": 15,\n      \"sha256\": \"bd54b02fae14b6b9ed73887ded339b8ef846fbcba0d4e5f9d95470ac23ade242\"\n    }\n  ],\n  \"signature\": {\n    \"algorithm\": \"ed25519\",\n    \"key_id\": \"fixture-signing-key-2026\",\n    \"canonicalization\": \"jcs-rfc8785\",\n    \"value\": \"gg3XQBykGeSnSMZ58h2mhM5nOk7CY7gZ5cE5rmhKum942mEkweMMl8w67U8BhhkEhvcPti6mql8K5EU32Ch4Cw\"\n  }\n}\n",
+  "files": [
+    {
+      "path": "questions.json",
+      "content_base64": "ewogICJzY2hlbWFfdmVyc2lvbiI6IDEsCiAgImdhbWVfcGFja19pZCI6ICJwYWNrLWhvdXNlaG9sZC1vYmplY3RzIiwKICAiZ2FtZV9wYWNrX3ZlcnNpb24iOiAiMS40LjAiLAogICJxdWVzdGlvbnMiOiBbCiAgICB7CiAgICAgICJxdWVzdGlvbl9pZCI6ICJxdWVzdGlvbi1saWdodGVyIiwKICAgICAgInF1ZXN0aW9uX3R5cGUiOiAiZXhhY3Rfd29yZCIsCiAgICAgICJ0b3BpYyI6ICJI4buNYyB0aeG6v25nIEFuaCIsCiAgICAgICJwcm9tcHQiOiAiQ8OhaSBi4bqtdCBs4butYSB0aeG6v25nIEFuaCBsw6AgZ8OsPyIsCiAgICAgICJhbnN3ZXIiOiAiTElHSFRFUiIsCiAgICAgICJkaXNwbGF5X3BhdHRlcm4iOiAiTF9HX19fXyIsCiAgICAgICJkdXJhdGlvbl9tcyI6IDEwMDAwLAogICAgICAiYmFzZV9zY29yZSI6IDEwMCwKICAgICAgImRpZmZpY3VsdHkiOiAibm9ybWFsIiwKICAgICAgImV4cGxhbmF0aW9uIjogIkxpZ2h0ZXIgY8OzIG5naMSpYSBsw6AgY8OhaSBi4bqtdCBs4butYS4iLAogICAgICAiaXNfZW5hYmxlZCI6IHRydWUKICAgIH0sCiAgICB7CiAgICAgICJxdWVzdGlvbl9pZCI6ICJxdWVzdGlvbi1jaGFpci1jaG9pY2UiLAogICAgICAicXVlc3Rpb25fdHlwZSI6ICJtdWx0aXBsZV9jaG9pY2UiLAogICAgICAicHJvbXB0IjogIkPDoWkgZ2jhur8gdGnhur9uZyBBbmggbMOgIGfDrD8iLAogICAgICAiYW5zd2VyIjogIkIiLAogICAgICAiY2hvaWNlcyI6IFsKICAgICAgICB7CiAgICAgICAgICAiY2hvaWNlX2tleSI6ICJBIiwKICAgICAgICAgICJsYWJlbCI6ICJUQUJMRSIKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJjaG9pY2Vfa2V5IjogIkIiLAogICAgICAgICAgImxhYmVsIjogIkNIQUlSIgogICAgICAgIH0KICAgICAgXSwKICAgICAgImR1cmF0aW9uX21zIjogODAwMCwKICAgICAgImJhc2Vfc2NvcmUiOiA4MCwKICAgICAgImRpZmZpY3VsdHkiOiAiZWFzeSIsCiAgICAgICJpc19lbmFibGVkIjogdHJ1ZQogICAgfQogIF0KfQo="
+    },
+    {
+      "path": "images/cat.png",
+      "content_base64": "iVBORw0KGgpmaXh0dXJl"
+    }
+  ],
+  "expected_decision": "reject",
+  "expected_reason": "content_invalid"
+}

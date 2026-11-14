@@ -1,0 +1,44 @@
+{
+  "fixture_version": 1,
+  "description": "Package có file questions và một ảnh, chữ ký Ed25519 (lấy từ scenario valid-package-activates).",
+  "expected_valid": true,
+  "message": {
+    "schema_version": 1,
+    "package_id": "pkg-household-objects-1.4.0",
+    "game_pack_id": "pack-household-objects",
+    "game_pack_version": "1.4.0",
+    "title": "Đồ vật trong nhà",
+    "category": {
+      "category_id": "category-english",
+      "title": "Học tiếng Anh"
+    },
+    "published_at": "2026-11-10T08:00:00.000Z",
+    "minimum_studio_version": "1.0.0",
+    "content_schema_version": 1,
+    "question_count": 3,
+    "total_size_bytes": 1375,
+    "files": [
+      {
+        "path": "questions.json",
+        "role": "questions",
+        "media_type": "application/json",
+        "size_bytes": 1360,
+        "sha256": "1e22e520491175d7372f3c67c87c2987c36093d24776cd456b96fba2cb3f6f03"
+      },
+      {
+        "path": "images/cat.png",
+        "role": "image",
+        "asset_id": "asset-cat-image",
+        "media_type": "image/png",
+        "size_bytes": 15,
+        "sha256": "bd54b02fae14b6b9ed73887ded339b8ef846fbcba0d4e5f9d95470ac23ade242"
+      }
+    ],
+    "signature": {
+      "algorithm": "ed25519",
+      "key_id": "fixture-signing-key-2026",
+      "canonicalization": "jcs-rfc8785",
+      "value": "_f7PhZdBSAhodM7oNx5Ayya55PWyMxNPXy-gm6U_3QSaI8XdQepCm3L4QdMERB0fdhzSe0HQaghfrq1ZRDpMCw"
+    }
+  }
+}

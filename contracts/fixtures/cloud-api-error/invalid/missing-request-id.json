@@ -1,0 +1,13 @@
+{
+  "fixture_version": 1,
+  "description": "Thiếu request_id.",
+  "expected_valid": false,
+  "message": {
+    "schema_version": 1,
+    "error": {
+      "code": "internal_error",
+      "category": "internal",
+      "is_retryable": true
+    }
+  }
+}

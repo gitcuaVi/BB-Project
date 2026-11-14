@@ -1,0 +1,25 @@
+{
+  "fixture_version": 1,
+  "description": "Đáp án cụm từ giữ khoảng trắng giữa (exact-word không xóa khoảng trắng giữa).",
+  "expected_valid": true,
+  "message": {
+    "schema_version": 1,
+    "game_pack_id": "pack-household-objects",
+    "game_pack_version": "1.4.0",
+    "questions": [
+      {
+        "question_id": "question-ice-cream",
+        "question_type": "exact_word",
+        "topic": "Học tiếng Anh",
+        "prompt": "Kem tiếng Anh là gì?",
+        "answer": "ICE CREAM",
+        "display_pattern": "I__ C____",
+        "duration_ms": 10000,
+        "base_score": 100,
+        "difficulty": "normal",
+        "explanation": "Lighter có nghĩa là cái bật lửa.",
+        "is_enabled": true
+      }
+    ]
+  }
+}

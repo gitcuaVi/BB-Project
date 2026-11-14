@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:live-quiz-studio:contracts:session-summary-receipt:v1",
+  "title": "SessionSummaryReceipt",
+  "description": "Phản hồi khi Cloud đã lưu summary. 'duplicate' = cùng session_id và cùng nội dung đã nhận trước đó; received_at giữ giá trị lần đầu và không tạo báo cáo thứ hai.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "session_id", "outcome", "received_at"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "session_id": { "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id" },
+    "outcome": { "type": "string", "enum": ["accepted", "duplicate"] },
+    "received_at": { "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/utc_timestamp" }
+  }
+}

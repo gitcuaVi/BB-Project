@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:live-quiz-studio:contracts:token-refresh-request:v1",
+  "title": "TokenRefreshRequest",
+  "description": "Đổi refresh token lấy cặp token mới (POST /v1/auth/token/refresh). Refresh token xoay vòng: token cũ hết hiệu lực ngay khi đổi thành công; dùng lại token cũ → invalid_token và Cloud thu hồi cả chuỗi.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "device_id", "refresh_token"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "device_id": { "$ref": "urn:live-quiz-studio:contracts:shared:cloud-vocabulary:v1#/$defs/device_id" },
+    "refresh_token": { "$ref": "urn:live-quiz-studio:contracts:shared:cloud-vocabulary:v1#/$defs/bearer_token" }
+  }
+}

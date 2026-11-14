@@ -1,0 +1,44 @@
+{
+  "fixture_version": 1,
+  "description": "Summary không được chứa display name (không upload PII mặc định).",
+  "expected_valid": false,
+  "message": {
+    "schema_version": 1,
+    "session_id": "session-0001",
+    "device_id": "device-0001",
+    "studio_version": "1.2.0",
+    "game_pack_id": "pack-household-objects",
+    "game_pack_version": "1.4.0",
+    "package_id": "pkg-household-objects-1.4.0",
+    "final_session_state": "completed",
+    "started_at": "2026-11-14T12:00:00.000Z",
+    "ended_at": "2026-11-14T12:45:00.000Z",
+    "platforms": [
+      "youtube"
+    ],
+    "participants_count": 132,
+    "total_answers_count": 412,
+    "total_correct_answers_count": 97,
+    "rounds": [
+      {
+        "round_number": 1,
+        "question_id": "question-lighter",
+        "round_outcome": "scored",
+        "answers_count": 210,
+        "correct_answers_count": 61,
+        "has_winner": true,
+        "first_correct_answer_ms": 1840,
+        "winner_display_name": "Minh Anh"
+      },
+      {
+        "round_number": 2,
+        "question_id": "question-chair-choice",
+        "round_outcome": "scored",
+        "answers_count": 202,
+        "correct_answers_count": 36,
+        "has_winner": true,
+        "first_correct_answer_ms": 2310
+      }
+    ]
+  }
+}

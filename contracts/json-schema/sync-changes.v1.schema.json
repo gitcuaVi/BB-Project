@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:live-quiz-studio:contracts:sync-changes:v1",
+  "title": "SyncChanges",
+  "description": "Một trang thay đổi catalog sau cursor (GET /v1/sync/changes). Studio chỉ lưu next_cursor sau khi đã commit toàn bộ trang trong một transaction; áp dụng lại một change là no-op.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "next_cursor",
+    "has_more",
+    "server_time",
+    "changes"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "next_cursor": {
+      "description": "Opaque; client không suy luận cấu trúc. Gửi lại ở request kế tiếp.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "has_more": {
+      "type": "boolean"
+    },
+    "server_time": {
+      "description": "Chỉ để chẩn đoán; không dùng để quyết định thứ tự thay đổi.",
+      "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/utc_timestamp"
+    },
+    "changes": {
+      "description": "Theo thứ tự server áp dụng. Trang rỗng hợp lệ khi không có gì mới.",
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "$ref": "#/$defs/catalog_change"
+      }
+    }
+  },
+  "$defs": {
+    "catalog_change": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "change_id",
+        "change_type",
+        "game_pack_id",
+        "package_id",
+        "game_pack_version",
+        "changed_at"
+      ],
+      "properties": {
+        "change_id": {
+          "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id"
+        },
+        "change_type": {
+          "description": "package_published: có version mới để tải. package_deprecated: vẫn chạy được, không chọn mặc định. package_revoked: không được dùng cho phiên mới (gỡ cả game pack = một package_revoked cho mỗi version). Trạng thái chỉ tiến (available < deprecated < revoked), không bao giờ lùi, nên áp dụng lại change là no-op.",
+          "type": "string",
+          "enum": [
+            "package_published",
+            "package_deprecated",
+            "package_revoked"
+          ]
+        },
+        "game_pack_id": {
+          "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id"
+        },
+        "package_id": {
+          "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id"
+        },
+        "game_pack_version": {
+          "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/semantic_version"
+        },
+        "changed_at": {
+          "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/utc_timestamp"
+        },
+        "manifest_sha256": {
+          "description": "SHA-256 của đúng byte manifest do GET /v1/packages/{package_id}/manifest trả về.",
+          "$ref": "urn:live-quiz-studio:contracts:shared:cloud-vocabulary:v1#/$defs/sha256_hex"
+        },
+        "manifest_size_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1048576
+        },
+        "minimum_studio_version": {
+          "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/semantic_version"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "change_type": {
+                "const": "package_published"
+              }
+            },
+            "required": [
+              "change_type"
+            ]
+          },
+          "then": {
+            "required": [
+              "package_id",
+              "game_pack_version",
+              "manifest_sha256",
+              "manifest_size_bytes",
+              "minimum_studio_version"
+            ],
+            "properties": {
+              "package_id": true,
+              "game_pack_version": true,
+              "manifest_sha256": true,
+              "manifest_size_bytes": true,
+              "minimum_studio_version": true
+            }
+          },
+          "else": {
+            "properties": {
+              "manifest_sha256": false,
+              "manifest_size_bytes": false,
+              "minimum_studio_version": false
+            }
+          }
+        }
+      ]
+    }
+  }
+}

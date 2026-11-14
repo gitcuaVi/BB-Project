@@ -1,0 +1,36 @@
+{
+  "fixture_version": 1,
+  "description": "Package chỉ có file questions (schema-level; chữ ký không được xác minh ở fixture này).",
+  "expected_valid": true,
+  "message": {
+    "schema_version": 1,
+    "package_id": "pkg-household-objects-1.4.0",
+    "game_pack_id": "pack-household-objects",
+    "game_pack_version": "1.4.0",
+    "title": "Đồ vật trong nhà",
+    "category": {
+      "category_id": "category-english",
+      "title": "Học tiếng Anh"
+    },
+    "published_at": "2026-11-10T08:00:00.000Z",
+    "minimum_studio_version": "1.0.0",
+    "content_schema_version": 1,
+    "question_count": 3,
+    "total_size_bytes": 1360,
+    "files": [
+      {
+        "path": "questions.json",
+        "role": "questions",
+        "media_type": "application/json",
+        "size_bytes": 1360,
+        "sha256": "1e22e520491175d7372f3c67c87c2987c36093d24776cd456b96fba2cb3f6f03"
+      }
+    ],
+    "signature": {
+      "algorithm": "ed25519",
+      "key_id": "fixture-signing-key-2026",
+      "canonicalization": "jcs-rfc8785",
+      "value": "_f7PhZdBSAhodM7oNx5Ayya55PWyMxNPXy-gm6U_3QSaI8XdQepCm3L4QdMERB0fdhzSe0HQaghfrq1ZRDpMCw"
+    }
+  }
+}

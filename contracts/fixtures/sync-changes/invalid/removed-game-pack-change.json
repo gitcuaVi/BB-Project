@@ -1,0 +1,21 @@
+{
+  "fixture_version": 1,
+  "description": "game_pack_removed không còn là change_type (gỡ game pack = package_revoked cho từng version).",
+  "expected_valid": false,
+  "message": {
+    "schema_version": 1,
+    "next_cursor": "cursor-0042",
+    "has_more": false,
+    "server_time": "2026-11-10T08:00:05.000Z",
+    "changes": [
+      {
+        "change_id": "change-0045",
+        "change_type": "game_pack_removed",
+        "game_pack_id": "pack-old-quiz",
+        "package_id": "pkg-old-quiz-1.0.0",
+        "game_pack_version": "1.0.0",
+        "changed_at": "2026-11-10T08:00:04.000Z"
+      }
+    ]
+  }
+}

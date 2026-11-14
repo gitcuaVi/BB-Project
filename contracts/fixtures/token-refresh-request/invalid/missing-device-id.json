@@ -1,0 +1,9 @@
+{
+  "fixture_version": 1,
+  "description": "Thiếu device_id.",
+  "expected_valid": false,
+  "message": {
+    "schema_version": 1,
+    "refresh_token": "fixture-refresh-token-0000000000000000000000000000"
+  }
+}

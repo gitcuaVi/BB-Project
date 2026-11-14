@@ -1,0 +1,11 @@
+{
+  "fixture_version": 1,
+  "description": "Summary được lưu lần đầu.",
+  "expected_valid": true,
+  "message": {
+    "schema_version": 1,
+    "session_id": "session-0001",
+    "outcome": "accepted",
+    "received_at": "2026-11-14T12:45:03.000Z"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "fixture_version": 1,
+  "description": "package_revoked thiếu package_id.",
+  "expected_valid": false,
+  "message": {
+    "schema_version": 1,
+    "next_cursor": "cursor-0042",
+    "has_more": false,
+    "server_time": "2026-11-10T08:00:05.000Z",
+    "changes": [
+      {
+        "change_id": "change-0044",
+        "change_type": "package_revoked",
+        "game_pack_id": "pack-animals",
+        "game_pack_version": "1.0.0",
+        "changed_at": "2026-11-10T08:00:03.000Z"
+      }
+    ]
+  }
+}

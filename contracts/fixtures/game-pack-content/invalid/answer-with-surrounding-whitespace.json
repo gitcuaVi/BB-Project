@@ -1,0 +1,57 @@
+{
+  "fixture_version": 1,
+  "description": "Đáp án exact_word chưa trim.",
+  "expected_valid": false,
+  "message": {
+    "schema_version": 1,
+    "game_pack_id": "pack-household-objects",
+    "game_pack_version": "1.4.0",
+    "questions": [
+      {
+        "question_id": "question-lighter",
+        "question_type": "exact_word",
+        "topic": "Học tiếng Anh",
+        "prompt": "Cái bật lửa tiếng Anh là gì?",
+        "answer": " LIGHTER ",
+        "display_pattern": "L_G____",
+        "duration_ms": 10000,
+        "base_score": 100,
+        "difficulty": "normal",
+        "explanation": "Lighter có nghĩa là cái bật lửa.",
+        "is_enabled": true
+      },
+      {
+        "question_id": "question-chair-choice",
+        "question_type": "multiple_choice",
+        "prompt": "Cái ghế tiếng Anh là gì?",
+        "answer": "B",
+        "choices": [
+          {
+            "choice_key": "A",
+            "label": "TABLE"
+          },
+          {
+            "choice_key": "B",
+            "label": "CHAIR"
+          }
+        ],
+        "duration_ms": 8000,
+        "base_score": 80,
+        "difficulty": "easy",
+        "is_enabled": true
+      },
+      {
+        "question_id": "question-cat-image",
+        "question_type": "image_word",
+        "prompt": "Con vật trong hình tiếng Anh là gì?",
+        "answer": "CAT",
+        "display_pattern": "C__",
+        "image_asset_id": "asset-cat-image",
+        "duration_ms": 10000,
+        "base_score": 100,
+        "difficulty": "easy",
+        "is_enabled": true
+      }
+    ]
+  }
+}

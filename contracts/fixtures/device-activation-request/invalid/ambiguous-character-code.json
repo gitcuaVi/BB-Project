@@ -1,0 +1,12 @@
+{
+  "fixture_version": 1,
+  "description": "Activation code chứa ký tự dễ nhầm O/0.",
+  "expected_valid": false,
+  "message": {
+    "schema_version": 1,
+    "activation_code": "K7MO-4XZ0",
+    "device_name": "Máy live phòng khách",
+    "studio_version": "1.2.0",
+    "os_platform": "windows"
+  }
+}
