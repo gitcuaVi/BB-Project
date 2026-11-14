@@ -347,6 +347,52 @@ export type CatalogGamePackWriteRequest = {
   readonly description?: string;
 };
 
+// ---- catalog-publish-request.v1.schema.json
+
+/** Body của POST /v1/catalog/game-packs/{id}/publish (publish bản nháp) và POST .../versions/{version}/republish (rollback: publish lại nội dung một version cũ thành version mới). Server tự tính version; client không chọn số version. */
+export type CatalogPublishRequest = {
+  readonly schema_version: 1;
+  /** Studio cũ hơn không được activate. Bỏ trống = mức tối thiểu cấu hình của server; thấp hơn mức đó bị từ chối. */
+  readonly minimum_studio_version?: SemanticVersion;
+};
+
+// ---- catalog-published-version-list-response.v1.schema.json
+
+/** Các version đã publish của một game pack, mới nhất trước (GET /v1/catalog/game-packs/{id}/versions). */
+export type CatalogPublishedVersionListResponse = {
+  readonly schema_version: 1;
+  readonly game_pack_id: OpaqueId;
+  readonly versions: readonly CatalogPublishedVersionResponsePublishedVersion[];
+};
+
+// ---- catalog-published-version-response.v1.schema.json
+
+/** Một version đã publish (immutable) kèm manifest đã ký. 201 khi publish tạo version mới; 200 khi nội dung trùng version mới nhất (publish idempotent) hoặc khi đọc. */
+export type CatalogPublishedVersionResponse = {
+  readonly schema_version: 1;
+  readonly published_version: CatalogPublishedVersionResponsePublishedVersion;
+  readonly manifest: ContentPackageManifest;
+};
+
+export type CatalogPublishedVersionResponsePublishedVersion = {
+  readonly package_id: OpaqueId;
+  readonly game_pack_id: OpaqueId;
+  readonly game_pack_version: SemanticVersion;
+  /** So với version mới nhất trước đó. initial: lần publish đầu (1.0.0). major: xóa câu hỏi, đổi loại/đáp án/choices. minor: chỉ thêm câu hỏi. patch: sửa chữ, thứ tự, thời gian, điểm, ảnh hoặc metadata mà không đổi đáp án. */
+  readonly version_bump: "initial" | "major" | "minor" | "patch";
+  /** Có khi version này là rollback: nội dung lấy từ version cũ này, version cũ không bị sửa. */
+  readonly republished_from_version?: SemanticVersion;
+  /** available: tải và chạy được. deprecated/revoked do 12.04 đặt; trạng thái chỉ tiến, không lùi. */
+  readonly status: "available" | "deprecated" | "revoked";
+  readonly published_at: UtcTimestamp;
+  readonly minimum_studio_version: SemanticVersion;
+  readonly question_count: number;
+  readonly total_size_bytes: number;
+  /** SHA-256 của đúng byte manifest đã lưu; là giá trị Studio nhận trong change package_published. */
+  readonly manifest_sha256: Sha256Hex;
+  readonly manifest_size_bytes: number;
+};
+
 // ---- catalog-question-list-response.v1.schema.json
 
 /** Câu hỏi của bản nháp theo position. */
@@ -442,7 +488,7 @@ export type CloudApiErrorCloudError = {
   readonly is_retryable?: false;
 } | {
   readonly category?: "conflict";
-  readonly code?: "summary_conflict" | "sync_cursor_expired" | "studio_version_unsupported" | "range_not_satisfiable" | "game_pack_archived";
+  readonly code?: "summary_conflict" | "sync_cursor_expired" | "studio_version_unsupported" | "range_not_satisfiable" | "game_pack_archived" | "game_pack_not_publishable";
   readonly is_retryable?: false;
 } | {
   readonly category?: "unavailable";

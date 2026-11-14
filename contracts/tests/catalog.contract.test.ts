@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { loadSchemas } from "./contract-registry.ts";
+import { loadFixtures, loadSchemas } from "./contract-registry.ts";
 
 function document(name: string): Record<string, any> {
   const schema = loadSchemas().find((candidate) => candidate.name === name);
@@ -38,5 +38,22 @@ describe("catalog authoring contract", () => {
   it("stored catalog questions use the package definition directly", () => {
     const entry = document("catalog-question-response").$defs.entry;
     assert.equal(entry.properties.question.$ref, `${CONTENT_ID}#/$defs/question`);
+  });
+
+  it("published version metadata repeats its manifest exactly", () => {
+    const shared = ["package_id", "game_pack_id", "game_pack_version", "published_at", "minimum_studio_version", "question_count", "total_size_bytes"];
+    const valid = loadFixtures("catalog-published-version-response").filter((fixture) => fixture.folder === "valid");
+    assert.ok(valid.length > 0);
+    for (const fixture of valid) {
+      const message = fixture.message as Record<string, Record<string, unknown>>;
+      for (const field of shared) {
+        assert.deepEqual(message.published_version[field], message.manifest[field], `${fixture.fileName}: ${field}`);
+      }
+    }
+  });
+
+  it("published version list reuses the single version definition", () => {
+    const items = document("catalog-published-version-list-response").properties.versions.items;
+    assert.equal(items.$ref, "urn:live-quiz-studio:contracts:catalog-published-version-response:v1#/$defs/published_version");
   });
 });

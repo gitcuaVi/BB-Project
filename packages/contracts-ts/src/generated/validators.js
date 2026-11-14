@@ -8,6 +8,9 @@ export { validateCatalogGamePackListResponse } from "./validators/catalog-game-p
 export { validateCatalogGamePackPreviewResponse } from "./validators/catalog-game-pack-preview-response.js";
 export { validateCatalogGamePackResponse } from "./validators/catalog-game-pack-response.js";
 export { validateCatalogGamePackWriteRequest } from "./validators/catalog-game-pack-write-request.js";
+export { validateCatalogPublishRequest } from "./validators/catalog-publish-request.js";
+export { validateCatalogPublishedVersionListResponse } from "./validators/catalog-published-version-list-response.js";
+export { validateCatalogPublishedVersionResponse } from "./validators/catalog-published-version-response.js";
 export { validateCatalogQuestionListResponse } from "./validators/catalog-question-list-response.js";
 export { validateCatalogQuestionResponse } from "./validators/catalog-question-response.js";
 export { validateCatalogQuestionWriteRequest } from "./validators/catalog-question-write-request.js";

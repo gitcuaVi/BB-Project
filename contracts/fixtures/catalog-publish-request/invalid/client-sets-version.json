@@ -1,0 +1,9 @@
+{
+  "fixture_version": 1,
+  "description": "Client không được tự chọn số version.",
+  "expected_valid": false,
+  "message": {
+    "schema_version": 1,
+    "game_pack_version": "9.9.9"
+  }
+}

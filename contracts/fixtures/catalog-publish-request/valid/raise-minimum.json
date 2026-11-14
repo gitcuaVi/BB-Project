@@ -1,0 +1,9 @@
+{
+  "fixture_version": 1,
+  "description": "Yêu cầu Studio từ 1.2.0 trở lên.",
+  "expected_valid": true,
+  "message": {
+    "schema_version": 1,
+    "minimum_studio_version": "1.2.0"
+  }
+}

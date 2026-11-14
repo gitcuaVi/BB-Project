@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:live-quiz-studio:contracts:catalog-published-version-list-response:v1",
+  "title": "CatalogPublishedVersionListResponse",
+  "description": "Các version đã publish của một game pack, mới nhất trước (GET /v1/catalog/game-packs/{id}/versions).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "game_pack_id",
+    "versions"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "game_pack_id": {
+      "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id"
+    },
+    "versions": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "$ref": "urn:live-quiz-studio:contracts:catalog-published-version-response:v1#/$defs/published_version"
+      }
+    }
+  }
+}

@@ -29,6 +29,10 @@
     {
       "name": "catalog",
       "description": "Soạn category, game pack, câu hỏi và asset (scope catalog.read / catalog.write)"
+    },
+    {
+      "name": "publishing",
+      "description": "Publish version immutable, manifest đã ký và rollback (scope catalog.publish / catalog.read)"
     }
   ],
   "paths": {
@@ -1197,6 +1201,336 @@
             "description": "Không có mục này trong catalog.",
             "x-error-codes": [
               "catalog_item_not_found"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/cloud-api-error.v1.schema.json"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/catalog/game-packs/{game_pack_id}/publish": {
+      "post": {
+        "operationId": "publishGamePack",
+        "tags": [
+          "publishing"
+        ],
+        "summary": "Publish bản nháp thành version mới; idempotent theo nội dung (catalog.publish).",
+        "parameters": [
+          {
+            "name": "game_pack_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../json-schema/catalog-publish-request.v1.schema.json"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Nội dung trùng version mới nhất: trả version đó, không tạo version mới.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/catalog-published-version-response.v1.schema.json"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Đã tạo version mới (immutable) và manifest đã ký.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/catalog-published-version-response.v1.schema.json"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "Không có game pack hoặc version này.",
+            "x-error-codes": [
+              "catalog_item_not_found"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/cloud-api-error.v1.schema.json"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Game pack đã archive, hoặc preview còn issue blocking.",
+            "x-error-codes": [
+              "game_pack_archived",
+              "game_pack_not_publishable"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/cloud-api-error.v1.schema.json"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/catalog/game-packs/{game_pack_id}/versions": {
+      "get": {
+        "operationId": "listPublishedVersions",
+        "tags": [
+          "publishing"
+        ],
+        "summary": "Các version đã publish, mới nhất trước (catalog.read).",
+        "parameters": [
+          {
+            "name": "game_pack_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Danh sách version.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/catalog-published-version-list-response.v1.schema.json"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "Không có game pack hoặc version này.",
+            "x-error-codes": [
+              "catalog_item_not_found"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/cloud-api-error.v1.schema.json"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/catalog/game-packs/{game_pack_id}/versions/{game_pack_version}": {
+      "get": {
+        "operationId": "getPublishedVersion",
+        "tags": [
+          "publishing"
+        ],
+        "summary": "Một version đã publish kèm manifest đã ký (catalog.read).",
+        "parameters": [
+          {
+            "name": "game_pack_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          },
+          {
+            "name": "game_pack_version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Version và manifest.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/catalog-published-version-response.v1.schema.json"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "Không có game pack hoặc version này.",
+            "x-error-codes": [
+              "catalog_item_not_found"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/cloud-api-error.v1.schema.json"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/catalog/game-packs/{game_pack_id}/versions/{game_pack_version}/republish": {
+      "post": {
+        "operationId": "republishVersion",
+        "tags": [
+          "publishing"
+        ],
+        "summary": "Rollback: publish lại nội dung một version cũ thành version mới; version cũ không đổi (catalog.publish).",
+        "parameters": [
+          {
+            "name": "game_pack_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          },
+          {
+            "name": "game_pack_version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../json-schema/catalog-publish-request.v1.schema.json"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Nội dung trùng version mới nhất: trả version đó, không tạo version mới.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/catalog-published-version-response.v1.schema.json"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Đã tạo version mới (immutable) và manifest đã ký.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/catalog-published-version-response.v1.schema.json"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "Không có game pack hoặc version này.",
+            "x-error-codes": [
+              "catalog_item_not_found"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/cloud-api-error.v1.schema.json"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Game pack đã archive.",
+            "x-error-codes": [
+              "game_pack_archived",
+              "game_pack_not_publishable"
             ],
             "content": {
               "application/json": {

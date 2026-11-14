@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:live-quiz-studio:contracts:catalog-publish-request:v1",
+  "title": "CatalogPublishRequest",
+  "description": "Body của POST /v1/catalog/game-packs/{id}/publish (publish bản nháp) và POST .../versions/{version}/republish (rollback: publish lại nội dung một version cũ thành version mới). Server tự tính version; client không chọn số version.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "minimum_studio_version": {
+      "description": "Studio cũ hơn không được activate. Bỏ trống = mức tối thiểu cấu hình của server; thấp hơn mức đó bị từ chối.",
+      "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/semantic_version"
+    }
+  }
+}

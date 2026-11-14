@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:live-quiz-studio:contracts:catalog-published-version-response:v1",
+  "title": "CatalogPublishedVersionResponse",
+  "description": "Một version đã publish (immutable) kèm manifest đã ký. 201 khi publish tạo version mới; 200 khi nội dung trùng version mới nhất (publish idempotent) hoặc khi đọc.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "published_version",
+    "manifest"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "published_version": {
+      "$ref": "#/$defs/published_version"
+    },
+    "manifest": {
+      "$ref": "urn:live-quiz-studio:contracts:content-package-manifest:v1"
+    }
+  },
+  "$defs": {
+    "published_version": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "package_id",
+        "game_pack_id",
+        "game_pack_version",
+        "version_bump",
+        "status",
+        "published_at",
+        "minimum_studio_version",
+        "question_count",
+        "total_size_bytes",
+        "manifest_sha256",
+        "manifest_size_bytes"
+      ],
+      "properties": {
+        "package_id": {
+          "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id"
+        },
+        "game_pack_id": {
+          "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id"
+        },
+        "game_pack_version": {
+          "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/semantic_version"
+        },
+        "version_bump": {
+          "description": "So với version mới nhất trước đó. initial: lần publish đầu (1.0.0). major: xóa câu hỏi, đổi loại/đáp án/choices. minor: chỉ thêm câu hỏi. patch: sửa chữ, thứ tự, thời gian, điểm, ảnh hoặc metadata mà không đổi đáp án.",
+          "type": "string",
+          "enum": [
+            "initial",
+            "major",
+            "minor",
+            "patch"
+          ]
+        },
+        "republished_from_version": {
+          "description": "Có khi version này là rollback: nội dung lấy từ version cũ này, version cũ không bị sửa.",
+          "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/semantic_version"
+        },
+        "status": {
+          "description": "available: tải và chạy được. deprecated/revoked do 12.04 đặt; trạng thái chỉ tiến, không lùi.",
+          "type": "string",
+          "enum": [
+            "available",
+            "deprecated",
+            "revoked"
+          ]
+        },
+        "published_at": {
+          "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/utc_timestamp"
+        },
+        "minimum_studio_version": {
+          "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/semantic_version"
+        },
+        "question_count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "total_size_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1073741824
+        },
+        "manifest_sha256": {
+          "description": "SHA-256 của đúng byte manifest đã lưu; là giá trị Studio nhận trong change package_published.",
+          "$ref": "urn:live-quiz-studio:contracts:shared:cloud-vocabulary:v1#/$defs/sha256_hex"
+        },
+        "manifest_size_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1048576
+        }
+      }
+    }
+  }
+}

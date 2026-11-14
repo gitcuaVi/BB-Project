@@ -1,0 +1,21 @@
+{
+  "fixture_version": 1,
+  "description": "Response phải kèm manifest.",
+  "expected_valid": false,
+  "message": {
+    "schema_version": 1,
+    "published_version": {
+      "package_id": "pkg-household-objects-1.4.0",
+      "game_pack_id": "pack-household-objects",
+      "game_pack_version": "1.4.0",
+      "version_bump": "minor",
+      "status": "available",
+      "published_at": "2026-11-10T08:00:00.000Z",
+      "minimum_studio_version": "1.0.0",
+      "question_count": 3,
+      "total_size_bytes": 1375,
+      "manifest_sha256": "c929d7224fb1324ec27d78672c6a8a8c9fbd4636e762d87ae61017dac9ea6bf8",
+      "manifest_size_bytes": 1160
+    }
+  }
+}
