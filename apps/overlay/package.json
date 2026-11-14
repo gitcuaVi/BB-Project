@@ -13,12 +13,9 @@
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json",
     "lint": "eslint .",
     "test": "vitest run",
-    "check": "npm run typecheck && npm run lint && npm run check:generated && npm test && vite build",
-    "check:generated": "node scripts/generate-validators.mjs --check"
+    "check": "npm run typecheck && npm run lint && npm test && vite build"
   },
   "dependencies": {
-    "ajv": "8.17.1",
-    "ajv-formats": "3.0.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

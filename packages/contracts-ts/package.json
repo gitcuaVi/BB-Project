@@ -1,0 +1,28 @@
+{
+  "name": "@live-quiz-studio/contracts-ts",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Types và validator runtime sinh từ contracts/json-schema; dùng chung cho Overlay và Studio. Không sửa tay file trong src/generated.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./validators/*": "./src/generated/validators/*",
+    "./parse": "./src/parse.ts"
+  },
+  "scripts": {
+    "generate": "node scripts/generate.mjs",
+    "check:generated": "node scripts/generate.mjs --check",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"tests/**/*.test.ts\"",
+    "check": "npm run check:generated && npm run typecheck && npm test"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "ajv": "8.17.1",
+    "ajv-formats": "3.0.1",
+    "typescript": "5.9.3"
+  }
+}

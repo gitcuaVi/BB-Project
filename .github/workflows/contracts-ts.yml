@@ -1,0 +1,24 @@
+name: contracts-ts
+
+on:
+  push:
+    paths: ["packages/contracts-ts/**", "contracts/json-schema/**", "contracts/fixtures/**", ".github/workflows/contracts-ts.yml"]
+  pull_request:
+    paths: ["packages/contracts-ts/**", "contracts/json-schema/**", "contracts/fixtures/**", ".github/workflows/contracts-ts.yml"]
+
+jobs:
+  contracts-ts:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/contracts-ts
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: packages/contracts-ts/package-lock.json
+      - run: npm ci
+      # Drift check: types/validators sinh ra phải khớp schema hiện tại.
+      - run: npm run check

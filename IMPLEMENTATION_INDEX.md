@@ -35,7 +35,7 @@ Tài liệu này là điểm bắt đầu cho toàn bộ quá trình code. Kiế
 | 10 | Voice Runtime | [crates/voice-runtime/PLAN.md](./crates/voice-runtime/PLAN.md) | Game Engine, Overlay |
 | 11 | OBS Integration | [crates/obs-integration/PLAN.md](./crates/obs-integration/PLAN.md) | Studio, Voice Runtime |
 | 12 | Cloud Core API | [services/core-api/PLAN.md](./services/core-api/PLAN.md) | Contracts |
-| 13 | Shared UI/SDK | [packages/PLAN.md](./packages/PLAN.md) | Contracts, Overlay, Studio |
+| 13 `[~]` | Shared UI/SDK | [packages/PLAN.md](./packages/PLAN.md) | Contracts, Overlay, Studio |
 | 14 | TikTok Connector | [crates/connector-tiktok/PLAN.md](./crates/connector-tiktok/PLAN.md) | Quyền nền tảng, Connector Core |
 | 15 | Kiểm thử hệ thống | [tests/PLAN.md](./tests/PLAN.md) | Tất cả module cần kiểm thử |
 | 16 | Hạ tầng và phát hành | [infrastructure/PLAN.md](./infrastructure/PLAN.md) | Build ổn định |

@@ -97,7 +97,10 @@ function applyDelta(view: GameView, delta: OverlayDelta, localReceivedAtMs: numb
     case "round_timer_updated": {
       const round = view.round;
       if (round === null || round.round_id !== delta.payload.round_id) return { ...view, clock };
-      return { ...view, clock, round: { ...round, timer: delta.payload.timer } };
+      // Timer thay nguyên khối theo delta. Engine chịu trách nhiệm nhất quán round_state ↔ timer
+      // (timer null ở countdown/accepting chỉ xảy ra cùng round_updated đổi state); Overlay không đoán.
+      const updated = { ...round, timer: delta.payload.timer } as RoundView;
+      return { ...view, clock, round: updated };
     }
     case "answer_stats_updated": {
       const round = view.round;

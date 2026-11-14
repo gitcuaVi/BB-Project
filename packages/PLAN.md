@@ -8,9 +8,22 @@ Chia sẻ type, UI primitives và theme contract mà không trộn business logi
 
 ### 13.01 — contracts-ts
 
-- [ ] Generate TypeScript types từ schema.
-- [ ] Runtime validators.
-- [ ] Version compatibility helpers.
+- [x] Generate TypeScript types từ schema.
+- [x] Runtime validators.
+- [x] Version compatibility helpers.
+
+Kết quả 13.01 (`packages/contracts-ts`):
+
+- `npm run generate` sinh từ `contracts/json-schema`. Mọi file trong `src/generated/` không sửa tay. `npm run check:generated` (CI `contracts-ts`) fail khi file lệch schema hoặc còn file thừa.
+- **Types:** mỗi schema top-level và mỗi `$defs` thành một type.
+    - Pattern `allOf: [{ if: { k: const|enum }, then: { properties } }]` thành discriminated union theo `k` (ví dụ `OverlayDelta` theo `delta_type`, `PlatformEvent` theo `event_type`, `Round` theo `round_state`). Field bị cấm trong nhánh thành `?: never`.
+    - Ràng buộc if/then khác chỉ có ở validator, nên dữ liệu ngoài process phải qua validator trước.
+- **Validators:**
+    - Ajv standalone, mỗi schema một file (`validators/<name>.js`) để app chỉ bundle schema mình dùng, kèm file gộp `validators.js`.
+    - Không `eval` và không import runtime: helper của Ajv, `date-time`/`uri` (trích từ ajv-formats, MIT) được nhúng vào file.
+    - Đúng `expected_valid` trên toàn bộ fixture của 15 schema.
+- **Helper:** `parseContract`, `checkSchemaVersion`, `supportedMajorVersion`, `SCHEMA_VERSIONS`.
+- **Consumer:** Overlay đã thay type viết tay và generator riêng bằng package này (import theo subpath). Bundle overlay 451 KB; nếu import file gộp là 622 KB.
 
 ### 13.02 — UI primitives
 

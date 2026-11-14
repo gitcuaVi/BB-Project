@@ -13,10 +13,10 @@
 
 ## Kết quả
 
-- **Validate message:** mọi message từ mạng đi qua validator sinh từ `contracts/json-schema` bằng Ajv standalone (`scripts/generate-validators.mjs` → `src/contract/validators.generated.js`).
+- **Validate message:** mọi message từ mạng đi qua validator Ajv standalone sinh từ `contracts/json-schema` (package `@live-quiz-studio/contracts-ts`, 13.01).
     - Bundle không có `eval`/`new Function`, nên CSP trong `index.html` giữ `script-src 'self'`.
-    - `npm run check:generated` fail nếu file sinh ra lệch với schema.
-    - Kiểu trong `src/contract/types.ts` viết tay tạm cho tới 13.01 contracts-ts, và chỉ dùng sau khi đã validate.
+    - Drift check nằm ở CI `contracts-ts`.
+    - Kiểu trong `src/contract/types.ts` là alias của type sinh từ schema (`@live-quiz-studio/contracts-ts`, 13.01). Validator cũng lấy từ package này.
 - **Reducer `applyStreamMessage`** (pure):
     - Snapshot thay toàn bộ view. Delta thay nguyên khối entity theo `delta_type`.
     - Comment dedup theo `comment_id`. Effect dedup theo `effect_id`: nhớ 200 ID gần nhất, kể cả khi server replay delta với sequence mới.

@@ -1,7 +1,11 @@
 {
   "compilerOptions": {
     "target": "ES2023",
-    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "lib": [
+      "ES2023",
+      "DOM",
+      "DOM.Iterable"
+    ],
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "jsx": "react-jsx",
@@ -15,7 +19,23 @@
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,
-    "types": ["vite/client"]
+    "types": [
+      "vite/client"
+    ],
+    "paths": {
+      "@live-quiz-studio/contracts-ts": [
+        "../../packages/contracts-ts/src/index.ts"
+      ],
+      "@live-quiz-studio/contracts-ts/parse": [
+        "../../packages/contracts-ts/src/parse.ts"
+      ],
+      "@live-quiz-studio/contracts-ts/validators/*": [
+        "../../packages/contracts-ts/src/generated/validators/*"
+      ]
+    }
   },
-  "include": ["src", "tests"]
+  "include": [
+    "src",
+    "tests"
+  ]
 }

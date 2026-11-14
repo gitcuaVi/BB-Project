@@ -2,9 +2,9 @@ name: overlay
 
 on:
   push:
-    paths: ["apps/overlay/**", "contracts/json-schema/**", "contracts/fixtures/**", ".github/workflows/overlay.yml"]
+    paths: ["apps/overlay/**", "packages/contracts-ts/**", "contracts/json-schema/**", "contracts/fixtures/**", ".github/workflows/overlay.yml"]
   pull_request:
-    paths: ["apps/overlay/**", "contracts/json-schema/**", "contracts/fixtures/**", ".github/workflows/overlay.yml"]
+    paths: ["apps/overlay/**", "packages/contracts-ts/**", "contracts/json-schema/**", "contracts/fixtures/**", ".github/workflows/overlay.yml"]
 
 jobs:
   overlay-checks:
@@ -20,5 +20,5 @@ jobs:
           cache: npm
           cache-dependency-path: apps/overlay/package-lock.json
       - run: npm ci
-      # typecheck, lint, drift của validator sinh từ schema, test và build production.
+      # typecheck, lint, test và build production (types/validators lấy từ packages/contracts-ts).
       - run: npm run check
