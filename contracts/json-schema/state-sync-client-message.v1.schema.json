@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:live-quiz-studio:contracts:state-sync-client-message:v1",
+  "title": "StateSyncClientMessage",
+  "description": "Message từ Overlay/Control UI lên WebSocket state stream. Không chứa command game; command đi qua GameCommand.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "message_type"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "message_type": { "type": "string", "enum": ["hello", "resync_request"] },
+    "last_stream_id": {
+      "description": "hello: stream_id client đang giữ (nếu có).",
+      "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id"
+    },
+    "last_applied_sequence_number": {
+      "description": "Sequence cuối cùng client đã apply. Server replay delta nếu còn trong buffer, ngược lại gửi snapshot.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "resync_reason": {
+      "type": "string",
+      "enum": ["sequence_gap", "stream_changed", "apply_failed"]
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "message_type": { "const": "hello" } }, "required": ["message_type"] },
+      "then": {
+        "properties": { "resync_reason": false },
+        "dependentRequired": {
+          "last_stream_id": ["last_applied_sequence_number"],
+          "last_applied_sequence_number": ["last_stream_id"]
+        }
+      }
+    },
+    {
+      "if": { "properties": { "message_type": { "const": "resync_request" } }, "required": ["message_type"] },
+      "then": {
+        "required": ["last_stream_id", "last_applied_sequence_number", "resync_reason"],
+        "properties": { "last_stream_id": true, "last_applied_sequence_number": true, "resync_reason": true }
+      }
+    }
+  ]
+}

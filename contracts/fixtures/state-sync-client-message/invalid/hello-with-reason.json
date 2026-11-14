@@ -1,0 +1,10 @@
+{
+  "fixture_version": 1,
+  "description": "hello không mang resync_reason.",
+  "expected_valid": false,
+  "message": {
+    "schema_version": 1,
+    "message_type": "hello",
+    "resync_reason": "sequence_gap"
+  }
+}

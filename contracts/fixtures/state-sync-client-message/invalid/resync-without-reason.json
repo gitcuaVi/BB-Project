@@ -1,0 +1,11 @@
+{
+  "fixture_version": 1,
+  "description": "resync_request phải nêu lý do.",
+  "expected_valid": false,
+  "message": {
+    "schema_version": 1,
+    "message_type": "resync_request",
+    "last_stream_id": "stream-run-0001",
+    "last_applied_sequence_number": 57
+  }
+}

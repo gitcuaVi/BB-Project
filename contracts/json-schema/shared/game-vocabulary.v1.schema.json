@@ -20,6 +20,27 @@
       "type": "string",
       "pattern": "^(0|[1-9][0-9]{0,8})\\.(0|[1-9][0-9]{0,8})\\.(0|[1-9][0-9]{0,8})$"
     },
+    "platform": {
+      "description": "Nền tảng nguồn. 'simulator' chỉ dùng cho dev/test.",
+      "type": "string",
+      "enum": ["youtube", "tiktok", "simulator"]
+    },
+    "connector_health": {
+      "type": "string",
+      "enum": ["connected", "degraded", "reconnecting", "unauthorized", "unsupported", "disconnected"]
+    },
+    "https_url": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https://",
+      "maxLength": 2048
+    },
+    "display_name": {
+      "description": "Tên hiển thị do người dùng đặt; untrusted, phải escape khi render và sanitize trước khi đọc.",
+      "type": "string",
+      "minLength": 0,
+      "maxLength": 128
+    },
     "session_state": {
       "type": "string",
       "enum": ["active", "paused", "completed", "aborted"]

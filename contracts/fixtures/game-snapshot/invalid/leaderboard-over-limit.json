@@ -1,0 +1,603 @@
+{
+  "fixture_version": 1,
+  "description": "Leaderboard tối đa 50 entry.",
+  "expected_valid": false,
+  "message": {
+    "schema_version": 1,
+    "message_type": "snapshot",
+    "stream_id": "stream-run-0001",
+    "sequence_number": 40,
+    "snapshot_version": 7,
+    "generated_at": "2026-11-14T12:10:00.000Z",
+    "server_monotonic_ms": 5000000,
+    "session": {
+      "session_id": "session-0001",
+      "session_state": "active",
+      "game_pack": {
+        "game_pack_id": "pack-household-objects",
+        "game_pack_version": "1.4.0",
+        "title": "Đồ vật trong nhà"
+      },
+      "completed_rounds_count": 2,
+      "total_questions_count": 20
+    },
+    "round": null,
+    "leaderboard": {
+      "ranked_participants_count": 51,
+      "entries": [
+        {
+          "rank": 1,
+          "participant": {
+            "platform": "youtube",
+            "platform_user_id": "UC-user-0",
+            "display_name": "User 0"
+          },
+          "total_score": 1000,
+          "correct_answers_count": 1,
+          "total_correct_response_time_ms": 1000
+        },
+        {
+          "rank": 2,
+          "participant": {
+            "platform": "youtube",
+            "platform_user_id": "UC-user-1",
+            "display_name": "User 1"
+          },
+          "total_score": 999,
+          "correct_answers_count": 1,
+          "total_correct_response_time_ms": 1000
+        },
+        {
+          "rank": 3,
+          "participant": {
+            "platform": "youtube",
+            "platform_user_id": "UC-user-2",
+            "display_name": "User 2"
+          },
+          "total_score": 998,
+          "correct_answers_count": 1,
+          "total_correct_response_time_ms": 1000
+        },
+        {
+          "rank": 4,
+          "participant": {
+            "platform": "youtube",
+            "platform_user_id": "UC-user-3",
+            "display_name": "User 3"
+          },
+          "total_score": 997,
+          "correct_answers_count": 1,
+          "total_correct_response_time_ms": 1000
+        },
+        {
+          "rank": 5,
+          "participant": {
+            "platform": "youtube",
+            "platform_user_id": "UC-user-4",
+            "display_name": "User 4"
+          },
+          "total_score": 996,
+          "correct_answers_count": 1,
+          "total_correct_response_time_ms": 1000
+        },
+        {
+          "rank": 6,
+          "participant": {
+            "platform": "youtube",
+            "platform_user_id": "UC-user-5",
+            "display_name": "User 5"
+          },
+          "total_score": 995,
+          "correct_answers_count": 1,
+          "total_correct_response_time_ms": 1000
+        },
+        {
+          "rank": 7,
+          "participant": {
+            "platform": "youtube",
+            "platform_user_id": "UC-user-6",
+            "display_name": "User 6"
+          },
+          "total_score": 994,
+          "correct_answers_count": 1,
+          "total_correct_response_time_ms": 1000
+        },
+        {
+          "rank": 8,
+          "participant": {
+            "platform": "youtube",
+            "platform_user_id": "UC-user-7",
+            "display_name": "User 7"
+          },
+          "total_score": 993,
+          "correct_answers_count": 1,
+          "total_correct_response_time_ms": 1000
+        },
+        {
+          "rank": 9,
+          "participant": {
+            "platform": "youtube",
+            "platform_user_id": "UC-user-8",
+            "display_name": "User 8"
+          },
+          "total_score": 992,
+          "correct_answers_count": 1,
+          "total_correct_response_time_ms": 1000
+        },
+        {
+          "rank": 10,
+          "participant": {
+            "platform": "youtube",
+            "platform_user_id": "UC-user-9",
+            "display_name": "User 9"
+          },
+          "total_score": 991,
+          "correct_answers_count": 1,
+          "total_correct_response_time_ms": 1000
+        },
+        {
+          "rank": 11,
+          "participant": {
+            "platform": "youtube",
+            "platform_user_id": "UC-user-10",
+            "display_name": "User 10"
+          },
+          "total_score": 990,
+          "correct_answers_count": 1,
+          "total_correct_response_time_ms": 1000
+        },
+        {
+          "rank": 12,
+          "participant": {
+            "platform": "youtube",
+            "platform_user_id": "UC-user-11",
+            "display_name": "User 11"
+          },
+          "total_score": 989,
+          "correct_answers_count": 1,
+          "total_correct_response_time_ms": 1000
+        },
+        {
+          "rank": 13,
+          "participant": {
+            "platform": "youtube",
+            "platform_user_id": "UC-user-12",
+            "display_name": "User 12"
+          },
+          "total_score": 988,
+          "correct_answers_count": 1,
+          "total_correct_response_time_ms": 1000
+        },
+        {
+          "rank": 14,
+          "participant": {
+            "platform": "youtube",
+            "platform_user_id": "UC-user-13",
+            "display_name": "User 13"
+          },
+          "total_score": 987,
+          "correct_answers_count": 1,
+          "total_correct_response_time_ms": 1000
+        },
+        {
+          "rank": 15,
+          "participant": {
+            "platform": "youtube",
+            "platform_user_id": "UC-user-14",
+            "display_name": "User 14"
+          },
+          "total_score": 986,
+          "correct_answers_count": 1,
+          "total_correct_response_time_ms": 1000
+        },
+        {
+          "rank": 16,
+          "participant": {
+            "platform": "youtube",
+            "platform_user_id": "UC-user-15",
+            "display_name": "User 15"
+          },
+          "total_score": 985,
+          "correct_answers_count": 1,
+          "total_correct_response_time_ms": 1000
+        },
+        {
+          "rank": 17,
+          "participant": {
+            "platform": "youtube",
+            "platform_user_id": "UC-user-16",
+            "display_name": "User 16"
+          },
+          "total_score": 984,
+          "correct_answers_count": 1,
+          "total_correct_response_time_ms": 1000
+        },
+        {
+          "rank": 18,
+          "participant": {
+            "platform": "youtube",
+            "platform_user_id": "UC-user-17",
+            "display_name": "User 17"
+          },
+          "total_score": 983,
+          "correct_answers_count": 1,
+          "total_correct_response_time_ms": 1000
+        },
+        {
+          "rank": 19,
+          "participant": {
+            "platform": "youtube",
+            "platform_user_id": "UC-user-18",
+            "display_name": "User 18"
+          },
+          "total_score": 982,
+          "correct_answers_count": 1,
+          "total_correct_response_time_ms": 1000
+        },
+        {
+          "rank": 20,
+          "participant": {
+            "platform": "youtube",
+            "platform_user_id": "UC-user-19",
+            "display_name": "User 19"
+          },
+          "total_score": 981,
+          "correct_answers_count": 1,
+          "total_correct_response_time_ms": 1000
+        },
+        {
+          "rank": 21,
+          "participant": {
+            "platform": "youtube",
+            "platform_user_id": "UC-user-20",
+            "display_name": "User 20"
+          },
+          "total_score": 980,
+          "correct_answers_count": 1,
+          "total_correct_response_time_ms": 1000
+        },
+        {
+          "rank": 22,
+          "participant": {
+            "platform": "youtube",
+            "platform_user_id": "UC-user-21",
+            "display_name": "User 21"
+          },
+          "total_score": 979,
+          "correct_answers_count": 1,
+          "total_correct_response_time_ms": 1000
+        },
+        {
+          "rank": 23,
+          "participant": {
+            "platform": "youtube",
+            "platform_user_id": "UC-user-22",
+            "display_name": "User 22"
+          },
+          "total_score": 978,
+          "correct_answers_count": 1,
+          "total_correct_response_time_ms": 1000
+        },
+        {
+          "rank": 24,
+          "participant": {
+            "platform": "youtube",
+            "platform_user_id": "UC-user-23",
+            "display_name": "User 23"
+          },
+          "total_score": 977,
+          "correct_answers_count": 1,
+          "total_correct_response_time_ms": 1000
+        },
+        {
+          "rank": 25,
+          "participant": {
+            "platform": "youtube",
+            "platform_user_id": "UC-user-24",
+            "display_name": "User 24"
+          },
+          "total_score": 976,
+          "correct_answers_count": 1,
+          "total_correct_response_time_ms": 1000
+        },
+        {
+          "rank": 26,
+          "participant": {
+            "platform": "youtube",
+            "platform_user_id": "UC-user-25",
+            "display_name": "User 25"
+          },
+          "total_score": 975,
+          "correct_answers_count": 1,
+          "total_correct_response_time_ms": 1000
+        },
+        {
+          "rank": 27,
+          "participant": {
+            "platform": "youtube",
+            "platform_user_id": "UC-user-26",
+            "display_name": "User 26"
+          },
+          "total_score": 974,
+          "correct_answers_count": 1,
+          "total_correct_response_time_ms": 1000
+        },
+        {
+          "rank": 28,
+          "participant": {
+            "platform": "youtube",
+            "platform_user_id": "UC-user-27",
+            "display_name": "User 27"
+          },
+          "total_score": 973,
+          "correct_answers_count": 1,
+          "total_correct_response_time_ms": 1000
+        },
+        {
+          "rank": 29,
+          "participant": {
+            "platform": "youtube",
+            "platform_user_id": "UC-user-28",
+            "display_name": "User 28"
+          },
+          "total_score": 972,
+          "correct_answers_count": 1,
+          "total_correct_response_time_ms": 1000
+        },
+        {
+          "rank": 30,
+          "participant": {
+            "platform": "youtube",
+            "platform_user_id": "UC-user-29",
+            "display_name": "User 29"
+          },
+          "total_score": 971,
+          "correct_answers_count": 1,
+          "total_correct_response_time_ms": 1000
+        },
+        {
+          "rank": 31,
+          "participant": {
+            "platform": "youtube",
+            "platform_user_id": "UC-user-30",
+            "display_name": "User 30"
+          },
+          "total_score": 970,
+          "correct_answers_count": 1,
+          "total_correct_response_time_ms": 1000
+        },
+        {
+          "rank": 32,
+          "participant": {
+            "platform": "youtube",
+            "platform_user_id": "UC-user-31",
+            "display_name": "User 31"
+          },
+          "total_score": 969,
+          "correct_answers_count": 1,
+          "total_correct_response_time_ms": 1000
+        },
+        {
+          "rank": 33,
+          "participant": {
+            "platform": "youtube",
+            "platform_user_id": "UC-user-32",
+            "display_name": "User 32"
+          },
+          "total_score": 968,
+          "correct_answers_count": 1,
+          "total_correct_response_time_ms": 1000
+        },
+        {
+          "rank": 34,
+          "participant": {
+            "platform": "youtube",
+            "platform_user_id": "UC-user-33",
+            "display_name": "User 33"
+          },
+          "total_score": 967,
+          "correct_answers_count": 1,
+          "total_correct_response_time_ms": 1000
+        },
+        {
+          "rank": 35,
+          "participant": {
+            "platform": "youtube",
+            "platform_user_id": "UC-user-34",
+            "display_name": "User 34"
+          },
+          "total_score": 966,
+          "correct_answers_count": 1,
+          "total_correct_response_time_ms": 1000
+        },
+        {
+          "rank": 36,
+          "participant": {
+            "platform": "youtube",
+            "platform_user_id": "UC-user-35",
+            "display_name": "User 35"
+          },
+          "total_score": 965,
+          "correct_answers_count": 1,
+          "total_correct_response_time_ms": 1000
+        },
+        {
+          "rank": 37,
+          "participant": {
+            "platform": "youtube",
+            "platform_user_id": "UC-user-36",
+            "display_name": "User 36"
+          },
+          "total_score": 964,
+          "correct_answers_count": 1,
+          "total_correct_response_time_ms": 1000
+        },
+        {
+          "rank": 38,
+          "participant": {
+            "platform": "youtube",
+            "platform_user_id": "UC-user-37",
+            "display_name": "User 37"
+          },
+          "total_score": 963,
+          "correct_answers_count": 1,
+          "total_correct_response_time_ms": 1000
+        },
+        {
+          "rank": 39,
+          "participant": {
+            "platform": "youtube",
+            "platform_user_id": "UC-user-38",
+            "display_name": "User 38"
+          },
+          "total_score": 962,
+          "correct_answers_count": 1,
+          "total_correct_response_time_ms": 1000
+        },
+        {
+          "rank": 40,
+          "participant": {
+            "platform": "youtube",
+            "platform_user_id": "UC-user-39",
+            "display_name": "User 39"
+          },
+          "total_score": 961,
+          "correct_answers_count": 1,
+          "total_correct_response_time_ms": 1000
+        },
+        {
+          "rank": 41,
+          "participant": {
+            "platform": "youtube",
+            "platform_user_id": "UC-user-40",
+            "display_name": "User 40"
+          },
+          "total_score": 960,
+          "correct_answers_count": 1,
+          "total_correct_response_time_ms": 1000
+        },
+        {
+          "rank": 42,
+          "participant": {
+            "platform": "youtube",
+            "platform_user_id": "UC-user-41",
+            "display_name": "User 41"
+          },
+          "total_score": 959,
+          "correct_answers_count": 1,
+          "total_correct_response_time_ms": 1000
+        },
+        {
+          "rank": 43,
+          "participant": {
+            "platform": "youtube",
+            "platform_user_id": "UC-user-42",
+            "display_name": "User 42"
+          },
+          "total_score": 958,
+          "correct_answers_count": 1,
+          "total_correct_response_time_ms": 1000
+        },
+        {
+          "rank": 44,
+          "participant": {
+            "platform": "youtube",
+            "platform_user_id": "UC-user-43",
+            "display_name": "User 43"
+          },
+          "total_score": 957,
+          "correct_answers_count": 1,
+          "total_correct_response_time_ms": 1000
+        },
+        {
+          "rank": 45,
+          "participant": {
+            "platform": "youtube",
+            "platform_user_id": "UC-user-44",
+            "display_name": "User 44"
+          },
+          "total_score": 956,
+          "correct_answers_count": 1,
+          "total_correct_response_time_ms": 1000
+        },
+        {
+          "rank": 46,
+          "participant": {
+            "platform": "youtube",
+            "platform_user_id": "UC-user-45",
+            "display_name": "User 45"
+          },
+          "total_score": 955,
+          "correct_answers_count": 1,
+          "total_correct_response_time_ms": 1000
+        },
+        {
+          "rank": 47,
+          "participant": {
+            "platform": "youtube",
+            "platform_user_id": "UC-user-46",
+            "display_name": "User 46"
+          },
+          "total_score": 954,
+          "correct_answers_count": 1,
+          "total_correct_response_time_ms": 1000
+        },
+        {
+          "rank": 48,
+          "participant": {
+            "platform": "youtube",
+            "platform_user_id": "UC-user-47",
+            "display_name": "User 47"
+          },
+          "total_score": 953,
+          "correct_answers_count": 1,
+          "total_correct_response_time_ms": 1000
+        },
+        {
+          "rank": 49,
+          "participant": {
+            "platform": "youtube",
+            "platform_user_id": "UC-user-48",
+            "display_name": "User 48"
+          },
+          "total_score": 952,
+          "correct_answers_count": 1,
+          "total_correct_response_time_ms": 1000
+        },
+        {
+          "rank": 50,
+          "participant": {
+            "platform": "youtube",
+            "platform_user_id": "UC-user-49",
+            "display_name": "User 49"
+          },
+          "total_score": 951,
+          "correct_answers_count": 1,
+          "total_correct_response_time_ms": 1000
+        },
+        {
+          "rank": 51,
+          "participant": {
+            "platform": "youtube",
+            "platform_user_id": "UC-user-50",
+            "display_name": "User 50"
+          },
+          "total_score": 950,
+          "correct_answers_count": 1,
+          "total_correct_response_time_ms": 1000
+        }
+      ]
+    },
+    "recent_comments": [],
+    "voice": {
+      "is_ai_voice_enabled": true,
+      "current_job": null
+    },
+    "connectors": [
+      {
+        "platform": "youtube",
+        "status": "connected"
+      }
+    ]
+  }
+}

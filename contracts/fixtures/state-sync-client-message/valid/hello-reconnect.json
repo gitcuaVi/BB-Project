@@ -1,0 +1,11 @@
+{
+  "fixture_version": 1,
+  "description": "Reconnect sau khi mất WebSocket, gửi sequence cuối đã apply.",
+  "expected_valid": true,
+  "message": {
+    "schema_version": 1,
+    "message_type": "hello",
+    "last_stream_id": "stream-run-0001",
+    "last_applied_sequence_number": 57
+  }
+}

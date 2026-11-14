@@ -1,0 +1,12 @@
+{
+  "fixture_version": 1,
+  "description": "Nhận delta 60 trong khi mới apply 57.",
+  "expected_valid": true,
+  "message": {
+    "schema_version": 1,
+    "message_type": "resync_request",
+    "last_stream_id": "stream-run-0001",
+    "last_applied_sequence_number": 57,
+    "resync_reason": "sequence_gap"
+  }
+}

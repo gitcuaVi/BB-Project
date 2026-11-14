@@ -1,0 +1,26 @@
+{
+  "fixture_version": 1,
+  "description": "Comment đúng đáp án bị masked khi đang nhận đáp án.",
+  "expected_valid": true,
+  "message": {
+    "schema_version": 1,
+    "message_type": "delta",
+    "stream_id": "stream-run-0001",
+    "sequence_number": 59,
+    "emitted_at": "2026-11-14T12:10:00.100Z",
+    "server_monotonic_ms": 5000100,
+    "delta_type": "comment_added",
+    "payload": {
+      "comment": {
+        "comment_id": "yt-msg-1002",
+        "participant": {
+          "platform": "youtube",
+          "platform_user_id": "UC-user-kyn",
+          "display_name": "Kyn"
+        },
+        "text_visibility": "masked",
+        "verdict": "correct"
+      }
+    }
+  }
+}

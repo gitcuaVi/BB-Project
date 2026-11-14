@@ -24,11 +24,7 @@
       "description": "ID opaque do nền tảng cấp (hoặc connector sinh ổn định). Cặp (platform, event_id) là khóa dedup.",
       "$ref": "#/$defs/opaque_id"
     },
-    "platform": {
-      "description": "Nền tảng nguồn. 'simulator' chỉ dùng cho dev/test.",
-      "type": "string",
-      "enum": ["youtube", "tiktok", "simulator"]
-    },
+    "platform": { "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/platform" },
     "room_id": {
       "description": "ID opaque của phòng LIVE / live chat.",
       "$ref": "#/$defs/opaque_id"
@@ -125,18 +121,8 @@
       "required": ["platform_user_id", "display_name"],
       "properties": {
         "platform_user_id": { "$ref": "#/$defs/opaque_id" },
-        "display_name": {
-          "description": "Tên hiển thị do người dùng đặt; untrusted, phải escape khi render và sanitize trước khi đọc.",
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 128
-        },
-        "avatar_url": {
-          "type": "string",
-          "format": "uri",
-          "pattern": "^https://",
-          "maxLength": 2048
-        }
+        "display_name": { "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/display_name" },
+        "avatar_url": { "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/https_url" }
       }
     },
     "comment_content": {
@@ -186,10 +172,7 @@
       "additionalProperties": false,
       "required": ["status"],
       "properties": {
-        "status": {
-          "type": "string",
-          "enum": ["connected", "degraded", "reconnecting", "unauthorized", "unsupported", "disconnected"]
-        },
+        "status": { "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/connector_health" },
         "error_code": {
           "description": "Mã lỗi ổn định của connector (snake_case). Không chứa message tự do hay secret.",
           "type": "string",

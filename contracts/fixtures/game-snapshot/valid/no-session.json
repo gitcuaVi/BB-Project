@@ -1,0 +1,31 @@
+{
+  "fixture_version": 1,
+  "description": "Runtime vừa khởi động, chưa có session.",
+  "expected_valid": true,
+  "message": {
+    "schema_version": 1,
+    "message_type": "snapshot",
+    "stream_id": "stream-run-0001",
+    "sequence_number": 0,
+    "snapshot_version": 7,
+    "generated_at": "2026-11-14T12:10:00.000Z",
+    "server_monotonic_ms": 5000000,
+    "session": null,
+    "round": null,
+    "leaderboard": {
+      "ranked_participants_count": 0,
+      "entries": []
+    },
+    "recent_comments": [],
+    "voice": {
+      "is_ai_voice_enabled": true,
+      "current_job": null
+    },
+    "connectors": [
+      {
+        "platform": "youtube",
+        "status": "disconnected"
+      }
+    ]
+  }
+}

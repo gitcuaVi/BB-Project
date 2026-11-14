@@ -1,0 +1,205 @@
+{
+  "scenario_version": 1,
+  "description": "Runtime restart với stream_id mới → bỏ state cũ, chờ snapshot.",
+  "steps": [
+    {
+      "message": {
+        "schema_version": 1,
+        "message_type": "snapshot",
+        "stream_id": "stream-run-0001",
+        "sequence_number": 57,
+        "snapshot_version": 7,
+        "generated_at": "2026-11-14T12:10:00.000Z",
+        "server_monotonic_ms": 5000000,
+        "session": {
+          "session_id": "session-0001",
+          "session_state": "active",
+          "game_pack": {
+            "game_pack_id": "pack-household-objects",
+            "game_pack_version": "1.4.0",
+            "title": "Đồ vật trong nhà"
+          },
+          "completed_rounds_count": 2,
+          "total_questions_count": 20
+        },
+        "round": {
+          "round_id": "round-0003",
+          "round_number": 3,
+          "round_state": "accepting_answers",
+          "question": {
+            "question_id": "question-lighter",
+            "question_type": "exact_word",
+            "topic": "Học tiếng Anh",
+            "prompt": "Cái bật lửa tiếng Anh là gì?",
+            "display_pattern": "L_G____"
+          },
+          "timer": {
+            "phase": "accepting_answers",
+            "starts_at_monotonic_ms": 4998000,
+            "ends_at_monotonic_ms": 5008000
+          },
+          "answer_stats": {
+            "unique_participants_count": 120,
+            "accepted_comment_count": 133,
+            "correct_users_count": 41
+          }
+        },
+        "leaderboard": {
+          "ranked_participants_count": 3,
+          "entries": [
+            {
+              "rank": 1,
+              "previous_rank": 2,
+              "participant": {
+                "platform": "youtube",
+                "platform_user_id": "UC-user-kyn",
+                "display_name": "Kyn"
+              },
+              "total_score": 410,
+              "correct_answers_count": 3,
+              "total_correct_response_time_ms": 9120
+            },
+            {
+              "rank": 2,
+              "previous_rank": 1,
+              "participant": {
+                "platform": "youtube",
+                "platform_user_id": "UC-user-lan",
+                "display_name": "Lan <b>bold</b>",
+                "avatar_url": "https://example.com/a/lan.png"
+              },
+              "total_score": 395,
+              "correct_answers_count": 3,
+              "total_correct_response_time_ms": 10450
+            },
+            {
+              "rank": 3,
+              "participant": {
+                "platform": "youtube",
+                "platform_user_id": "UC-user-minh",
+                "display_name": "Minh"
+              },
+              "total_score": 120,
+              "correct_answers_count": 1,
+              "total_correct_response_time_ms": 4000
+            }
+          ]
+        },
+        "recent_comments": [],
+        "voice": {
+          "is_ai_voice_enabled": true,
+          "current_job": null
+        },
+        "connectors": [
+          {
+            "platform": "youtube",
+            "status": "connected"
+          }
+        ]
+      },
+      "expected_action": "apply_snapshot"
+    },
+    {
+      "message": {
+        "schema_version": 1,
+        "message_type": "delta",
+        "stream_id": "stream-run-0002",
+        "sequence_number": 1,
+        "emitted_at": "2026-11-14T12:10:00.100Z",
+        "server_monotonic_ms": 5000100,
+        "delta_type": "session_updated",
+        "payload": {
+          "session": {
+            "session_id": "session-0001",
+            "session_state": "paused",
+            "game_pack": {
+              "game_pack_id": "pack-household-objects",
+              "game_pack_version": "1.4.0",
+              "title": "Đồ vật trong nhà"
+            },
+            "completed_rounds_count": 2,
+            "total_questions_count": 20
+          }
+        }
+      },
+      "expected_action": "request_resync",
+      "expected_resync_reason": "stream_changed"
+    },
+    {
+      "message": {
+        "schema_version": 1,
+        "message_type": "snapshot",
+        "stream_id": "stream-run-0002",
+        "sequence_number": 1,
+        "snapshot_version": 7,
+        "generated_at": "2026-11-14T12:10:00.000Z",
+        "server_monotonic_ms": 5000000,
+        "session": {
+          "session_id": "session-0001",
+          "session_state": "paused",
+          "game_pack": {
+            "game_pack_id": "pack-household-objects",
+            "game_pack_version": "1.4.0",
+            "title": "Đồ vật trong nhà"
+          },
+          "completed_rounds_count": 2,
+          "total_questions_count": 20
+        },
+        "round": null,
+        "leaderboard": {
+          "ranked_participants_count": 3,
+          "entries": [
+            {
+              "rank": 1,
+              "previous_rank": 2,
+              "participant": {
+                "platform": "youtube",
+                "platform_user_id": "UC-user-kyn",
+                "display_name": "Kyn"
+              },
+              "total_score": 410,
+              "correct_answers_count": 3,
+              "total_correct_response_time_ms": 9120
+            },
+            {
+              "rank": 2,
+              "previous_rank": 1,
+              "participant": {
+                "platform": "youtube",
+                "platform_user_id": "UC-user-lan",
+                "display_name": "Lan <b>bold</b>",
+                "avatar_url": "https://example.com/a/lan.png"
+              },
+              "total_score": 395,
+              "correct_answers_count": 3,
+              "total_correct_response_time_ms": 10450
+            },
+            {
+              "rank": 3,
+              "participant": {
+                "platform": "youtube",
+                "platform_user_id": "UC-user-minh",
+                "display_name": "Minh"
+              },
+              "total_score": 120,
+              "correct_answers_count": 1,
+              "total_correct_response_time_ms": 4000
+            }
+          ]
+        },
+        "recent_comments": [],
+        "voice": {
+          "is_ai_voice_enabled": true,
+          "current_job": null
+        },
+        "connectors": [
+          {
+            "platform": "youtube",
+            "status": "connected"
+          }
+        ]
+      },
+      "expected_action": "apply_snapshot"
+    }
+  ]
+}

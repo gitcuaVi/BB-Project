@@ -1,0 +1,57 @@
+{
+  "fixture_version": 1,
+  "description": "Leaderboard top N sau khi commit result.",
+  "expected_valid": true,
+  "message": {
+    "schema_version": 1,
+    "message_type": "delta",
+    "stream_id": "stream-run-0001",
+    "sequence_number": 92,
+    "emitted_at": "2026-11-14T12:10:00.100Z",
+    "server_monotonic_ms": 5000100,
+    "delta_type": "leaderboard_updated",
+    "payload": {
+      "leaderboard": {
+        "ranked_participants_count": 3,
+        "entries": [
+          {
+            "rank": 1,
+            "previous_rank": 2,
+            "participant": {
+              "platform": "youtube",
+              "platform_user_id": "UC-user-kyn",
+              "display_name": "Kyn"
+            },
+            "total_score": 410,
+            "correct_answers_count": 3,
+            "total_correct_response_time_ms": 9120
+          },
+          {
+            "rank": 2,
+            "previous_rank": 1,
+            "participant": {
+              "platform": "youtube",
+              "platform_user_id": "UC-user-lan",
+              "display_name": "Lan <b>bold</b>",
+              "avatar_url": "https://example.com/a/lan.png"
+            },
+            "total_score": 395,
+            "correct_answers_count": 3,
+            "total_correct_response_time_ms": 10450
+          },
+          {
+            "rank": 3,
+            "participant": {
+              "platform": "youtube",
+              "platform_user_id": "UC-user-minh",
+              "display_name": "Minh"
+            },
+            "total_score": 120,
+            "correct_answers_count": 1,
+            "total_correct_response_time_ms": 4000
+          }
+        ]
+      }
+    }
+  }
+}

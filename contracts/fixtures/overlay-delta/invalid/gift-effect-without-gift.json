@@ -1,0 +1,26 @@
+{
+  "fixture_version": 1,
+  "description": "gift_received phải có gift.",
+  "expected_valid": false,
+  "message": {
+    "schema_version": 1,
+    "message_type": "delta",
+    "stream_id": "stream-run-0001",
+    "sequence_number": 70,
+    "emitted_at": "2026-11-14T12:10:00.100Z",
+    "server_monotonic_ms": 5000100,
+    "delta_type": "effect_triggered",
+    "payload": {
+      "effect": {
+        "effect_id": "effect-gift-x",
+        "effect_type": "gift_received",
+        "participant": {
+          "platform": "youtube",
+          "platform_user_id": "UC-user-lan",
+          "display_name": "Lan <b>bold</b>",
+          "avatar_url": "https://example.com/a/lan.png"
+        }
+      }
+    }
+  }
+}

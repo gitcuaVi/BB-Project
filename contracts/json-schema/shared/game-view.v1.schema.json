@@ -1,0 +1,334 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:live-quiz-studio:contracts:shared:game-view:v1",
+  "title": "GameView",
+  "description": "Các entity hiển thị dùng chung cho GameSnapshot và OverlayDelta. Đây là view do Game Engine dựng sẵn; Overlay/Control UI chỉ render, không tính điểm hay quyết định deadline.",
+  "$defs": {
+    "participant": {
+      "description": "Định danh người chơi là cặp (platform, platform_user_id); display_name chỉ để hiển thị.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["platform", "platform_user_id", "display_name"],
+      "properties": {
+        "platform": { "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/platform" },
+        "platform_user_id": { "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id" },
+        "display_name": { "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/display_name" },
+        "avatar_url": { "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/https_url" }
+      }
+    },
+    "count": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2147483647
+    },
+    "duration_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 86400000
+    },
+    "monotonic_ms": {
+      "description": "Monotonic clock (ms) của Game Engine. Client chỉ dùng hiệu số với server_monotonic_ms trong cùng message.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+
+    "session": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["session_id", "session_state", "game_pack", "completed_rounds_count"],
+      "properties": {
+        "session_id": { "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id" },
+        "session_state": { "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/session_state" },
+        "game_pack": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["game_pack_id", "game_pack_version", "title"],
+          "properties": {
+            "game_pack_id": { "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id" },
+            "game_pack_version": { "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/semantic_version" },
+            "title": { "type": "string", "minLength": 1, "maxLength": 120 }
+          }
+        },
+        "completed_rounds_count": { "$ref": "#/$defs/count" },
+        "total_questions_count": {
+          "description": "Optional: số câu trong game pack nếu Engine biết trước.",
+          "$ref": "#/$defs/count"
+        }
+      }
+    },
+
+    "round": {
+      "description": "Vòng hiện tại. Không bao giờ ở state 'idle' (khi idle thì round = null). result chỉ có ở announcing/showing_result để không lộ đáp án sớm.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["round_id", "round_number", "round_state", "question", "timer", "answer_stats"],
+      "properties": {
+        "round_id": { "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id" },
+        "round_number": { "type": "integer", "minimum": 1, "maximum": 100000 },
+        "round_state": {
+          "type": "string",
+          "enum": ["preparing", "countdown", "accepting_answers", "scoring", "announcing", "showing_result"]
+        },
+        "question": { "$ref": "#/$defs/question" },
+        "timer": {
+          "description": "Bắt buộc là object ở countdown/accepting_answers; null ở state khác.",
+          "oneOf": [{ "$ref": "#/$defs/timer" }, { "type": "null" }]
+        },
+        "answer_stats": { "$ref": "#/$defs/answer_stats" },
+        "result": { "$ref": "#/$defs/round_result" }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": { "round_state": { "enum": ["announcing", "showing_result"] } },
+            "required": ["round_state"]
+          },
+          "then": { "required": ["result"], "properties": { "result": true } },
+          "else": { "properties": { "result": false } }
+        },
+        {
+          "if": {
+            "properties": { "round_state": { "enum": ["countdown", "accepting_answers"] } },
+            "required": ["round_state"]
+          },
+          "then": { "properties": { "timer": { "$ref": "#/$defs/timer" } } },
+          "else": { "properties": { "timer": { "type": "null" } } }
+        }
+      ]
+    },
+
+    "question": {
+      "description": "Câu hỏi để hiển thị. Không có field đáp án; đáp án chỉ xuất hiện trong round_result.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["question_id", "question_type", "prompt"],
+      "properties": {
+        "question_id": { "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id" },
+        "question_type": {
+          "type": "string",
+          "enum": ["exact_word", "multiple_choice", "exact_number", "image_word"]
+        },
+        "topic": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "prompt": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "display_pattern": {
+          "description": "Gợi ý ô chữ, ví dụ 'L_G____'. '_' là ô trống.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "choices": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["choice_key", "label"],
+            "properties": {
+              "choice_key": { "type": "string", "enum": ["A", "B", "C", "D"] },
+              "label": { "type": "string", "minLength": 1, "maxLength": 120 }
+            }
+          }
+        },
+        "image_asset_id": {
+          "description": "Asset phục vụ qua Local API /assets/*; Overlay không tải URL bên ngoài cho ảnh câu hỏi.",
+          "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id"
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "question_type": { "const": "multiple_choice" } }, "required": ["question_type"] },
+          "then": { "required": ["choices"], "properties": { "choices": true } },
+          "else": { "properties": { "choices": false } }
+        },
+        {
+          "if": { "properties": { "question_type": { "const": "image_word" } }, "required": ["question_type"] },
+          "then": { "required": ["image_asset_id"], "properties": { "image_asset_id": true } }
+        }
+      ]
+    },
+
+    "timer": {
+      "description": "Mốc theo monotonic clock của Engine. Client tính remaining = ends_at_monotonic_ms - server_monotonic_ms của message rồi neo vào đồng hồ local; không đếm bằng interval tích lũy.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["phase", "starts_at_monotonic_ms", "ends_at_monotonic_ms"],
+      "properties": {
+        "phase": { "type": "string", "enum": ["countdown", "accepting_answers"] },
+        "starts_at_monotonic_ms": { "$ref": "#/$defs/monotonic_ms" },
+        "ends_at_monotonic_ms": { "$ref": "#/$defs/monotonic_ms" }
+      }
+    },
+
+    "answer_stats": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["unique_participants_count", "accepted_comment_count", "correct_users_count"],
+      "properties": {
+        "unique_participants_count": { "$ref": "#/$defs/count" },
+        "accepted_comment_count": { "$ref": "#/$defs/count" },
+        "correct_users_count": { "$ref": "#/$defs/count" }
+      }
+    },
+
+    "round_result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["answer", "winner", "correct_users_count", "unique_participants_count", "accepted_comment_count"],
+      "properties": {
+        "answer": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "explanation": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "winner": {
+          "description": "Người được hệ thống ghi nhận trả lời đúng nhanh nhất; null nếu không ai đúng.",
+          "oneOf": [{ "$ref": "#/$defs/round_winner" }, { "type": "null" }]
+        },
+        "correct_users_count": { "$ref": "#/$defs/count" },
+        "unique_participants_count": { "$ref": "#/$defs/count" },
+        "accepted_comment_count": { "$ref": "#/$defs/count" }
+      }
+    },
+
+    "round_winner": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["participant", "response_time_ms", "round_score"],
+      "properties": {
+        "participant": { "$ref": "#/$defs/participant" },
+        "response_time_ms": { "$ref": "#/$defs/duration_ms" },
+        "round_score": { "$ref": "#/$defs/count" }
+      }
+    },
+
+    "leaderboard": {
+      "description": "Top N đã sắp xếp theo tie-break của domain. Client không sắp xếp lại.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entries", "ranked_participants_count"],
+      "properties": {
+        "entries": {
+          "type": "array",
+          "maxItems": 50,
+          "items": { "$ref": "#/$defs/leaderboard_entry" }
+        },
+        "ranked_participants_count": { "$ref": "#/$defs/count" }
+      }
+    },
+
+    "leaderboard_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rank", "participant", "total_score", "correct_answers_count", "total_correct_response_time_ms"],
+      "properties": {
+        "rank": { "type": "integer", "minimum": 1 },
+        "previous_rank": {
+          "description": "Hạng trước lần cập nhật gần nhất; vắng mặt nếu mới vào bảng.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "participant": { "$ref": "#/$defs/participant" },
+        "total_score": { "$ref": "#/$defs/count" },
+        "correct_answers_count": { "$ref": "#/$defs/count" },
+        "total_correct_response_time_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      }
+    },
+
+    "comment": {
+      "description": "Comment chọn lọc để hiển thị. Engine che (masked) text của đáp án đúng khi vòng chưa công bố để không lộ đáp án.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["comment_id", "participant", "text_visibility"],
+      "properties": {
+        "comment_id": {
+          "description": "Bằng event_id của PlatformEvent nguồn; dùng để dedup khi hiển thị.",
+          "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id"
+        },
+        "participant": { "$ref": "#/$defs/participant" },
+        "text_visibility": { "type": "string", "enum": ["visible", "masked"] },
+        "text": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "verdict": {
+          "description": "Kết quả chấm do Engine quyết định; vắng mặt nếu comment không thuộc vòng nào.",
+          "type": "string",
+          "enum": ["correct", "incorrect", "ignored"]
+        }
+      },
+      "if": { "properties": { "text_visibility": { "const": "visible" } }, "required": ["text_visibility"] },
+      "then": { "required": ["text"], "properties": { "text": true } },
+      "else": { "properties": { "text": false } }
+    },
+
+    "voice": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["is_ai_voice_enabled", "current_job"],
+      "properties": {
+        "is_ai_voice_enabled": {
+          "description": "true → Overlay phải hiển thị nhãn công bố giọng nói do AI tạo.",
+          "type": "boolean"
+        },
+        "current_job": { "oneOf": [{ "$ref": "#/$defs/voice_job" }, { "type": "null" }] }
+      }
+    },
+
+    "voice_job": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["voice_job_id", "round_id", "status"],
+      "properties": {
+        "voice_job_id": { "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id" },
+        "round_id": { "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id" },
+        "status": {
+          "type": "string",
+          "enum": ["queued", "generating", "playing", "completed", "failed", "cancelled", "timed_out"]
+        },
+        "voice_source": {
+          "type": "string",
+          "enum": ["openai_realtime", "local_tts", "prerecorded_clip"]
+        }
+      }
+    },
+
+    "connector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["platform", "status"],
+      "properties": {
+        "platform": { "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/platform" },
+        "status": { "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/connector_health" },
+        "error_code": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,63}$" }
+      }
+    },
+
+    "effect": {
+      "description": "Hiệu ứng một lần. Client dedup theo effect_id; snapshot không chứa effect nên reconnect không phát lại.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["effect_id", "effect_type"],
+      "properties": {
+        "effect_id": { "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id" },
+        "effect_type": {
+          "type": "string",
+          "enum": ["round_started", "time_up", "correct_answer", "winner_revealed", "gift_received"]
+        },
+        "round_id": { "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id" },
+        "participant": { "$ref": "#/$defs/participant" },
+        "gift": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["gift_name", "gift_count"],
+          "properties": {
+            "gift_name": { "type": "string", "minLength": 1, "maxLength": 128 },
+            "gift_count": { "type": "integer", "minimum": 1, "maximum": 1000000 }
+          }
+        }
+      },
+      "if": { "properties": { "effect_type": { "const": "gift_received" } }, "required": ["effect_type"] },
+      "then": { "required": ["gift", "participant"], "properties": { "gift": true, "participant": true } },
+      "else": { "properties": { "gift": false } }
+    }
+  }
+}

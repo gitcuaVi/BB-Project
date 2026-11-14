@@ -1,0 +1,26 @@
+{
+  "fixture_version": 1,
+  "description": "Hiệu ứng công bố người thắng.",
+  "expected_valid": true,
+  "message": {
+    "schema_version": 1,
+    "message_type": "delta",
+    "stream_id": "stream-run-0001",
+    "sequence_number": 94,
+    "emitted_at": "2026-11-14T12:10:00.100Z",
+    "server_monotonic_ms": 5000100,
+    "delta_type": "effect_triggered",
+    "payload": {
+      "effect": {
+        "effect_id": "effect-winner-round-0003",
+        "effect_type": "winner_revealed",
+        "round_id": "round-0003",
+        "participant": {
+          "platform": "youtube",
+          "platform_user_id": "UC-user-kyn",
+          "display_name": "Kyn"
+        }
+      }
+    }
+  }
+}

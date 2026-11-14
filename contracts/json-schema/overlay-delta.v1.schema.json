@@ -1,0 +1,167 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:live-quiz-studio:contracts:overlay-delta:v1",
+  "title": "OverlayDelta",
+  "description": "Thay đổi tăng dần sau snapshot. Client chỉ apply khi stream_id khớp và sequence_number = last_applied + 1; nhỏ hơn hoặc bằng → bỏ qua (trùng); lớn hơn → gửi resync_request. Entity được thay thế nguyên khối (không merge field).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "message_type",
+    "stream_id",
+    "sequence_number",
+    "emitted_at",
+    "server_monotonic_ms",
+    "delta_type",
+    "payload"
+  ],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "message_type": { "const": "delta" },
+    "stream_id": { "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id" },
+    "sequence_number": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "emitted_at": { "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/utc_timestamp" },
+    "server_monotonic_ms": { "$ref": "urn:live-quiz-studio:contracts:shared:game-view:v1#/$defs/monotonic_ms" },
+    "delta_type": {
+      "type": "string",
+      "enum": [
+        "session_updated",
+        "round_updated",
+        "round_timer_updated",
+        "answer_stats_updated",
+        "comment_added",
+        "leaderboard_updated",
+        "effect_triggered",
+        "voice_updated",
+        "connector_status_updated"
+      ]
+    },
+    "payload": { "type": "object" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "delta_type": { "const": "session_updated" } }, "required": ["delta_type"] },
+      "then": { "properties": { "payload": { "$ref": "#/$defs/session_updated" } } }
+    },
+    {
+      "if": { "properties": { "delta_type": { "const": "round_updated" } }, "required": ["delta_type"] },
+      "then": { "properties": { "payload": { "$ref": "#/$defs/round_updated" } } }
+    },
+    {
+      "if": { "properties": { "delta_type": { "const": "round_timer_updated" } }, "required": ["delta_type"] },
+      "then": { "properties": { "payload": { "$ref": "#/$defs/round_timer_updated" } } }
+    },
+    {
+      "if": { "properties": { "delta_type": { "const": "answer_stats_updated" } }, "required": ["delta_type"] },
+      "then": { "properties": { "payload": { "$ref": "#/$defs/answer_stats_updated" } } }
+    },
+    {
+      "if": { "properties": { "delta_type": { "const": "comment_added" } }, "required": ["delta_type"] },
+      "then": { "properties": { "payload": { "$ref": "#/$defs/comment_added" } } }
+    },
+    {
+      "if": { "properties": { "delta_type": { "const": "leaderboard_updated" } }, "required": ["delta_type"] },
+      "then": { "properties": { "payload": { "$ref": "#/$defs/leaderboard_updated" } } }
+    },
+    {
+      "if": { "properties": { "delta_type": { "const": "effect_triggered" } }, "required": ["delta_type"] },
+      "then": { "properties": { "payload": { "$ref": "#/$defs/effect_triggered" } } }
+    },
+    {
+      "if": { "properties": { "delta_type": { "const": "voice_updated" } }, "required": ["delta_type"] },
+      "then": { "properties": { "payload": { "$ref": "#/$defs/voice_updated" } } }
+    },
+    {
+      "if": { "properties": { "delta_type": { "const": "connector_status_updated" } }, "required": ["delta_type"] },
+      "then": { "properties": { "payload": { "$ref": "#/$defs/connector_status_updated" } } }
+    }
+  ],
+  "$defs": {
+    "session_updated": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["session"],
+      "properties": {
+        "session": {
+          "oneOf": [{ "$ref": "urn:live-quiz-studio:contracts:shared:game-view:v1#/$defs/session" }, { "type": "null" }]
+        }
+      }
+    },
+    "round_updated": {
+      "description": "Thay toàn bộ round; null khi về idle.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["round"],
+      "properties": {
+        "round": {
+          "oneOf": [{ "$ref": "urn:live-quiz-studio:contracts:shared:game-view:v1#/$defs/round" }, { "type": "null" }]
+        }
+      }
+    },
+    "round_timer_updated": {
+      "description": "Đổi deadline mà không gửi lại cả round (ví dụ đóng vòng thủ công).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["round_id", "timer"],
+      "properties": {
+        "round_id": { "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id" },
+        "timer": {
+          "oneOf": [{ "$ref": "urn:live-quiz-studio:contracts:shared:game-view:v1#/$defs/timer" }, { "type": "null" }]
+        }
+      }
+    },
+    "answer_stats_updated": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["round_id", "answer_stats"],
+      "properties": {
+        "round_id": { "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id" },
+        "answer_stats": { "$ref": "urn:live-quiz-studio:contracts:shared:game-view:v1#/$defs/answer_stats" }
+      }
+    },
+    "comment_added": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["comment"],
+      "properties": {
+        "comment": { "$ref": "urn:live-quiz-studio:contracts:shared:game-view:v1#/$defs/comment" }
+      }
+    },
+    "leaderboard_updated": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["leaderboard"],
+      "properties": {
+        "leaderboard": { "$ref": "urn:live-quiz-studio:contracts:shared:game-view:v1#/$defs/leaderboard" }
+      }
+    },
+    "effect_triggered": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["effect"],
+      "properties": {
+        "effect": { "$ref": "urn:live-quiz-studio:contracts:shared:game-view:v1#/$defs/effect" }
+      }
+    },
+    "voice_updated": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["voice"],
+      "properties": {
+        "voice": { "$ref": "urn:live-quiz-studio:contracts:shared:game-view:v1#/$defs/voice" }
+      }
+    },
+    "connector_status_updated": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["connector"],
+      "properties": {
+        "connector": { "$ref": "urn:live-quiz-studio:contracts:shared:game-view:v1#/$defs/connector" }
+      }
+    }
+  }
+}

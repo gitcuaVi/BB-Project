@@ -1,0 +1,38 @@
+{
+  "fixture_version": 1,
+  "description": "Vòng chuyển sang accepting_answers kèm deadline mới.",
+  "expected_valid": true,
+  "message": {
+    "schema_version": 1,
+    "message_type": "delta",
+    "stream_id": "stream-run-0001",
+    "sequence_number": 43,
+    "emitted_at": "2026-11-14T12:10:00.100Z",
+    "server_monotonic_ms": 5000100,
+    "delta_type": "round_updated",
+    "payload": {
+      "round": {
+        "round_id": "round-0003",
+        "round_number": 3,
+        "round_state": "accepting_answers",
+        "question": {
+          "question_id": "question-lighter",
+          "question_type": "exact_word",
+          "topic": "Học tiếng Anh",
+          "prompt": "Cái bật lửa tiếng Anh là gì?",
+          "display_pattern": "L_G____"
+        },
+        "timer": {
+          "phase": "accepting_answers",
+          "starts_at_monotonic_ms": 4998000,
+          "ends_at_monotonic_ms": 5008000
+        },
+        "answer_stats": {
+          "unique_participants_count": 0,
+          "accepted_comment_count": 0,
+          "correct_users_count": 0
+        }
+      }
+    }
+  }
+}

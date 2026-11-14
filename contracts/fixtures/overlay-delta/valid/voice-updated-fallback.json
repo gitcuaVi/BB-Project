@@ -1,0 +1,25 @@
+{
+  "fixture_version": 1,
+  "description": "Voice chuyển sang local TTS fallback.",
+  "expected_valid": true,
+  "message": {
+    "schema_version": 1,
+    "message_type": "delta",
+    "stream_id": "stream-run-0001",
+    "sequence_number": 96,
+    "emitted_at": "2026-11-14T12:10:00.100Z",
+    "server_monotonic_ms": 5000100,
+    "delta_type": "voice_updated",
+    "payload": {
+      "voice": {
+        "is_ai_voice_enabled": true,
+        "current_job": {
+          "voice_job_id": "voice-round-0003",
+          "round_id": "round-0003",
+          "status": "playing",
+          "voice_source": "local_tts"
+        }
+      }
+    }
+  }
+}

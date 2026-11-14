@@ -1,0 +1,18 @@
+{
+  "fixture_version": 1,
+  "description": "Đóng vòng thủ công: timer bị xóa.",
+  "expected_valid": true,
+  "message": {
+    "schema_version": 1,
+    "message_type": "delta",
+    "stream_id": "stream-run-0001",
+    "sequence_number": 89,
+    "emitted_at": "2026-11-14T12:10:00.100Z",
+    "server_monotonic_ms": 5000100,
+    "delta_type": "round_timer_updated",
+    "payload": {
+      "round_id": "round-0003",
+      "timer": null
+    }
+  }
+}

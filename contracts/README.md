@@ -9,6 +9,7 @@ contracts/
 ├── json-schema/<name>.v<major>.schema.json   # JSON Schema draft 2020-12
 ├── fixtures/<name>/valid/*.json              # message phải được chấp nhận
 ├── fixtures/<name>/invalid/*.json            # message phải bị từ chối
+├── fixtures/scenarios/<flow>/*.json          # chuỗi message + hành động kỳ vọng (conformance)
 └── tests/                                    # contract tests (Node, TypeScript)
 ```
 
@@ -65,7 +66,8 @@ Quyết định thiết kế:
 
 `json-schema/shared/` chứa định nghĩa không phải message top-level (không có fixture riêng), được `$ref` bằng `$id` dạng `urn:live-quiz-studio:contracts:shared:...`. Validator mọi ngôn ngữ phải nạp các file này trước khi compile schema message.
 
-- [game-vocabulary.v1](./json-schema/shared/game-vocabulary.v1.schema.json): `opaque_id`, `utc_timestamp`, `semantic_version`, `session_state`, `round_state`, `game_state`.
+- [game-vocabulary.v1](./json-schema/shared/game-vocabulary.v1.schema.json): `opaque_id`, `utc_timestamp`, `semantic_version`, `platform`, `connector_health`, `https_url`, `display_name`, `session_state`, `round_state`, `game_state`.
+- [game-view.v1](./json-schema/shared/game-view.v1.schema.json): entity hiển thị (session, round, question, timer, result, leaderboard, comment, voice, connector, effect) dùng chung cho snapshot và delta.
 
 ## GameCommand v1 và GameCommandResult v1
 
@@ -107,6 +109,35 @@ Owner là `crates/game-engine` (03.01, 03.02); bảng này là hợp đồng mà
 | `cancel_voice` | `active` / `announcing` | `active` / `showing_result` |
 
 Không cho pause giữa vòng để timer và cửa sổ đáp án không bị ảnh hưởng. Transition tự động (`countdown` → `accepting_answers`, deadline → `scoring`, voice done/timeout → `showing_result`) do Engine tự thực hiện, không phải command.
+
+## GameSnapshot, OverlayDelta và StateSyncClientMessage v1
+
+Schema: [game-snapshot.v1](./json-schema/game-snapshot.v1.schema.json), [overlay-delta.v1](./json-schema/overlay-delta.v1.schema.json), [state-sync-client-message.v1](./json-schema/state-sync-client-message.v1.schema.json).
+
+Mọi message server → client có `message_type` (`snapshot` | `delta`), `stream_id`, `sequence_number` và `server_monotonic_ms`.
+
+### Quy tắc đồng bộ
+
+Reference implementation: [state-sync-rules.ts](./tests/state-sync-rules.ts); kịch bản: `fixtures/scenarios/state-sync/`. Overlay và Control UI phải chạy cùng các kịch bản này.
+
+1. Kết nối/reconnect: client gửi `hello` (kèm `last_stream_id` + `last_applied_sequence_number` nếu có). Server replay delta nếu còn trong buffer, ngược lại gửi snapshot.
+2. Snapshot: thay toàn bộ state cục bộ (atomically); cursor = (`stream_id`, `sequence_number`).
+3. Delta khi chưa có snapshot hoặc đang chờ resync → bỏ qua (`await_snapshot`).
+4. Delta khác `stream_id` → gửi `resync_request` với `stream_changed` (runtime đã restart).
+5. `sequence_number` ≤ last applied → bỏ qua (`ignore_duplicate`).
+6. `sequence_number` > last applied + 1 → gửi `resync_request` với `sequence_gap`; không đoán state.
+7. Đúng last applied + 1 → apply. Entity trong delta thay thế nguyên khối, không merge field.
+
+`snapshot_version` tăng mỗi lần Engine dựng snapshot; chỉ dùng cho chẩn đoán/recovery, không tham gia quy tắc apply.
+
+### Bất biến được schema ràng buộc
+
+- Không lộ đáp án: `question` không có field đáp án; `round.result` chỉ có ở `announcing`/`showing_result`; comment đúng có thể `masked` (khi đó không có `text`).
+- `round` là `null` khi idle, khi chưa có session, hoặc session đã `completed`/`aborted`.
+- `timer` là object ở `countdown`/`accepting_answers`, `null` ở state khác. Client tính thời gian còn lại bằng `ends_at_monotonic_ms - server_monotonic_ms` rồi neo vào đồng hồ local.
+- Effect chỉ có trong delta, có `effect_id`; snapshot không chứa effect nên reconnect không phát lại.
+- Danh sách có giới hạn: leaderboard ≤ 50, recent_comments ≤ 50, connectors ≤ 8.
+- Định danh người chơi là (`platform`, `platform_user_id`); mọi `display_name`/`text` là untrusted và chỉ render dạng text.
 
 ## Trạng thái validator đa ngôn ngữ
 

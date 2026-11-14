@@ -1,0 +1,78 @@
+{
+  "fixture_version": 1,
+  "description": "message_type của snapshot phải là 'snapshot'.",
+  "expected_valid": false,
+  "message": {
+    "schema_version": 1,
+    "message_type": "delta",
+    "stream_id": "stream-run-0001",
+    "sequence_number": 40,
+    "snapshot_version": 7,
+    "generated_at": "2026-11-14T12:10:00.000Z",
+    "server_monotonic_ms": 5000000,
+    "session": {
+      "session_id": "session-0001",
+      "session_state": "active",
+      "game_pack": {
+        "game_pack_id": "pack-household-objects",
+        "game_pack_version": "1.4.0",
+        "title": "Đồ vật trong nhà"
+      },
+      "completed_rounds_count": 2,
+      "total_questions_count": 20
+    },
+    "round": null,
+    "leaderboard": {
+      "ranked_participants_count": 3,
+      "entries": [
+        {
+          "rank": 1,
+          "previous_rank": 2,
+          "participant": {
+            "platform": "youtube",
+            "platform_user_id": "UC-user-kyn",
+            "display_name": "Kyn"
+          },
+          "total_score": 410,
+          "correct_answers_count": 3,
+          "total_correct_response_time_ms": 9120
+        },
+        {
+          "rank": 2,
+          "previous_rank": 1,
+          "participant": {
+            "platform": "youtube",
+            "platform_user_id": "UC-user-lan",
+            "display_name": "Lan <b>bold</b>",
+            "avatar_url": "https://example.com/a/lan.png"
+          },
+          "total_score": 395,
+          "correct_answers_count": 3,
+          "total_correct_response_time_ms": 10450
+        },
+        {
+          "rank": 3,
+          "participant": {
+            "platform": "youtube",
+            "platform_user_id": "UC-user-minh",
+            "display_name": "Minh"
+          },
+          "total_score": 120,
+          "correct_answers_count": 1,
+          "total_correct_response_time_ms": 4000
+        }
+      ]
+    },
+    "recent_comments": [],
+    "voice": {
+      "is_ai_voice_enabled": true,
+      "current_job": null
+    },
+    "connectors": [
+      {
+        "platform": "youtube",
+        "status": "connected"
+      }
+    ]
+  }
+}
