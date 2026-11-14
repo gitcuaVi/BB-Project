@@ -37,6 +37,10 @@
     {
       "name": "reports",
       "description": "Báo cáo tổng hợp từ session summary (scope reports.read)"
+    },
+    {
+      "name": "entitlements",
+      "description": "Plan, grant và capability (scope account.read / users.manage)"
     }
   ],
   "paths": {
@@ -1752,6 +1756,326 @@
           },
           "403": {
             "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/me/entitlements": {
+      "get": {
+        "operationId": "getMyEntitlements",
+        "tags": [
+          "entitlements"
+        ],
+        "summary": "Quyền hiện tại của tài khoản đang đăng nhập (account.read).",
+        "responses": {
+          "200": {
+            "description": "Quyền hiện tại.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/account-entitlements-response.v1.schema.json"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/admin/users/{user_id}/entitlements": {
+      "get": {
+        "operationId": "getUserEntitlements",
+        "tags": [
+          "entitlements"
+        ],
+        "summary": "Quyền của một tài khoản (users.manage).",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Quyền sau thao tác.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/account-entitlements-response.v1.schema.json"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "Không có tài khoản này.",
+            "x-error-codes": [
+              "user_not_found"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/cloud-api-error.v1.schema.json"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/admin/users/{user_id}/subscription": {
+      "put": {
+        "operationId": "setUserSubscription",
+        "tags": [
+          "entitlements"
+        ],
+        "summary": "Đặt plan thủ công (users.manage); idempotent, có audit.",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../json-schema/subscription-write-request.v1.schema.json"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Quyền sau thao tác.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/account-entitlements-response.v1.schema.json"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "Không có tài khoản này.",
+            "x-error-codes": [
+              "user_not_found"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/cloud-api-error.v1.schema.json"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/admin/users/{user_id}/grants": {
+      "post": {
+        "operationId": "grantEntitlement",
+        "tags": [
+          "entitlements"
+        ],
+        "summary": "Cấp/gia hạn grant (users.manage); idempotent theo (kind, item_id), có audit.",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../json-schema/entitlement-grant-request.v1.schema.json"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Quyền sau thao tác.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/account-entitlements-response.v1.schema.json"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "Không có tài khoản này.",
+            "x-error-codes": [
+              "user_not_found"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/cloud-api-error.v1.schema.json"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/v1/admin/users/{user_id}/grants/{kind}/{item_id}": {
+      "delete": {
+        "operationId": "revokeEntitlement",
+        "tags": [
+          "entitlements"
+        ],
+        "summary": "Thu hồi grant (users.manage); idempotent, có hiệu lực ngay trên Cloud, trên Studio chậm nhất tới valid_until của snapshot.",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          },
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "game_pack",
+                "theme",
+                "voice"
+              ]
+            }
+          },
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Quyền sau thao tác.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/account-entitlements-response.v1.schema.json"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "Không có tài khoản này.",
+            "x-error-codes": [
+              "user_not_found"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/cloud-api-error.v1.schema.json"
+                }
+              }
+            }
           },
           "500": {
             "$ref": "#/components/responses/InternalError"

@@ -1,0 +1,24 @@
+{
+  "scenario_version": 1,
+  "description": "Chưa từng lấy snapshot (cài mới, offline): Free đóng gói sẵn.",
+  "trusted_public_keys": {
+    "fixture-signing-key-2026": "50CopYSTPrwTqArqmldWmpoxDxwFjP-FC5VBv6Pz5hs"
+  },
+  "device_id": "device-0001",
+  "issued_at": "2026-11-15T08:00:00.000Z",
+  "premium_game_pack_id": "pack-animals",
+  "snapshot_text": null,
+  "steps": [
+    {
+      "at_hours": 1,
+      "phase": "idle",
+      "expected": {
+        "source": "fallback",
+        "reason": "no_snapshot",
+        "plan": "free",
+        "max_platforms": 1,
+        "can_use_premium_pack": false
+      }
+    }
+  ]
+}

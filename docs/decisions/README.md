@@ -13,6 +13,10 @@ ADR cần tạo trước khi code:
 - [ ] 0007 — OpenAI voice adapter và fallback.
 - [ ] 0008 — Laravel cloud control plane.
 
+ADR đã chấp nhận:
+
+- [0009 — Entitlement snapshot đã ký và offline grace](./0009-entitlement-snapshot.md)
+
 ## Tài liệu liên quan
 
 - [Documentation standards](../standards/DOCUMENTATION.md)

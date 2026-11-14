@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:live-quiz-studio:contracts:entitlement-grant-request:v1",
+  "title": "EntitlementGrantRequest",
+  "description": "Admin cấp hoặc gia hạn một grant (POST /v1/admin/users/{id}/grants). Idempotent theo (kind, item_id): gửi lại thay expires_at.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "kind",
+    "item_id"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "game_pack",
+        "theme",
+        "voice"
+      ]
+    },
+    "item_id": {
+      "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id"
+    },
+    "expires_at": {
+      "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/utc_timestamp"
+    }
+  }
+}

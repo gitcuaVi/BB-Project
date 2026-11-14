@@ -1,0 +1,24 @@
+{
+  "fixture_version": 1,
+  "description": "Chưa có subscription.",
+  "expected_valid": true,
+  "message": {
+    "schema_version": 1,
+    "account_id": "account-0002",
+    "plan": "free",
+    "plan_source": "default",
+    "capabilities": {
+      "max_platforms": 1,
+      "max_questions_per_session": 30,
+      "ai_voice": false,
+      "custom_themes": false,
+      "all_premium_packs": false
+    },
+    "grants": [
+      {
+        "kind": "game_pack",
+        "item_id": "pack-animals"
+      }
+    ]
+  }
+}

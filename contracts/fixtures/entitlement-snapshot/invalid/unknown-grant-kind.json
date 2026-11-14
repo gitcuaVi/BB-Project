@@ -1,0 +1,41 @@
+{
+  "fixture_version": 1,
+  "description": "kind chỉ có game_pack/theme/voice.",
+  "expected_valid": false,
+  "message": {
+    "schema_version": 1,
+    "snapshot_id": "snapshot-0001",
+    "account_id": "account-0001",
+    "device_id": "device-0001",
+    "plan": "pro",
+    "plan_expires_at": "2026-12-31T00:00:00.000Z",
+    "capabilities": {
+      "max_platforms": 3,
+      "max_questions_per_session": 500,
+      "ai_voice": true,
+      "custom_themes": true,
+      "all_premium_packs": true
+    },
+    "fallback_capabilities": {
+      "max_platforms": 1,
+      "max_questions_per_session": 30,
+      "ai_voice": false,
+      "custom_themes": false,
+      "all_premium_packs": false
+    },
+    "grants": [
+      {
+        "kind": "sticker",
+        "item_id": "x"
+      }
+    ],
+    "issued_at": "2026-11-15T08:00:00.000Z",
+    "valid_until": "2026-11-18T08:00:00.000Z",
+    "signature": {
+      "algorithm": "ed25519",
+      "key_id": "fixture-signing-key-2026",
+      "canonicalization": "jcs-rfc8785",
+      "value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    }
+  }
+}

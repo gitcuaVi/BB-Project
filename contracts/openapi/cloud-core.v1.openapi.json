@@ -33,6 +33,10 @@
     {
       "name": "summaries",
       "description": "Session summary idempotent"
+    },
+    {
+      "name": "entitlements",
+      "description": "Snapshot quyền đã ký cho Studio"
     }
   ],
   "paths": {
@@ -286,7 +290,7 @@
           "packages"
         ],
         "summary": "Tải manifest đã ký của một package.",
-        "description": "Byte trả về phải khớp manifest_sha256/manifest_size_bytes trong sync change. Published version là immutable nên response cache được vĩnh viễn.",
+        "description": "Byte trả về phải khớp manifest_sha256/manifest_size_bytes trong sync change. Published version là immutable nên response cache được vĩnh viễn. Package access_tier = premium cần capability all_premium_packs hoặc grant game_pack, không thì 403 entitlement_required.",
         "parameters": [
           {
             "$ref": "#/components/parameters/PackageId"
@@ -352,7 +356,7 @@
           "packages"
         ],
         "summary": "Tải một file của package theo sha256 (content-addressed), hỗ trợ resume bằng Range.",
-        "description": "Studio ghi vào file tạm, resume bằng Range + If-Range, rồi xác minh size + sha256 trước khi activate. Có thể trả 302 tới CDN URL ngắn hạn; client theo redirect nhưng không gửi Authorization tới host khác.",
+        "description": "Studio ghi vào file tạm, resume bằng Range + If-Range, rồi xác minh size + sha256 trước khi activate. Có thể trả 302 tới CDN URL ngắn hạn; client theo redirect nhưng không gửi Authorization tới host khác. Package access_tier = premium cần capability all_premium_packs hoặc grant game_pack, không thì 403 entitlement_required.",
         "parameters": [
           {
             "$ref": "#/components/parameters/PackageId"
@@ -566,6 +570,54 @@
                 }
               }
             }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          },
+          "504": {
+            "$ref": "#/components/responses/GatewayTimeout"
+          }
+        }
+      }
+    },
+    "/v1/entitlements/snapshot": {
+      "get": {
+        "operationId": "getEntitlementSnapshot",
+        "tags": [
+          "entitlements"
+        ],
+        "summary": "Snapshot quyền đã ký cho device này, dùng offline tới valid_until.",
+        "description": "Studio lấy mới mỗi lần sync và trước khi start phiên nếu có mạng. Mất cloud: dùng snapshot cũ tới valid_until rồi về fallback_capabilities. Server không nhận entitlement do client khai.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/StudioVersion"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Snapshot đã ký.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/entitlement-snapshot.v1.schema.json"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"

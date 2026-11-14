@@ -21,6 +21,7 @@ const SPECS: readonly ApiSpec[] = [
 
 /** Schema cloud top-level phải được ít nhất một OpenAPI dùng; schema local (game/overlay) thì không. */
 const CLOUD_MESSAGE_SCHEMAS = [
+  "account-entitlements-response",
   "activation-code-response",
   "catalog-asset-response",
   "catalog-category-list-response",
@@ -41,9 +42,12 @@ const CLOUD_MESSAGE_SCHEMAS = [
   "device-activation-request",
   "device-list-response",
   "device-token-response",
+  "entitlement-grant-request",
+  "entitlement-snapshot",
   "session-report-response",
   "session-summary",
   "session-summary-receipt",
+  "subscription-write-request",
   "sync-changes",
   "token-refresh-request",
   "user-login-request",

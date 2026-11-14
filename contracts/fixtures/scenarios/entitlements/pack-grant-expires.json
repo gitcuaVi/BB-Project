@@ -1,0 +1,33 @@
+{
+  "scenario_version": 1,
+  "description": "Free với grant game pack premium tới giờ thứ 5: trước đó dùng được, sau đó không, snapshot vẫn còn hạn.",
+  "trusted_public_keys": {
+    "fixture-signing-key-2026": "50CopYSTPrwTqArqmldWmpoxDxwFjP-FC5VBv6Pz5hs"
+  },
+  "device_id": "device-0001",
+  "issued_at": "2026-11-15T08:00:00.000Z",
+  "premium_game_pack_id": "pack-animals",
+  "snapshot_text": "{\n  \"schema_version\": 1,\n  \"snapshot_id\": \"snapshot-0001\",\n  \"account_id\": \"account-0001\",\n  \"device_id\": \"device-0001\",\n  \"plan\": \"free\",\n  \"capabilities\": {\n    \"max_platforms\": 1,\n    \"max_questions_per_session\": 30,\n    \"ai_voice\": false,\n    \"custom_themes\": false,\n    \"all_premium_packs\": false\n  },\n  \"fallback_capabilities\": {\n    \"max_platforms\": 1,\n    \"max_questions_per_session\": 30,\n    \"ai_voice\": false,\n    \"custom_themes\": false,\n    \"all_premium_packs\": false\n  },\n  \"grants\": [\n    {\n      \"kind\": \"game_pack\",\n      \"item_id\": \"pack-animals\",\n      \"expires_at\": \"2026-11-15T13:00:00.000Z\"\n    }\n  ],\n  \"issued_at\": \"2026-11-15T08:00:00.000Z\",\n  \"valid_until\": \"2026-11-18T08:00:00.000Z\",\n  \"signature\": {\n    \"algorithm\": \"ed25519\",\n    \"key_id\": \"fixture-signing-key-2026\",\n    \"canonicalization\": \"jcs-rfc8785\",\n    \"value\": \"JHNiAzu8p9QzEbUk0UCTK5KxMXk57G4IK7zKOx9IYRINh1qqsECraK8u7G_zM8Ib1ZFSL2zcgzGXiJ0-ogstDg\"\n  }\n}\n",
+  "steps": [
+    {
+      "at_hours": 1,
+      "phase": "idle",
+      "expected": {
+        "source": "snapshot",
+        "plan": "free",
+        "max_platforms": 1,
+        "can_use_premium_pack": true
+      }
+    },
+    {
+      "at_hours": 6,
+      "phase": "idle",
+      "expected": {
+        "source": "snapshot",
+        "plan": "free",
+        "max_platforms": 1,
+        "can_use_premium_pack": false
+      }
+    }
+  ]
+}

@@ -45,9 +45,9 @@ describe("catalog authoring contract", () => {
     const valid = loadFixtures("catalog-published-version-response").filter((fixture) => fixture.folder === "valid");
     assert.ok(valid.length > 0);
     for (const fixture of valid) {
-      const message = fixture.message as Record<string, Record<string, unknown>>;
+      const { published_version: version, manifest } = fixture.message as { published_version: Record<string, unknown>; manifest: Record<string, unknown> };
       for (const field of shared) {
-        assert.deepEqual(message.published_version[field], message.manifest[field], `${fixture.fileName}: ${field}`);
+        assert.deepEqual(version[field], manifest[field], `${fixture.fileName}: ${field}`);
       }
     }
   });

@@ -228,6 +228,20 @@ export type GameState = {
   readonly round_state: RoundState;
 };
 
+// ---- account-entitlements-response.v1.schema.json
+
+/** Quyền hiện tại của một tài khoản (GET /v1/me/entitlements, /v1/admin/users/{id}/entitlements). Không ký; Studio dùng entitlement-snapshot. */
+export type AccountEntitlementsResponse = {
+  readonly schema_version: 1;
+  readonly account_id: OpaqueId;
+  readonly plan: "free" | "pro";
+  readonly plan_expires_at?: UtcTimestamp;
+  /** default: chưa có subscription. manual: admin cấp. billing: từ billing provider. */
+  readonly plan_source: "default" | "manual" | "billing";
+  readonly capabilities: EntitlementSnapshotCapabilities;
+  readonly grants: readonly EntitlementSnapshotGrant[];
+};
+
 // ---- activation-code-response.v1.schema.json
 
 /** Activation code dùng một lần, hết hạn ngắn, để người dùng nhập vào Studio (POST /v1/me/activation-codes). */
@@ -335,6 +349,8 @@ export type CatalogGamePackResponseGamePack = {
   readonly latest_published_version?: SemanticVersion;
   readonly created_at: UtcTimestamp;
   readonly updated_at: UtcTimestamp;
+  /** Không có = free. premium chỉ tài khoản Pro hoặc có grant game_pack mới tải được; đổi tier cần publish version mới. */
+  readonly access_tier?: "free" | "premium";
 };
 
 // ---- catalog-game-pack-write-request.v1.schema.json
@@ -345,6 +361,8 @@ export type CatalogGamePackWriteRequest = {
   readonly category_id: OpaqueId;
   readonly title: string;
   readonly description?: string;
+  /** Không có = free. premium chỉ tài khoản Pro hoặc có grant game_pack mới tải được; đổi tier cần publish version mới. */
+  readonly access_tier?: "free" | "premium";
 };
 
 // ---- catalog-publish-request.v1.schema.json
@@ -484,7 +502,7 @@ export type CloudApiErrorCloudError = {
   readonly is_retryable?: false;
 } | {
   readonly category?: "not_found";
-  readonly code?: "package_not_found" | "package_file_not_found" | "device_not_found" | "catalog_item_not_found";
+  readonly code?: "package_not_found" | "package_file_not_found" | "device_not_found" | "catalog_item_not_found" | "user_not_found";
   readonly is_retryable?: false;
 } | {
   readonly category?: "conflict";
@@ -530,6 +548,8 @@ export type ContentPackageManifest = {
   readonly total_size_bytes: number;
   readonly files: readonly ContentPackageManifestPackageFile[];
   readonly signature: PackageSignature;
+  /** Không có = free. premium cần capability all_premium_packs hoặc grant game_pack; nằm trong phần đã ký nên Studio tin được. */
+  readonly access_tier?: "free" | "premium";
 };
 
 export type ContentPackageManifestPackageFile = {
@@ -607,6 +627,58 @@ export type DeviceTokenResponse = {
   readonly refresh_token_expires_at: UtcTimestamp;
   /** Least privilege: device token chỉ có scope Studio, không có quyền authoring/admin. */
   readonly scopes: readonly ("studio.sync.read" | "studio.package.download" | "studio.summary.write")[];
+};
+
+// ---- entitlement-grant-request.v1.schema.json
+
+/** Admin cấp hoặc gia hạn một grant (POST /v1/admin/users/{id}/grants). Idempotent theo (kind, item_id): gửi lại thay expires_at. */
+export type EntitlementGrantRequest = {
+  readonly schema_version: 1;
+  readonly kind: "game_pack" | "theme" | "voice";
+  readonly item_id: OpaqueId;
+  readonly expires_at?: UtcTimestamp;
+};
+
+// ---- entitlement-snapshot.v1.schema.json
+
+/** Quyền của tài khoản đã ký cho đúng một device (GET /v1/entitlements/snapshot). Studio dùng offline tới valid_until; sau đó, hoặc khi chữ ký/device không hợp lệ, áp dụng fallback_capabilities (Free). Phiên đang chạy giữ capability đã chốt lúc bắt đầu. Chữ ký giống content package: Ed25519 trên JCS của snapshot bỏ field signature. */
+export type EntitlementSnapshot = {
+  readonly schema_version: 1;
+  readonly snapshot_id: OpaqueId;
+  /** ID tài khoản (opaque, không phải email). */
+  readonly account_id: OpaqueId;
+  readonly device_id: DeviceId;
+  readonly plan: "free" | "pro";
+  /** Có khi plan có hạn. valid_until không bao giờ vượt quá giá trị này. */
+  readonly plan_expires_at?: UtcTimestamp;
+  readonly capabilities: EntitlementSnapshotCapabilities;
+  /** Capability của Free, dùng khi snapshot hết hạn. */
+  readonly fallback_capabilities: EntitlementSnapshotCapabilities;
+  readonly grants: readonly EntitlementSnapshotGrant[];
+  readonly issued_at: UtcTimestamp;
+  /** Hết offline grace period: min(issued_at + grace, plan_expires_at). */
+  readonly valid_until: UtcTimestamp;
+  readonly signature: PackageSignature;
+};
+
+/** Giới hạn và quyền mà Studio áp dụng. Server suy ra từ plan + grant; Studio không bao giờ tự nâng. */
+export type EntitlementSnapshotCapabilities = {
+  /** Số nền tảng live kết nối cùng lúc trong một phiên. */
+  readonly max_platforms: number;
+  readonly max_questions_per_session: number;
+  /** Được dùng giọng đọc AI (ngoài fallback cục bộ). */
+  readonly ai_voice: boolean;
+  readonly custom_themes: boolean;
+  /** Mọi game pack access_tier = premium; không có thì cần grant game_pack riêng. */
+  readonly all_premium_packs: boolean;
+};
+
+/** Quyền lẻ trên một mục cụ thể. Hết expires_at thì không còn hiệu lực. */
+export type EntitlementSnapshotGrant = {
+  readonly kind: "game_pack" | "theme" | "voice";
+  /** game_pack_id, theme id hoặc voice id. */
+  readonly item_id: OpaqueId;
+  readonly expires_at?: UtcTimestamp;
 };
 
 // ---- game-command-result.v1.schema.json
@@ -1151,6 +1223,22 @@ export type StateSyncClientMessage = {
   | {
     readonly message_type: "resync_request";
     readonly resync_reason?: "sequence_gap" | "stream_changed" | "apply_failed";
+    }
+);
+
+// ---- subscription-write-request.v1.schema.json
+
+/** Admin đặt plan cho tài khoản (PUT /v1/admin/users/{id}/subscription, source manual). free không có hạn; pro có thể có expires_at. */
+export type SubscriptionWriteRequest = {
+  readonly schema_version: 1;
+} & (
+  | {
+    readonly plan: "free";
+    readonly expires_at?: never;
+    }
+  | {
+    readonly plan: "pro";
+    readonly expires_at?: UtcTimestamp;
     }
 );
 

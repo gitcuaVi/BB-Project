@@ -1,0 +1,24 @@
+{
+  "scenario_version": 1,
+  "description": "issued_at sau đồng hồ máy hơn 5 phút (chỉnh giờ để kéo dài grace): dùng Free.",
+  "trusted_public_keys": {
+    "fixture-signing-key-2026": "50CopYSTPrwTqArqmldWmpoxDxwFjP-FC5VBv6Pz5hs"
+  },
+  "device_id": "device-0001",
+  "issued_at": "2026-11-15T08:00:00.000Z",
+  "premium_game_pack_id": "pack-animals",
+  "snapshot_text": "{\n  \"schema_version\": 1,\n  \"snapshot_id\": \"snapshot-0001\",\n  \"account_id\": \"account-0001\",\n  \"device_id\": \"device-0001\",\n  \"plan\": \"pro\",\n  \"plan_expires_at\": \"2026-12-15T08:00:00.000Z\",\n  \"capabilities\": {\n    \"max_platforms\": 3,\n    \"max_questions_per_session\": 500,\n    \"ai_voice\": true,\n    \"custom_themes\": true,\n    \"all_premium_packs\": true\n  },\n  \"fallback_capabilities\": {\n    \"max_platforms\": 1,\n    \"max_questions_per_session\": 30,\n    \"ai_voice\": false,\n    \"custom_themes\": false,\n    \"all_premium_packs\": false\n  },\n  \"grants\": [],\n  \"issued_at\": \"2026-11-15T10:00:00.000Z\",\n  \"valid_until\": \"2026-11-18T10:00:00.000Z\",\n  \"signature\": {\n    \"algorithm\": \"ed25519\",\n    \"key_id\": \"fixture-signing-key-2026\",\n    \"canonicalization\": \"jcs-rfc8785\",\n    \"value\": \"R9COV6jG-3hOusTWOAWObSD6hnrLkmjLtw1rONdufs36oDdbpl1j_qucyggCHjMKyiF9-WsvlDCVkErLf3KkAw\"\n  }\n}\n",
+  "steps": [
+    {
+      "at_hours": 1,
+      "phase": "idle",
+      "expected": {
+        "source": "fallback",
+        "reason": "snapshot_from_future",
+        "plan": "free",
+        "max_platforms": 1,
+        "can_use_premium_pack": false
+      }
+    }
+  ]
+}

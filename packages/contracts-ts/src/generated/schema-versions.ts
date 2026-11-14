@@ -1,6 +1,7 @@
 // Sinh bởi packages/contracts-ts/scripts/generate.mjs từ contracts/json-schema. Không sửa tay.
 /** Major version (`schema_version`) mà package này hiểu, theo tên schema. */
 export const SCHEMA_VERSIONS = {
+  "account-entitlements-response": 1,
   "activation-code-response": 1,
   "catalog-asset-response": 1,
   "catalog-category-list-response": 1,
@@ -21,6 +22,8 @@ export const SCHEMA_VERSIONS = {
   "device-activation-request": 1,
   "device-list-response": 1,
   "device-token-response": 1,
+  "entitlement-grant-request": 1,
+  "entitlement-snapshot": 1,
   "game-command-result": 1,
   "game-command": 1,
   "game-pack-content": 1,
@@ -31,6 +34,7 @@ export const SCHEMA_VERSIONS = {
   "session-summary-receipt": 1,
   "session-summary": 1,
   "state-sync-client-message": 1,
+  "subscription-write-request": 1,
   "sync-changes": 1,
   "token-refresh-request": 1,
   "user-login-request": 1,

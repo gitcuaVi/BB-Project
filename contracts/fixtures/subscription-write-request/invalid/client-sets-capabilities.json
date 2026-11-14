@@ -1,0 +1,16 @@
+{
+  "fixture_version": 1,
+  "description": "Capability suy ra từ plan, không đặt trực tiếp.",
+  "expected_valid": false,
+  "message": {
+    "schema_version": 1,
+    "plan": "pro",
+    "capabilities": {
+      "max_platforms": 3,
+      "max_questions_per_session": 500,
+      "ai_voice": true,
+      "custom_themes": true,
+      "all_premium_packs": true
+    }
+  }
+}

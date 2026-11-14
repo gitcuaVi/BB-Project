@@ -21,27 +21,46 @@
     "signature"
   ],
   "properties": {
-    "schema_version": { "const": 1 },
+    "schema_version": {
+      "const": 1
+    },
     "package_id": {
       "description": "Định danh của đúng một version đã publish. Republish (kể cả rollback) luôn tạo package_id mới.",
       "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id"
     },
-    "game_pack_id": { "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id" },
+    "game_pack_id": {
+      "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id"
+    },
     "game_pack_version": {
       "description": "MAJOR: đổi/xóa đáp án hoặc câu hỏi; MINOR: thêm câu hỏi; PATCH: sửa chữ/asset không đổi đáp án.",
       "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/semantic_version"
     },
-    "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
     "category": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["category_id", "title"],
+      "required": [
+        "category_id",
+        "title"
+      ],
       "properties": {
-        "category_id": { "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id" },
-        "title": { "type": "string", "minLength": 1, "maxLength": 120 }
+        "category_id": {
+          "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        }
       }
     },
-    "published_at": { "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/utc_timestamp" },
+    "published_at": {
+      "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/utc_timestamp"
+    },
     "minimum_studio_version": {
       "description": "Studio cũ hơn version này phải từ chối activate (studio_version_too_old).",
       "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/semantic_version"
@@ -50,7 +69,11 @@
       "description": "Major version của schema file role=questions (game-pack-content).",
       "const": 1
     },
-    "question_count": { "type": "integer", "minimum": 1, "maximum": 500 },
+    "question_count": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 500
+    },
     "total_size_bytes": {
       "description": "Tổng size_bytes của mọi file; tối đa 1 GiB.",
       "type": "integer",
@@ -61,49 +84,170 @@
       "type": "array",
       "minItems": 1,
       "maxItems": 2000,
-      "items": { "$ref": "#/$defs/package_file" },
-      "contains": { "type": "object", "properties": { "role": { "const": "questions" } }, "required": ["role"] },
+      "items": {
+        "$ref": "#/$defs/package_file"
+      },
+      "contains": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "const": "questions"
+          }
+        },
+        "required": [
+          "role"
+        ]
+      },
       "minContains": 1,
       "maxContains": 1
     },
-    "signature": { "$ref": "urn:live-quiz-studio:contracts:shared:cloud-vocabulary:v1#/$defs/package_signature" }
+    "signature": {
+      "$ref": "urn:live-quiz-studio:contracts:shared:cloud-vocabulary:v1#/$defs/package_signature"
+    },
+    "access_tier": {
+      "description": "Không có = free. premium cần capability all_premium_packs hoặc grant game_pack; nằm trong phần đã ký nên Studio tin được.",
+      "type": "string",
+      "enum": [
+        "free",
+        "premium"
+      ]
+    }
   },
   "$defs": {
     "package_file": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["path", "role", "media_type", "size_bytes", "sha256"],
+      "required": [
+        "path",
+        "role",
+        "media_type",
+        "size_bytes",
+        "sha256"
+      ],
       "properties": {
-        "path": { "$ref": "urn:live-quiz-studio:contracts:shared:cloud-vocabulary:v1#/$defs/package_file_path" },
-        "role": { "type": "string", "enum": ["questions", "image", "audio", "theme"] },
+        "path": {
+          "$ref": "urn:live-quiz-studio:contracts:shared:cloud-vocabulary:v1#/$defs/package_file_path"
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "questions",
+            "image",
+            "audio",
+            "theme"
+          ]
+        },
         "asset_id": {
           "description": "Bắt buộc với file không phải questions; question.image_asset_id tham chiếu tới đây.",
           "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id"
         },
         "media_type": {
           "type": "string",
-          "enum": ["application/json", "image/png", "image/jpeg", "image/webp", "audio/mpeg", "audio/ogg"]
+          "enum": [
+            "application/json",
+            "image/png",
+            "image/jpeg",
+            "image/webp",
+            "audio/mpeg",
+            "audio/ogg"
+          ]
         },
-        "size_bytes": { "$ref": "urn:live-quiz-studio:contracts:shared:cloud-vocabulary:v1#/$defs/package_file_size_bytes" },
-        "sha256": { "$ref": "urn:live-quiz-studio:contracts:shared:cloud-vocabulary:v1#/$defs/sha256_hex" }
+        "size_bytes": {
+          "$ref": "urn:live-quiz-studio:contracts:shared:cloud-vocabulary:v1#/$defs/package_file_size_bytes"
+        },
+        "sha256": {
+          "$ref": "urn:live-quiz-studio:contracts:shared:cloud-vocabulary:v1#/$defs/sha256_hex"
+        }
       },
       "allOf": [
         {
-          "if": { "properties": { "role": { "const": "questions" } }, "required": ["role"] },
-          "then": { "properties": { "media_type": { "const": "application/json" }, "asset_id": false } },
-          "else": { "required": ["asset_id"] }
+          "if": {
+            "properties": {
+              "role": {
+                "const": "questions"
+              }
+            },
+            "required": [
+              "role"
+            ]
+          },
+          "then": {
+            "properties": {
+              "media_type": {
+                "const": "application/json"
+              },
+              "asset_id": false
+            }
+          },
+          "else": {
+            "required": [
+              "asset_id"
+            ]
+          }
         },
         {
-          "if": { "properties": { "role": { "const": "image" } }, "required": ["role"] },
-          "then": { "properties": { "media_type": { "enum": ["image/png", "image/jpeg", "image/webp"] } } }
+          "if": {
+            "properties": {
+              "role": {
+                "const": "image"
+              }
+            },
+            "required": [
+              "role"
+            ]
+          },
+          "then": {
+            "properties": {
+              "media_type": {
+                "enum": [
+                  "image/png",
+                  "image/jpeg",
+                  "image/webp"
+                ]
+              }
+            }
+          }
         },
         {
-          "if": { "properties": { "role": { "const": "audio" } }, "required": ["role"] },
-          "then": { "properties": { "media_type": { "enum": ["audio/mpeg", "audio/ogg"] } } }
+          "if": {
+            "properties": {
+              "role": {
+                "const": "audio"
+              }
+            },
+            "required": [
+              "role"
+            ]
+          },
+          "then": {
+            "properties": {
+              "media_type": {
+                "enum": [
+                  "audio/mpeg",
+                  "audio/ogg"
+                ]
+              }
+            }
+          }
         },
         {
-          "if": { "properties": { "role": { "const": "theme" } }, "required": ["role"] },
-          "then": { "properties": { "media_type": { "const": "application/json" } } }
+          "if": {
+            "properties": {
+              "role": {
+                "const": "theme"
+              }
+            },
+            "required": [
+              "role"
+            ]
+          },
+          "then": {
+            "properties": {
+              "media_type": {
+                "const": "application/json"
+              }
+            }
+          }
         }
       ]
     }

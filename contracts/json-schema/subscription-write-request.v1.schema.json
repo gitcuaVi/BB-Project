@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:live-quiz-studio:contracts:subscription-write-request:v1",
+  "title": "SubscriptionWriteRequest",
+  "description": "Admin đặt plan cho tài khoản (PUT /v1/admin/users/{id}/subscription, source manual). free không có hạn; pro có thể có expires_at.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "plan"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "plan": {
+      "type": "string",
+      "enum": [
+        "free",
+        "pro"
+      ]
+    },
+    "expires_at": {
+      "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/utc_timestamp"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "plan": {
+            "const": "free"
+          }
+        },
+        "required": [
+          "plan"
+        ]
+      },
+      "then": {
+        "properties": {
+          "expires_at": false
+        }
+      }
+    }
+  ]
+}

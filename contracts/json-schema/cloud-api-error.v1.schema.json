@@ -104,7 +104,8 @@
                 "package_not_found",
                 "package_file_not_found",
                 "device_not_found",
-                "catalog_item_not_found"
+                "catalog_item_not_found",
+                "user_not_found"
               ]
             },
             "is_retryable": {

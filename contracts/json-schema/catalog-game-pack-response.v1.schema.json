@@ -69,6 +69,14 @@
         },
         "updated_at": {
           "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/utc_timestamp"
+        },
+        "access_tier": {
+          "description": "Không có = free. premium chỉ tài khoản Pro hoặc có grant game_pack mới tải được; đổi tier cần publish version mới.",
+          "type": "string",
+          "enum": [
+            "free",
+            "premium"
+          ]
         }
       }
     }

@@ -1,0 +1,9 @@
+{
+  "fixture_version": 1,
+  "description": "Hạ về Free.",
+  "expected_valid": true,
+  "message": {
+    "schema_version": 1,
+    "plan": "free"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "fixture_version": 1,
+  "description": "Cấp một game pack premium vĩnh viễn.",
+  "expected_valid": true,
+  "message": {
+    "schema_version": 1,
+    "kind": "game_pack",
+    "item_id": "pack-animals"
+  }
+}

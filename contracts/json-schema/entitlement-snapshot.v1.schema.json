@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:live-quiz-studio:contracts:entitlement-snapshot:v1",
+  "title": "EntitlementSnapshot",
+  "description": "Quyền của tài khoản đã ký cho đúng một device (GET /v1/entitlements/snapshot). Studio dùng offline tới valid_until; sau đó, hoặc khi chữ ký/device không hợp lệ, áp dụng fallback_capabilities (Free). Phiên đang chạy giữ capability đã chốt lúc bắt đầu. Chữ ký giống content package: Ed25519 trên JCS của snapshot bỏ field signature.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "snapshot_id",
+    "account_id",
+    "device_id",
+    "plan",
+    "capabilities",
+    "fallback_capabilities",
+    "grants",
+    "issued_at",
+    "valid_until",
+    "signature"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "snapshot_id": {
+      "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id"
+    },
+    "account_id": {
+      "description": "ID tài khoản (opaque, không phải email).",
+      "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id"
+    },
+    "device_id": {
+      "$ref": "urn:live-quiz-studio:contracts:shared:cloud-vocabulary:v1#/$defs/device_id"
+    },
+    "plan": {
+      "type": "string",
+      "enum": [
+        "free",
+        "pro"
+      ]
+    },
+    "plan_expires_at": {
+      "description": "Có khi plan có hạn. valid_until không bao giờ vượt quá giá trị này.",
+      "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/utc_timestamp"
+    },
+    "capabilities": {
+      "$ref": "#/$defs/capabilities"
+    },
+    "fallback_capabilities": {
+      "description": "Capability của Free, dùng khi snapshot hết hạn.",
+      "$ref": "#/$defs/capabilities"
+    },
+    "grants": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "$ref": "#/$defs/grant"
+      }
+    },
+    "issued_at": {
+      "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/utc_timestamp"
+    },
+    "valid_until": {
+      "description": "Hết offline grace period: min(issued_at + grace, plan_expires_at).",
+      "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/utc_timestamp"
+    },
+    "signature": {
+      "$ref": "urn:live-quiz-studio:contracts:shared:cloud-vocabulary:v1#/$defs/package_signature"
+    }
+  },
+  "$defs": {
+    "capabilities": {
+      "description": "Giới hạn và quyền mà Studio áp dụng. Server suy ra từ plan + grant; Studio không bao giờ tự nâng.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_platforms",
+        "max_questions_per_session",
+        "ai_voice",
+        "custom_themes",
+        "all_premium_packs"
+      ],
+      "properties": {
+        "max_platforms": {
+          "description": "Số nền tảng live kết nối cùng lúc trong một phiên.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3
+        },
+        "max_questions_per_session": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "ai_voice": {
+          "description": "Được dùng giọng đọc AI (ngoài fallback cục bộ).",
+          "type": "boolean"
+        },
+        "custom_themes": {
+          "type": "boolean"
+        },
+        "all_premium_packs": {
+          "description": "Mọi game pack access_tier = premium; không có thì cần grant game_pack riêng.",
+          "type": "boolean"
+        }
+      }
+    },
+    "grant": {
+      "description": "Quyền lẻ trên một mục cụ thể. Hết expires_at thì không còn hiệu lực.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "item_id"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "game_pack",
+            "theme",
+            "voice"
+          ]
+        },
+        "item_id": {
+          "description": "game_pack_id, theme id hoặc voice id.",
+          "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id"
+        },
+        "expires_at": {
+          "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/utc_timestamp"
+        }
+      }
+    }
+  }
+}

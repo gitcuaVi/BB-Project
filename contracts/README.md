@@ -217,6 +217,28 @@ Quyết định thiết kế:
 - Pattern trong schema không dùng lookahead để Rust `regex` và PHP dùng lại nguyên văn.
 - Session summary mặc định chỉ có số liệu tổng hợp: không raw chat, display name hay `platform_user_id`.
 
+## Entitlement v1
+
+Schema: [entitlement-snapshot](./json-schema/entitlement-snapshot.v1.schema.json) (Studio, `GET /v1/entitlements/snapshot`), [account-entitlements-response](./json-schema/account-entitlements-response.v1.schema.json), [subscription-write-request](./json-schema/subscription-write-request.v1.schema.json), [entitlement-grant-request](./json-schema/entitlement-grant-request.v1.schema.json) (cloud-admin). Game pack và manifest có `access_tier` (`free` mặc định, `premium`).
+
+Reference implementation: [entitlement-rules.ts](./tests/entitlement-rules.ts); kịch bản: `fixtures/scenarios/entitlements/` (sinh bằng `node tools/generate-entitlement-fixtures.ts`). Studio phải chạy cùng các kịch bản này.
+
+| Capability | Free | Pro |
+|---|---|---|
+| `max_platforms` | 1 | 3 |
+| `max_questions_per_session` | 30 | 500 |
+| `ai_voice`, `custom_themes`, `all_premium_packs` | false | true |
+
+Quy tắc Studio, theo thứ tự:
+
+1. Không có snapshot / sai schema / khóa lạ / sai chữ ký / khác `device_id` / `issued_at` sau đồng hồ máy hơn 5 phút → Free đóng gói sẵn (`BUILT_IN_FREE`).
+2. Từ `valid_until` trở đi → `fallback_capabilities` của snapshot (Free), không có grant.
+3. Còn hạn → `capabilities` của snapshot và các grant chưa hết `expires_at`.
+4. Game pack `premium` cần `all_premium_packs` hoặc grant `game_pack` cùng ID.
+5. Capability của phiên được chốt lúc start và giữ tới khi phiên kết thúc: mất cloud hay snapshot hết hạn giữa phiên không cắt phiên.
+
+Cloud không nhận entitlement do client khai: snapshot ký Ed25519 trên JCS (như manifest), `valid_until` = min(`issued_at` + grace, `plan_expires_at`). Cloud tự kiểm entitlement khi phục vụ package premium (403 `entitlement_required`). Thu hồi có hiệu lực ngay trên Cloud, trên Studio chậm nhất tới `valid_until`.
+
 ## Trạng thái validator đa ngôn ngữ
 
 | Ngôn ngữ | Công cụ | Chạy | Trạng thái |

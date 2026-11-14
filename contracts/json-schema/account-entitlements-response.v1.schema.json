@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:live-quiz-studio:contracts:account-entitlements-response:v1",
+  "title": "AccountEntitlementsResponse",
+  "description": "Quyền hiện tại của một tài khoản (GET /v1/me/entitlements, /v1/admin/users/{id}/entitlements). Không ký; Studio dùng entitlement-snapshot.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "account_id",
+    "plan",
+    "plan_source",
+    "capabilities",
+    "grants"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "account_id": {
+      "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id"
+    },
+    "plan": {
+      "type": "string",
+      "enum": [
+        "free",
+        "pro"
+      ]
+    },
+    "plan_expires_at": {
+      "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/utc_timestamp"
+    },
+    "plan_source": {
+      "description": "default: chưa có subscription. manual: admin cấp. billing: từ billing provider.",
+      "type": "string",
+      "enum": [
+        "default",
+        "manual",
+        "billing"
+      ]
+    },
+    "capabilities": {
+      "$ref": "urn:live-quiz-studio:contracts:entitlement-snapshot:v1#/$defs/capabilities"
+    },
+    "grants": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "$ref": "urn:live-quiz-studio:contracts:entitlement-snapshot:v1#/$defs/grant"
+      }
+    }
+  }
+}

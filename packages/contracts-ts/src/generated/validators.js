@@ -1,4 +1,5 @@
 // Sinh bởi packages/contracts-ts/scripts/generate.mjs từ contracts/json-schema. Không sửa tay.
+export { validateAccountEntitlementsResponse } from "./validators/account-entitlements-response.js";
 export { validateActivationCodeResponse } from "./validators/activation-code-response.js";
 export { validateCatalogAssetResponse } from "./validators/catalog-asset-response.js";
 export { validateCatalogCategoryListResponse } from "./validators/catalog-category-list-response.js";
@@ -19,6 +20,8 @@ export { validateContentPackageManifest } from "./validators/content-package-man
 export { validateDeviceActivationRequest } from "./validators/device-activation-request.js";
 export { validateDeviceListResponse } from "./validators/device-list-response.js";
 export { validateDeviceTokenResponse } from "./validators/device-token-response.js";
+export { validateEntitlementGrantRequest } from "./validators/entitlement-grant-request.js";
+export { validateEntitlementSnapshot } from "./validators/entitlement-snapshot.js";
 export { validateGameCommandResult } from "./validators/game-command-result.js";
 export { validateGameCommand } from "./validators/game-command.js";
 export { validateGamePackContent } from "./validators/game-pack-content.js";
@@ -29,6 +32,7 @@ export { validateSessionReportResponse } from "./validators/session-report-respo
 export { validateSessionSummaryReceipt } from "./validators/session-summary-receipt.js";
 export { validateSessionSummary } from "./validators/session-summary.js";
 export { validateStateSyncClientMessage } from "./validators/state-sync-client-message.js";
+export { validateSubscriptionWriteRequest } from "./validators/subscription-write-request.js";
 export { validateSyncChanges } from "./validators/sync-changes.js";
 export { validateTokenRefreshRequest } from "./validators/token-refresh-request.js";
 export { validateUserLoginRequest } from "./validators/user-login-request.js";
