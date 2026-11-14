@@ -374,12 +374,14 @@ Không triển khai câu trả lời ngữ nghĩa tự do trong game cạnh tran
 Đối với `exact_word`, mặc định chỉ:
 
 1. Loại khoảng trắng đầu và cuối.
-2. Chuyển chữ thường thành chữ hoa theo Unicode an toàn.
-3. Không xóa khoảng trắng ở giữa.
-4. Không sửa chính tả.
-5. Không bỏ từ thừa.
-6. Không dịch nghĩa.
-7. Không chấp nhận từ gần nghĩa.
+2. Chuyển chữ thường thành chữ hoa theo Unicode an toàn (không phụ thuộc locale).
+3. Hợp nhất dạng mã hóa Unicode tương đương chuẩn (NFC), để chữ có dấu gõ dạng tổ hợp và dựng sẵn khớp nhau. Không bỏ dấu tiếng Việt.
+4. Không xóa khoảng trắng ở giữa (kể cả không gộp hai khoảng trắng liên tiếp).
+5. Không bỏ dấu câu, emoji hay ký tự vô hình.
+6. Không sửa chính tả.
+7. Không bỏ từ thừa.
+8. Không dịch nghĩa.
+9. Không chấp nhận từ gần nghĩa.
 
 Ví dụ đáp án `LIGHTER`:
 

@@ -10,6 +10,8 @@ publish.workspace = true
 [dependencies]
 # Chỉ dùng để serialize domain type theo contracts v1; không kéo theo I/O.
 serde = { workspace = true }
+# NFC: chữ có dấu gõ dạng tổ hợp (NFD) và dựng sẵn (NFC) phải khớp nhau. Thuần tính toán.
+unicode-normalization = { workspace = true }
 
 [dev-dependencies]
 serde_json = { workspace = true }

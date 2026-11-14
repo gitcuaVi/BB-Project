@@ -8,6 +8,7 @@ pub mod answer;
 pub mod error;
 pub mod ids;
 pub mod leaderboard;
+pub mod normalization;
 pub mod participant;
 pub mod question;
 pub mod result;
@@ -19,6 +20,9 @@ pub use answer::{AnswerEvent, AnswerText};
 pub use error::ValidationError;
 pub use ids::{AssetId, EventId, QuestionId, RoundId, SessionId, UserId};
 pub use leaderboard::{LeaderboardEntry, ParticipantStanding, Rank, TotalResponseTimeMs};
+pub use normalization::{
+    AnswerNormalizer, NormalizationRejection, NormalizedAnswer, Normalizer, NumberLocale,
+};
 pub use participant::{AvatarUrl, DisplayName, Participant, ParticipantKey, Platform};
 pub use question::{
     AnswerKey, Choice, ChoiceKey, Difficulty, Question, QuestionRecord, QuestionType,

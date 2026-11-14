@@ -52,7 +52,7 @@ PrepareRound
 → platform comments đi vào connector
 → Connector Core tạo PlatformEvent
 → Game Engine deduplicate và kiểm tra state/time
-→ Domain normalize + score
+→ Domain normalize (trim, NFC, chữ hoa Unicode; quy tắc tại kế hoạch tổng mục 8.1) + score
 → deadline đóng vòng
 → commit RoundResult + leaderboard
 → ANNOUNCING
