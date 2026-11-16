@@ -18,6 +18,7 @@ ADR đã chấp nhận:
 - [0005 — SQLite event log và snapshot](./0005-sqlite-event-log-snapshot.md)
 - [0009 — Entitlement snapshot đã ký và offline grace](./0009-entitlement-snapshot.md)
 - [0010 — Atomic round settlement repository](./0010-atomic-round-settlement.md)
+- [0011 — Snapshot và replay của settled session](./0011-settled-session-recovery.md)
 
 ## Tài liệu liên quan
 

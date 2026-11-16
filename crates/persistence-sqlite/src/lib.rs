@@ -1,8 +1,11 @@
-//! Local SQLite adapter. SQL types stay here; domain owns game rules (02.01–02.02).
+//! Local SQLite adapter. SQL types stay here; domain owns game rules (02.01–02.03).
 
 mod error;
+mod event_log;
 mod migrations;
+mod recovery;
 mod repository;
+mod snapshots;
 
 pub use error::PersistenceError;
 pub use migrations::LATEST_SCHEMA_VERSION;

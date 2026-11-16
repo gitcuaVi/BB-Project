@@ -3,6 +3,14 @@ use std::fmt;
 
 #[derive(Debug)]
 pub enum PersistenceError {
+    SessionNotFound,
+    RecoveryIntegrity {
+        operation: &'static str,
+    },
+    Replay {
+        source: live_quiz_domain::ValidationError,
+    },
+    PayloadTooLarge,
     SettlementConflict,
     Serialization {
         operation: &'static str,
@@ -35,6 +43,14 @@ impl PersistenceError {
 impl fmt::Display for PersistenceError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            Self::SessionNotFound => formatter.write_str("session does not exist"),
+            Self::RecoveryIntegrity { operation } => {
+                write!(formatter, "recovery integrity check failed: {operation}")
+            }
+            Self::Replay { source } => write!(formatter, "replay settled event: {source}"),
+            Self::PayloadTooLarge => {
+                formatter.write_str("recovery payload exceeds the storage size limit")
+            }
             Self::SettlementConflict => {
                 formatter.write_str("round settlement conflicts with stored receipt")
             }
@@ -62,6 +78,7 @@ impl fmt::Display for PersistenceError {
 impl Error for PersistenceError {
     fn source(&self) -> Option<&(dyn Error + 'static)> {
         match self {
+            Self::Replay { source } => Some(source),
             Self::Serialization { source, .. } => Some(source),
             Self::Sqlite { source, .. } => Some(source),
             _ => None,

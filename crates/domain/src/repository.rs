@@ -1,17 +1,43 @@
 //! Persistence ports (02.02). Adapters store decisions already made by the Engine/Domain.
 
+use crate::leaderboard::LeaderboardError;
 use crate::leaderboard::LeaderboardSnapshot;
 use crate::{Leaderboard, RoundId, RoundResult, SessionId, ValidationError};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 /// Immutable receipt input. A full leaderboard preserves participants and stable join order;
 /// SQL projections alone are insufficient for recovery. This is an internal storage format.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(try_from = "SettlementRecord")]
 pub struct RoundSettlement {
     session_id: SessionId,
     round_id: RoundId,
     result: RoundResult,
     leaderboard: LeaderboardSnapshot,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SettlementRecord {
+    session_id: SessionId,
+    round_id: RoundId,
+    result: RoundResult,
+    leaderboard: LeaderboardSnapshot,
+}
+
+impl TryFrom<SettlementRecord> for RoundSettlement {
+    type Error = LeaderboardError;
+
+    fn try_from(record: SettlementRecord) -> Result<Self, Self::Error> {
+        let leaderboard = Leaderboard::restore(record.leaderboard)?;
+        Self::new(
+            record.session_id,
+            record.round_id,
+            record.result,
+            &leaderboard,
+        )
+        .map_err(LeaderboardError::InvalidSnapshot)
+    }
 }
 
 impl RoundSettlement {

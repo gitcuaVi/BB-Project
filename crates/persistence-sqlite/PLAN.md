@@ -25,9 +25,11 @@ Chi tiết và nghiệm thu: [02.02 — Repository adapters](./plans/02-reposito
 
 ### 02.03 — Snapshot và event log
 
-- [ ] Append-only event writer.
-- [ ] Snapshot checksum.
-- [ ] Load snapshot gần nhất và replay tail events.
+- [x] Append-only event writer.
+- [x] Snapshot checksum.
+- [x] Load snapshot gần nhất và replay tail events.
+
+Chi tiết và nghiệm thu: [02.03 — Snapshot và event log](./plans/03-snapshot-event-log.md). Phục hồi settled result/leaderboard qua port core, snapshot SHA-256 và tail replay; fallback có diagnostic, kiểm gap/missing tail và version. 41 test SQLite, 199 test Rust workspace đạt; fmt/Clippy sạch. Quyết định: [ADR 0011](../../docs/decisions/0011-settled-session-recovery.md). State/timer live và transition events thuộc Engine 03.05.
 
 ### 02.04 — Retention và privacy
 
@@ -41,7 +43,7 @@ Chi tiết và nghiệm thu: [02.02 — Repository adapters](./plans/02-reposito
 - Migration chạy được trên database mới và database fixture cũ.
 - Secrets không lưu plaintext trong SQLite.
 
-02.01 đã kiểm database mới, fixture v1, rollback/reapply, lỗi giữa migration và reopen. 02.02 kiểm transaction result/leaderboard/event receipt, crash tại ba điểm trước commit, retry sau restart, stale projection và concurrent writer. Repository chỉ nhận type nghiệp vụ, không có raw JSON/comment/token input. Generic replay/checksum và retention/export/delete còn ở 02.03–02.04; module chưa hoàn tất.
+02.01 đã kiểm database mới, fixture v1, rollback/reapply, lỗi giữa migration và reopen. 02.02 kiểm transaction result/leaderboard/event receipt, crash tại ba điểm trước commit, retry sau restart, stale projection và concurrent writer. 02.03 kiểm checksum, replay/fallback, mất event, crash checkpoint và concurrent checkpoint/settlement. Repository chỉ nhận type nghiệp vụ, không có raw JSON/comment/token input. Retention/export/delete còn ở 02.04; module chưa hoàn tất.
 
 ## Tài liệu liên quan
 

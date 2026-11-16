@@ -7,7 +7,7 @@ use live_quiz_domain::{
     Platform, RoundCounts, RoundId, RoundResult, RoundWinner, Score, SessionId, UserId,
 };
 
-fn settlement(
+pub(super) fn settlement(
     round_id: &str,
     board: &mut Leaderboard,
 ) -> Result<RoundSettlement, Box<dyn std::error::Error>> {
@@ -49,7 +49,7 @@ fn settlement(
     )?)
 }
 
-fn seed_second_round(database: &LocalDatabase) -> rusqlite::Result<usize> {
+pub(super) fn seed_second_round(database: &LocalDatabase) -> rusqlite::Result<usize> {
     database.connection.execute(
         "INSERT INTO rounds (round_id,session_id,package_id,question_id,round_number,round_state,clock_epoch_id)
          VALUES ('round-2','session-1','package-1','question-1',2,'scoring','runtime-1')", [],
@@ -267,7 +267,7 @@ fn missing_round_and_event_id_collision_leave_no_partial_writes() -> TestResult 
     let first = settlement("round-1", &mut Leaderboard::new())?;
     assert!(matches!(
         database.commit_round(&first),
-        Err(PersistenceError::Sqlite { .. })
+        Err(PersistenceError::RecoveryIntegrity { .. })
     ));
     assert!(
         database

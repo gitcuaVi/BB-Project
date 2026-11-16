@@ -1,11 +1,9 @@
+use crate::event_log::{SETTLEMENT_EVENT, append_settlement};
 use crate::{LocalDatabase, PersistenceError};
 use live_quiz_domain::repository::{RoundResultRepository, RoundSettlement, SettlementCommit};
 use live_quiz_domain::{Platform, RoundId, RoundResult, SessionId};
 use rusqlite::{OptionalExtension, TransactionBehavior, params};
 use std::collections::BTreeSet;
-
-// Reserved storage event namespace. No caller-supplied JSON or raw platform payload.
-const SETTLEMENT_EVENT: &str = "round_result_committed";
 
 impl RoundResultRepository for LocalDatabase {
     type Error = PersistenceError;
@@ -110,17 +108,10 @@ impl RoundResultRepository for LocalDatabase {
                     total_score, participant.correct_answers_count.get(), total_response_time],
             ).map_err(|source| PersistenceError::sql("insert leaderboard standing", source))?;
         }
-        // IMMEDIATE serializes writers before MAX+1 is read. UTC is audit metadata only.
+        // IMMEDIATE serializes writers before the shared append-only writer allocates a sequence.
         #[cfg(test)]
         crash_at_test_phase("leaderboard");
-        transaction.execute(
-            "INSERT INTO event_log
-             (session_id,sequence_number,event_id,event_type,schema_version,occurred_at,payload_json)
-             SELECT ?1,COALESCE(MAX(sequence_number),0)+1,?2,?3,1,
-                    strftime('%Y-%m-%dT%H:%M:%fZ','now'),?4
-             FROM event_log WHERE session_id=?1",
-            params![session_id, round_id, SETTLEMENT_EVENT, payload],
-        ).map_err(|source| PersistenceError::sql("append settlement receipt", source))?;
+        append_settlement(&transaction, settlement, &payload)?;
         #[cfg(test)]
         crash_at_test_phase("event");
         transaction

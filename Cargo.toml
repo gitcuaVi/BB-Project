@@ -18,6 +18,8 @@ jsonschema = { version = "0.61.2", default-features = false }
 # Local adapter only; bundled SQLite giữ cùng version/feature trên Windows và CI.
 rusqlite = { version = "0.40.2", default-features = false, features = ["bundled"] }
 tempfile = "3"
+# SHA-256 integrity for local recovery envelopes; adapter-only (ADR 0011).
+sha2 = "0.10"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

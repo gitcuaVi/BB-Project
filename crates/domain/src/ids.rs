@@ -61,6 +61,7 @@ opaque_id!(
     "event_id"
 );
 opaque_id!(AssetId, "image_asset_id");
+opaque_id!(ClockEpochId, "clock_epoch_id");
 
 #[cfg(test)]
 mod tests {
