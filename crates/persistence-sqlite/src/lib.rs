@@ -6,6 +6,7 @@ mod migrations;
 pub mod privacy;
 mod recovery;
 mod repository;
+mod sessions;
 mod snapshots;
 
 pub use error::PersistenceError;

@@ -18,7 +18,17 @@ Import `live_quiz_domain::recovery::SessionRecoveryRepository` và `live_quiz_do
 
 Recovery kiểm checksum, metadata, schema version, sequence liên tục, session/round ID, tập applied rounds và đối chiếu result projection. Không skip unknown event/version hoặc missing tail; trả `PersistenceError` có kiểu/context. Mỗi payload event/snapshot giới hạn 16 MiB; reader chặn JSON quá cỡ trước materialize, snapshot quá cỡ có fallback, event quá cỡ là lỗi.
 
-Hiện chỉ hỗ trợ receipt `round_result_committed` v1. Recovery khôi phục projection các vòng đã chốt, giữ join order/previous ranks/tie-break; không chấm lại, chuyển state live, tự resume timer hoặc thay đổi SQL projection. Clock epoch được giữ để Engine xử lý restart tại 03.05; không serialize `Instant`. Không có public raw append/update/delete API. Xem [02.03](./plans/03-snapshot-event-log.md) và [ADR 0011](../../docs/decisions/0011-settled-session-recovery.md).
+Recovery result 02.03 chỉ hỗ trợ receipt `round_result_committed` v1. Nó khôi phục projection các vòng đã chốt, giữ join order/previous ranks/tie-break; không chấm lại, chuyển state live, tự resume timer hoặc thay đổi SQL projection. Clock epoch được giữ để Engine xử lý restart tại 03.05; không serialize `Instant`. Không có public raw append/update/delete API. Xem [02.03](./plans/03-snapshot-event-log.md) và [ADR 0011](../../docs/decisions/0011-settled-session-recovery.md).
+
+## Session lifecycle adapter (consumer 03.01)
+
+`LocalDatabase` implement `live_quiz_game_engine::SessionStore`; `SessionEngine::open(database)` sở hữu adapter trên persistence worker. Core Engine quyết định state/pin/registry, adapter chỉ load ready pack và persist metadata/audit/final snapshot trong transaction IMMEDIATE. Start kiểm lại ready pack/metadata, không thay thế signature/entitlement/preflight của sync/application owner.
+
+Migration 4 thêm lifecycle stream `session_audit` với command receipt/revision/checksum và `session_final_snapshots` cho Complete/Abort. Stream này tách settlement `event_log`, không thay reducer 02.03. Reader replay lifecycle theo revision, validate event/state/pin/registry, metadata SQL và final snapshot; thiếu/hỏng/version lạ là lỗi. Engine không load legacy unfinished session thiếu audit như một phiên mới.
+
+DB guard chặn concurrent starts, CAS revision chặn stale Engine; concurrent retry trả event gốc và `was_replayed`, kể cả receive time khác nhau. Engine chỉ publish state sau commit. Final snapshot luôn ghi nguyên tử cùng audit/metadata, kể cả abort zero-round; test SQL failure/process exit tại metadata/audit/final đều rollback và retry được.
+
+Participant registration giữa lifecycle transitions còn volatile trong 03.01, được checkpoint khi transition/final. Không tự resume timer/audio; round runtime và unified recovery thuộc 03.02–03.05. Retention/delete/reset cascade lifecycle tables. History export 02.04 vẫn là settled-history profile, chưa xuất control audit/registry. Xem [Engine README](../game-engine/README.md) và [ADR 0013](../../docs/decisions/0013-session-lifecycle-engine.md).
 
 ## Retention và privacy
 
@@ -43,6 +53,7 @@ Connection bật `secure_delete=ON`; logical deletion vẫn chịu vòng đời 
 | 1 | `round_results`, `leaderboard_entries`, `voice_jobs` | Result/leaderboard có repository 02.02; voice workflow triển khai theo consumer |
 | 2 | `event_log`, `snapshots`, `sync_checkpoints` | Sequence theo session, snapshot/checksum và cursor theo device/feed |
 | 3 | Policy và index | `app_settings.completed_session_retention_hours`, partial index `live_sessions_retention` |
+| 4 | `session_audit`, `session_final_snapshots` | Lifecycle revision/receipt/checksum và terminal snapshot, cascade theo live_sessions |
 
 - `platform_events_dedup`: unique `(platform, event_id)`, kể cả event bị gửi lại ở session khác trong khi bản ghi cũ còn được giữ.
 - `answers_round_user`: `(round_id, platform_user_id)` cho tra cứu đáp án; identity vẫn bao gồm platform. Không có unique theo user/round vì policy cho phép nhiều lần trả lời thuộc domain.
@@ -73,12 +84,13 @@ Bundled SQLite cần C compiler. Trên Windows GNU có thể dùng [w64devkit](h
 
 Fixture `tests/fixtures/schema-v1.sql` là bản SQL cố định của schema v1, journal và session mẫu để kiểm nâng cấp. Nó chứa placeholder JSON tối thiểu nhằm kiểm storage/migration, không phải content package hợp lệ để activate. Không sinh lại fixture khi sửa migration; thêm migration mới nếu đã phát hành.
 
-60 test bao gồm database mới, reopen file, fixture v1, migration up/down/failure, journal drift/gap/newer version, unmanaged database, unique/index query plan, FK/CHECK/cascade và durability; cùng atomic settlement, snapshot/checksum/replay, retention boundaries, privacy export/reset, concurrent writer/batch/checkpoint và subprocess crash trước commit. Fixture export v1 giữ ổn định format history nội bộ. CI `rust` tự chạy crate này qua workspace; tổng Rust workspace 218 test đạt. Domain có 6 test recovery, gồm property replay 250 seed ở đầu/giữa/cuối journal.
+73 test SQLite gồm các kiểm tra 02.01–02.04 và 13 integration tests lifecycle của consumer 03.01. Bao phủ migration up/down/failure, fixture v1, atomic settlement/recovery/privacy, session pin/replay/receipt, concurrent starts/retries/stale Engine và subprocess crash trước commit. Fixture export v1 giữ ổn định format history nội bộ. CI `rust` tự chạy crate này qua workspace; tổng Rust workspace 243 test đạt, gồm 12 test Engine và property replay 250 seed ở Domain/Engine.
 
 ## Dependency
 
 - `rusqlite` 0.40.2, `default-features=false`, `bundled`: adapter SQLite đồng bộ, cùng engine/feature trên các máy; không thêm dependency SQL vào domain. Lock hiện dùng SQLite 3.53.2; test giữ minimum 3.51.3 để tránh dải lỗi WAL-reset, theo [ADR 0005](../../docs/decisions/0005-sqlite-event-log-snapshot.md).
 - `live-quiz-domain`: implement port phía core, dùng kết quả/leaderboard đã validate; không đảo dependency.
+- `live-quiz-game-engine`: implement `SessionStore` do core sở hữu cho consumer 03.01; Engine không import SQLite. Không thêm external crate/version mới; xem [ADR 0013](../../docs/decisions/0013-session-lifecycle-engine.md).
 - `serde_json`: encode/decode settlement/result typed trong adapter, đồng thời kiểm vocabulary schema SQL trong test.
 - `sha2` 0.10.9: SHA-256 cho snapshot envelope, chỉ dùng ở adapter; xem [ADR 0011](../../docs/decisions/0011-settled-session-recovery.md).
 - `tempfile`: runtime export qua temporary file cùng thư mục và no-clobber publication; vẫn dùng cho reopen/concurrency/crash tests. Dependency đã có trong lock, không thêm crate mới.
@@ -92,6 +104,7 @@ Fixture `tests/fixtures/schema-v1.sql` là bản SQL cố định của schema v
 - [02.03 Snapshot/event log](./plans/03-snapshot-event-log.md)
 - [02.04 Retention/privacy](./plans/04-retention-privacy.md)
 - [ADR 0012](../../docs/decisions/0012-local-retention-privacy.md)
+- [ADR 0013](../../docs/decisions/0013-session-lifecycle-engine.md)
 - [ADR 0011](../../docs/decisions/0011-settled-session-recovery.md)
 - [ADR 0010](../../docs/decisions/0010-atomic-round-settlement.md)
 - [ADR 0005](../../docs/decisions/0005-sqlite-event-log-snapshot.md)

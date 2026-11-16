@@ -1,0 +1,196 @@
+use crate::snapshot::MAX_SESSION_PARTICIPANTS;
+use crate::{
+    CommandId, EngineError, GamePackId, PackVersion, PinnedGamePack, SessionCommand, SessionError,
+    SessionEvent, SessionOutcome, SessionSnapshot, SessionState, SessionTime,
+};
+use live_quiz_domain::leaderboard::JoinOrder;
+use live_quiz_domain::recovery::EventSequence;
+use live_quiz_domain::{Leaderboard, Participant, SessionId};
+
+pub trait SessionStore {
+    type Error: std::error::Error;
+    fn load_open_session(&mut self) -> Result<Option<SessionSnapshot>, Self::Error>;
+    fn find_session_command(
+        &mut self,
+        command_id: &CommandId,
+    ) -> Result<Option<SessionEvent>, Self::Error>;
+    fn load_ready_game_pack(
+        &mut self,
+        id: &GamePackId,
+        version: &PackVersion,
+    ) -> Result<PinnedGamePack, Self::Error>;
+    /// Atomically CAS the revision, persist metadata/audit and the terminal final snapshot.
+    fn commit_session_event(&mut self, event: &SessionEvent)
+    -> Result<SessionOutcome, Self::Error>;
+}
+
+#[derive(Debug)]
+pub struct SessionEngine<S> {
+    store: S,
+    current: Option<SessionSnapshot>,
+    leaderboard: Leaderboard,
+}
+impl<S: SessionStore> SessionEngine<S> {
+    /// Reads unfinished lifecycle only. Does not emit a transition or resume timer/audio.
+    pub fn open(mut store: S) -> Result<Self, EngineError<S::Error>> {
+        let current = store.load_open_session().map_err(EngineError::Store)?;
+        let leaderboard = match &current {
+            Some(snapshot) => {
+                snapshot.validate()?;
+                Leaderboard::restore(snapshot.leaderboard().clone()).map_err(SessionError::from)?
+            }
+            None => Leaderboard::new(),
+        };
+        Ok(Self {
+            store,
+            current,
+            leaderboard,
+        })
+    }
+    pub fn snapshot(&self) -> Option<SessionSnapshot> {
+        self.current.as_ref().map(|snapshot| {
+            let mut snapshot = snapshot.clone();
+            snapshot.leaderboard = self.leaderboard.snapshot();
+            snapshot
+        })
+    }
+    pub fn into_store(self) -> S {
+        self.store
+    }
+
+    pub fn execute(
+        &mut self,
+        command: SessionCommand,
+        now: SessionTime,
+    ) -> Result<SessionOutcome, EngineError<S::Error>> {
+        if let Some(event) = self
+            .store
+            .find_session_command(command.command_id())
+            .map_err(EngineError::Store)?
+        {
+            if event.command() != &command {
+                return Err(SessionError::CommandConflict.into());
+            }
+            self.refresh_if_changed()?;
+            return Ok(SessionOutcome {
+                event,
+                was_replayed: true,
+            });
+        }
+        let snapshot = match &command {
+            SessionCommand::Start {
+                command_id,
+                game_pack_id,
+                game_pack_version,
+            } => {
+                if self
+                    .current
+                    .as_ref()
+                    .is_some_and(|current| !current.state().is_terminal())
+                {
+                    return Err(SessionError::SessionInUse.into());
+                }
+                let pin = self
+                    .store
+                    .load_ready_game_pack(game_pack_id, game_pack_version)
+                    .map_err(EngineError::Store)?;
+                SessionSnapshot {
+                    session_id: SessionId::new(command_id.as_str()).map_err(SessionError::from)?,
+                    revision: EventSequence::ZERO.next().map_err(SessionError::from)?,
+                    session_state: SessionState::Active,
+                    game_pack: pin,
+                    started_at: now,
+                    ended_at: None,
+                    leaderboard: Leaderboard::new().snapshot(),
+                }
+            }
+            SessionCommand::Transition {
+                session_id,
+                expected_state,
+                transition,
+                ..
+            } => {
+                let mut snapshot = self.snapshot().ok_or(SessionError::NoSession)?;
+                if session_id != snapshot.session_id() {
+                    return Err(SessionError::SessionMismatch.into());
+                }
+                if expected_state.is_some() && *expected_state != Some(snapshot.state()) {
+                    return Err(SessionError::ExpectedStateMismatch.into());
+                }
+                snapshot.session_state = transition.target(snapshot.state())?;
+                snapshot.revision = snapshot.revision.next().map_err(SessionError::from)?;
+                snapshot.ended_at = snapshot.state().is_terminal().then_some(now);
+                snapshot
+            }
+        };
+        let previous = if matches!(&command, SessionCommand::Start { .. }) {
+            None
+        } else {
+            self.current.as_ref()
+        };
+        let event = SessionEvent {
+            schema_version: 1,
+            event_kind: command.event_kind(),
+            command,
+            occurred_at: now,
+            snapshot,
+        };
+        event.validate_after(previous)?;
+        let outcome = self
+            .store
+            .commit_session_event(&event)
+            .map_err(EngineError::Store)?;
+        if outcome.was_replayed {
+            self.refresh_if_changed()?;
+            return Ok(outcome);
+        }
+        self.leaderboard =
+            Leaderboard::restore(event.snapshot.leaderboard.clone()).map_err(SessionError::from)?;
+        self.current = Some(event.snapshot.clone());
+        Ok(outcome)
+    }
+
+    /// Idempotent by participant identity. No score changes; durability at lifecycle checkpoints.
+    pub fn record_participant(
+        &mut self,
+        participant: &Participant,
+    ) -> Result<JoinOrder, SessionError> {
+        let current = self.current.as_ref().ok_or(SessionError::NoSession)?;
+        if current.state() != SessionState::Active {
+            return Err(SessionError::InvalidTransition {
+                state: current.state(),
+            });
+        }
+        let snapshot = self.leaderboard.snapshot();
+        if snapshot.participants.len() >= MAX_SESSION_PARTICIPANTS
+            && self.leaderboard.standing_of(&participant.key()).is_none()
+        {
+            return Err(SessionError::ParticipantLimit);
+        }
+        Ok(self.leaderboard.record_participation(participant))
+    }
+
+    fn refresh_if_changed(&mut self) -> Result<(), EngineError<S::Error>> {
+        let latest = self.store.load_open_session().map_err(EngineError::Store)?;
+        match (&self.current, &latest) {
+            (Some(current), Some(latest))
+                if current.session_id() == latest.session_id()
+                    && current.revision() == latest.revision() =>
+            {
+                return Ok(());
+            }
+            (Some(current), None) if current.state().is_terminal() => return Ok(()),
+            _ => {}
+        }
+        let board = match &latest {
+            Some(snapshot) => {
+                snapshot.validate()?;
+                Leaderboard::restore(snapshot.leaderboard().clone()).map_err(SessionError::from)?
+            }
+            None => Leaderboard::new(),
+        };
+        self.current = latest;
+        self.leaderboard = board;
+        Ok(())
+    }
+}

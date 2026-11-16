@@ -384,10 +384,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "live-quiz-game-engine"
+version = "0.1.0"
+dependencies = [
+ "live-quiz-domain",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "live-quiz-persistence-sqlite"
 version = "0.1.0"
 dependencies = [
  "live-quiz-domain",
+ "live-quiz-game-engine",
  "rusqlite",
  "serde",
  "serde_json",

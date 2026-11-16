@@ -49,6 +49,8 @@ Chi tiết và nghiệm thu: [02.04 — Retention và privacy](./plans/04-retent
 
 Module hoàn tất phạm vi 02.01–02.04 với 3 migrations và 60 test. Scheduler/worker lifecycle, state/timer live, consumer repositories theo command thực và UI export/deletion tích hợp ở Engine/Studio tương ứng; không tự thêm runtime behavior vào adapter.
 
+Consumer 03.01 đã thêm `SessionStore` adapter và migration 4 cho lifecycle audit/final snapshot. Core Engine quyết định transition, adapter giữ metadata/event/final snapshot nguyên tử, CAS revision và single-open-session guard. Replay kiểm checksum/state/pin/projection; retention/delete/reset cascade các bảng mới. Hiện có 4 migrations, 73 test SQLite và 243 test Rust workspace đạt; xem [03.01](../game-engine/plans/01-session-state.md) và [ADR 0013](../../docs/decisions/0013-session-lifecycle-engine.md). Recovery settlement 02.03 giữ nguyên format/API.
+
 ## Tài liệu liên quan
 
 - [Game Engine plan](../game-engine/PLAN.md)

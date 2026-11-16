@@ -10,6 +10,7 @@ publish.workspace = true
 [dependencies]
 rusqlite = { workspace = true }
 live-quiz-domain = { workspace = true }
+live-quiz-game-engine = { workspace = true }
 serde_json = { workspace = true }
 serde = { workspace = true }
 sha2 = { workspace = true }

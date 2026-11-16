@@ -1,0 +1,18 @@
+[package]
+name = "live-quiz-game-engine"
+version = "0.1.0"
+description = "Session lifecycle owner; persistence through a core-owned port."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+live-quiz-domain = { workspace = true }
+serde = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+
+[lints]
+workspace = true

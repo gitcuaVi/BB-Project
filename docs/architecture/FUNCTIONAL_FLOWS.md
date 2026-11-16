@@ -42,6 +42,10 @@ Overlay → render waiting/preparing
 
 Cloud không nằm trên đường start nếu entitlement/cache còn hợp lệ.
 
+03.01 triển khai session lifecycle qua `SessionEngine` và core port `SessionStore`: không có phiên → active, active → paused, paused → active, active/paused → completed hoặc aborted. Adapter kiểm single-open-session và pinned ready pack trong transaction; metadata/audit/final snapshot commit thành công trước khi Engine publish state. Abort/Complete có final snapshot ngay cả zero-round, retry trả receipt gốc và không emit lại. UTC chỉ audit; revision giữ ordering. Xem [transition table và overlay behavior](../../crates/game-engine/plans/01-session-state.md).
+
+Lifecycle load sau restart chỉ dựng lại phiên/registry đã checkpoint; không tự tiếp tục vòng/timer/audio. Registration giữa transition còn volatile ở 03.01; durable ingestion và recovery vòng đang chạy nằm ở 03.03–03.05. Local API/overlay integration chưa triển khai, overlay hiện dùng fixture.
+
 ## 4. Chạy một vòng
 
 ```text

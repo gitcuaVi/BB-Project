@@ -46,6 +46,7 @@ Mũi tên thể hiện module bên trái/đầu mũi tên được module kia s�
 ### Được phép
 
 - Adapter import core trait/type.
+- `persistence-sqlite` implement `SessionStore` do `game-engine` sở hữu; Engine không import SQLite. Lifecycle audit/final snapshot adapter đi theo [ADR 0013](../decisions/0013-session-lifecycle-engine.md).
 - Game Engine gọi domain service.
 - Game Engine dùng trait `PlatformConnector` và type `PlatformEvent` của `connector-core` (không import connector nền tảng cụ thể).
 - Local API gọi application command của Game Engine.

@@ -3,6 +3,7 @@ mod privacy;
 mod recovery;
 mod repository;
 mod schema;
+mod sessions;
 
 use crate::LocalDatabase;
 use rusqlite::Connection;

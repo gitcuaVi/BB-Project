@@ -20,6 +20,7 @@ ADR đã chấp nhận:
 - [0010 — Atomic round settlement repository](./0010-atomic-round-settlement.md)
 - [0011 — Snapshot và replay của settled session](./0011-settled-session-recovery.md)
 - [0012 — Local retention, export và deletion](./0012-local-retention-privacy.md)
+- [0013 — Session lifecycle Engine và durable audit](./0013-session-lifecycle-engine.md)
 
 ## Tài liệu liên quan
 

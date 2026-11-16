@@ -3,6 +3,11 @@ use std::fmt;
 
 #[derive(Debug)]
 pub enum PersistenceError {
+    SessionConflict,
+    GamePackUnavailable,
+    SessionLifecycle {
+        source: live_quiz_game_engine::SessionError,
+    },
     SessionInUse,
     PrivacyValidation {
         source: live_quiz_domain::ValidationError,
@@ -51,7 +56,18 @@ impl PersistenceError {
 impl fmt::Display for PersistenceError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::SessionInUse => formatter.write_str("active or paused session prevents deletion"),
+            Self::SessionConflict => {
+                formatter.write_str("session revision or command conflicts with durable lifecycle")
+            }
+            Self::GamePackUnavailable => {
+                formatter.write_str("requested game pack version is not ready")
+            }
+            Self::SessionLifecycle { source } => {
+                write!(formatter, "invalid session lifecycle: {source}")
+            }
+            Self::SessionInUse => {
+                formatter.write_str("an active or paused session is already in use")
+            }
             Self::PrivacyValidation { source } => {
                 write!(formatter, "invalid privacy input: {source}")
             }
@@ -91,6 +107,7 @@ impl fmt::Display for PersistenceError {
 impl Error for PersistenceError {
     fn source(&self) -> Option<&(dyn Error + 'static)> {
         match self {
+            Self::SessionLifecycle { source } => Some(source),
             Self::PrivacyValidation { source } => Some(source),
             Self::Io { source, .. } => Some(source),
             Self::Replay { source } => Some(source),
