@@ -32,7 +32,7 @@ Manifest đồng bộ game pack, asset, checksum, chữ ký và session summary.
     - Bỏ change `game_pack_removed`, vì nó không idempotent khi áp dụng lại trang. Gỡ game pack được biểu diễn bằng `package_revoked` cho từng version.
     - Idempotency key của summary là `session_id`. Summary không chứa PII.
     - Device auth dùng activation code + refresh token xoay vòng.
-- Chưa có: validator Rust/PHP và generated types (điều kiện hoàn thành cấp module, xem [Contracts plan](../PLAN.md)).
+- Validator Rust/TypeScript/PHP đã khớp toàn bộ fixture hiện có, xem [Contracts plan](../PLAN.md). Generated types thuộc [13.01 contracts-ts](../../packages/PLAN.md).
 
 ## Tài liệu liên quan
 

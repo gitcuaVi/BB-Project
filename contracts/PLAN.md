@@ -26,10 +26,18 @@ contracts/
 
 - [x] Tất cả schema có `schema_version`.
 - [x] Có fixture hợp lệ và không hợp lệ.
-- [ ] Rust/TypeScript/PHP validate cùng kết quả. TypeScript và PHP đã có, 213/213 fixture khớp. **Bị chặn:** validator Rust cần MinGW binutils hoặc MSVC Build Tools, vì crate `jsonschema` kéo theo `getrandom`.
+- [x] Rust/TypeScript/PHP validate cùng kết quả: 305 fixture trên 39 schema top-level khớp `expected_valid`.
 - [x] CI phát hiện breaking change không tăng major version: `npm run check:compat` + [compat/released-schemas.json](./compat/released-schemas.json).
 
 Generated types thuộc work package [13.01 contracts-ts](../packages/PLAN.md), không thuộc điều kiện đóng module này.
+
+## Kết quả validator đa ngôn ngữ
+
+- Rust validator tại `contracts/validators/rust`, chạy bằng `cargo run -p live-quiz-contract-validator --locked`. Đọc schema/fixture local, đăng ký `$id` cho cả shared và top-level, bật `format`, tắt HTTP/file retrieval.
+- Dependency mới `jsonschema` 0.61.2 chỉ thuộc tool kiểm contract; không thêm vào domain hoặc runtime consumer. Lý do và cách chạy Windows GNU: [Rust validator README](./validators/rust/README.md).
+- Điểm chặn toolchain đã giải quyết: `dlltool` của Rust còn cần assembler `as.exe`. Binutils dùng để kiểm thử local nằm trong `target/tooling`; không thay cấu hình máy và không đưa binaries vào Git.
+- Kiểm chứng: 152 test Rust workspace, `cargo fmt --all --check`, Clippy với `-D warnings`; 856 test TypeScript; validator Rust và PHP đều khớp 305 fixture/39 schema. Gate tương thích contract đạt.
+- 5 test của validator bao gồm đối chiếu fixture, format và `$ref`, tên schema có version, metadata fixture/mismatch và từ chối retrieval ngoài registry. CI `rust` chạy lại khi schema, fixture hoặc validator đổi.
 
 ## Tài liệu liên quan
 

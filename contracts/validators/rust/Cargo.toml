@@ -1,0 +1,15 @@
+[package]
+name = "live-quiz-contract-validator"
+version = "0.1.0"
+description = "Offline JSON Schema validator đối chiếu Rust với fixtures chung của TypeScript/PHP."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+jsonschema = { workspace = true }
+serde_json = { workspace = true }
+
+[lints]
+workspace = true

@@ -2,9 +2,9 @@ name: rust
 
 on:
   push:
-    paths: ["crates/**", "contracts/fixtures/**", "Cargo.toml", "Cargo.lock", ".github/workflows/rust.yml"]
+    paths: ["crates/**", "contracts/validators/rust/**", "contracts/json-schema/**", "contracts/fixtures/**", "Cargo.toml", "Cargo.lock", ".github/workflows/rust.yml"]
   pull_request:
-    paths: ["crates/**", "contracts/fixtures/**", "Cargo.toml", "Cargo.lock", ".github/workflows/rust.yml"]
+    paths: ["crates/**", "contracts/validators/rust/**", "contracts/json-schema/**", "contracts/fixtures/**", "Cargo.toml", "Cargo.lock", ".github/workflows/rust.yml"]
 
 jobs:
   rust-checks:
@@ -18,3 +18,4 @@ jobs:
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
       - run: cargo test --workspace --locked
+      - run: cargo run -p live-quiz-contract-validator --locked

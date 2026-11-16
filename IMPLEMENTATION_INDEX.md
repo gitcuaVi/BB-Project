@@ -22,7 +22,7 @@ Tài liệu này là điểm bắt đầu cho toàn bộ quá trình code. Kiế
 
 | Thứ tự | Module | Plan | Phụ thuộc |
 |---:|---|---|---|
-| 00 `[!]` | Contracts | [contracts/PLAN.md](./contracts/PLAN.md) | Không |
+| 00 `[x]` | Contracts | [contracts/PLAN.md](./contracts/PLAN.md) | Không |
 | 01 `[x]` | Rust Domain | [crates/domain/PLAN.md](./crates/domain/PLAN.md) | Contracts |
 | 02 | SQLite Persistence | [crates/persistence-sqlite/PLAN.md](./crates/persistence-sqlite/PLAN.md) | Domain |
 | 03 | Game Engine | [crates/game-engine/PLAN.md](./crates/game-engine/PLAN.md) | Domain, Persistence |
@@ -44,7 +44,7 @@ Tài liệu này là điểm bắt đầu cho toàn bộ quá trình code. Kiế
 
 ### Milestone A — Game chạy hoàn toàn bằng dữ liệu giả
 
-- [ ] Contracts v1 ổn định.
+- [x] Contracts v1 ổn định.
 - [x] Domain chấm exact-word đúng.
 - [ ] Game Engine chạy state machine.
 - [ ] Simulator phát comment giả.

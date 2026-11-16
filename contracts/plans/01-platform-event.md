@@ -18,7 +18,7 @@
 - Schema: [platform-event.v1.schema.json](../json-schema/platform-event.v1.schema.json); mô tả field tại [contracts README](../README.md#platformevent-v1).
 - Fixtures: `fixtures/platform-event/valid` (12) và `fixtures/platform-event/invalid` (19).
 - `occurred_at` (UTC lúc connector nhận, bắt buộc theo Contract rules) tách khỏi `platform_created_at` (optional) và `local_received_at_monotonic_ms` (dùng xếp hạng).
-- Validator TypeScript đã có; validator Rust/PHP chưa có — dùng lại cùng fixtures khi dựng (điều kiện hoàn thành cấp module).
+- Validator Rust/TypeScript/PHP đều dùng cùng schema/fixture và khớp `expected_valid` (nghiệm thu cấp module tại [Contracts plan](../PLAN.md)).
 
 ## Nghiệm thu
 

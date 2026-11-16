@@ -12,7 +12,8 @@ contracts/
 ├── fixtures/scenarios/<flow>/*.json          # chuỗi message + hành động kỳ vọng (conformance)
 ├── openapi/<api>.v<major>.openapi.json       # OpenAPI 3.1; body $ref tới json-schema/
 ├── tools/                                    # script sinh fixture (golden, review diff khi chạy lại)
-└── tests/                                    # contract tests (Node, TypeScript)
+├── tests/                                    # contract tests (Node, TypeScript)
+└── validators/{php,rust}/                     # đối chiếu cùng schema/fixture đa ngôn ngữ
 ```
 
 Mỗi fixture có wrapper dùng chung cho mọi ngôn ngữ:
@@ -244,10 +245,10 @@ Cloud không nhận entitlement do client khai: snapshot ký Ed25519 trên JCS (
 | Ngôn ngữ | Công cụ | Chạy | Trạng thái |
 |---|---|---|---|
 | TypeScript | Ajv 2020 strict | `npm run check` | Có, mọi schema và fixture |
-| PHP | `opis/json-schema` 2.6 | `cd validators/php && composer install && composer check` | Có, 235 fixture của 20 schema khớp `expected_valid` |
-| Rust | — | — | Chưa có: crate `jsonschema` cần `getrandom`/`parking_lot`, không build được trên toolchain GNU hiện tại (thiếu MinGW binutils). `crates/domain/tests/contract_v1.rs` đã round-trip một phần fixture bằng domain type |
+| PHP | `opis/json-schema` 2.6 | `cd validators/php && composer install && composer check` | Có, 305 fixture của 39 schema khớp `expected_valid` |
+| Rust | `jsonschema` 0.61.2, Draft 2020-12 + format validation | Từ repository root: `cargo run -p live-quiz-contract-validator --locked` | Có, cùng 305 fixture của 39 schema khớp `expected_valid` |
 
-Hai validator đều so mỗi fixture với `expected_valid`, nên khớp `expected_valid` nghĩa là các ngôn ngữ cho cùng kết quả.
+Ba validator đều so mỗi fixture với `expected_valid`, nên khớp `expected_valid` nghĩa là các ngôn ngữ cho cùng kết quả. Rust không tải `$ref` bên ngoài registry local. Xem [cách chạy Rust trên Windows GNU](./validators/rust/README.md#windows-gnu) nếu thiếu assembler/linker.
 
 ## Phát hành và breaking change
 
