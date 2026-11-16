@@ -17,9 +17,11 @@ Chi tiết và nghiệm thu: [02.01 — Schema/migrations](./plans/01-schema-mig
 
 ### 02.02 — Repository adapters
 
-- [ ] Implement repository trait do domain/application định nghĩa.
-- [ ] Transaction cho result + leaderboard + event log.
-- [ ] Không để SQL type rò vào domain.
+- [x] Implement repository trait do domain/application định nghĩa.
+- [x] Transaction cho result + leaderboard + event log.
+- [x] Không để SQL type rò vào domain.
+
+Chi tiết và nghiệm thu: [02.02 — Repository adapters](./plans/02-repository-adapters.md). `RoundResultRepository` lưu/đọc kết quả, projection leaderboard và receipt typed; retry an toàn qua restart. 24 test SQLite và 176 test workspace đạt, fmt/Clippy sạch. Quyết định: [ADR 0010](../../docs/decisions/0010-atomic-round-settlement.md). Repository content/session/answer/voice bổ sung theo consumer; không tạo CRUD tổng quát trong 02.02.
 
 ### 02.03 — Snapshot và event log
 
@@ -39,7 +41,7 @@ Chi tiết và nghiệm thu: [02.01 — Schema/migrations](./plans/01-schema-mig
 - Migration chạy được trên database mới và database fixture cũ.
 - Secrets không lưu plaintext trong SQLite.
 
-02.01 đã kiểm database mới, fixture v1, rollback/reapply, lỗi giữa migration và reopen. Transaction result/leaderboard/event log, crash/replay nghiệp vụ và enforcement payload không chứa secrets sẽ được nghiệm thu ở 02.02–02.04; module chưa hoàn tất.
+02.01 đã kiểm database mới, fixture v1, rollback/reapply, lỗi giữa migration và reopen. 02.02 kiểm transaction result/leaderboard/event receipt, crash tại ba điểm trước commit, retry sau restart, stale projection và concurrent writer. Repository chỉ nhận type nghiệp vụ, không có raw JSON/comment/token input. Generic replay/checksum và retention/export/delete còn ở 02.03–02.04; module chưa hoàn tất.
 
 ## Tài liệu liên quan
 

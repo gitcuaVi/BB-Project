@@ -339,6 +339,7 @@ dependencies = [
 name = "live-quiz-persistence-sqlite"
 version = "0.1.0"
 dependencies = [
+ "live-quiz-domain",
  "rusqlite",
  "serde_json",
  "tempfile",

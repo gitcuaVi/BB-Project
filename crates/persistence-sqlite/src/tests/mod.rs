@@ -1,4 +1,5 @@
 mod migrations;
+mod repository;
 mod schema;
 
 use crate::LocalDatabase;

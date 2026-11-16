@@ -11,6 +11,7 @@ pub mod leaderboard;
 pub mod normalization;
 pub mod participant;
 pub mod question;
+pub mod repository;
 pub mod result;
 pub mod round;
 pub mod score;

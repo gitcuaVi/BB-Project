@@ -3,6 +3,11 @@ use std::fmt;
 
 #[derive(Debug)]
 pub enum PersistenceError {
+    SettlementConflict,
+    Serialization {
+        operation: &'static str,
+        source: serde_json::Error,
+    },
     Sqlite {
         operation: &'static str,
         source: rusqlite::Error,
@@ -30,6 +35,10 @@ impl PersistenceError {
 impl fmt::Display for PersistenceError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            Self::SettlementConflict => {
+                formatter.write_str("round settlement conflicts with stored receipt")
+            }
+            Self::Serialization { operation, source } => write!(formatter, "{operation}: {source}"),
             Self::Sqlite { operation, source } => write!(formatter, "{operation}: {source}"),
             Self::UnmanagedDatabase => {
                 formatter.write_str("nonempty database has no migration history")
@@ -53,6 +62,7 @@ impl fmt::Display for PersistenceError {
 impl Error for PersistenceError {
     fn source(&self) -> Option<&(dyn Error + 'static)> {
         match self {
+            Self::Serialization { source, .. } => Some(source),
             Self::Sqlite { source, .. } => Some(source),
             _ => None,
         }
