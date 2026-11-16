@@ -8,13 +8,14 @@ ADR cần tạo trước khi code:
 - [ ] 0002 — Rust domain/game engine.
 - [ ] 0003 — Tauri desktop shell.
 - [ ] 0004 — OBS Browser Source overlay.
-- [ ] 0005 — SQLite event log và snapshot.
+- [x] [0005 — SQLite event log và snapshot](./0005-sqlite-event-log-snapshot.md).
 - [ ] 0006 — Platform connector boundary.
 - [ ] 0007 — OpenAI voice adapter và fallback.
 - [ ] 0008 — Laravel cloud control plane.
 
 ADR đã chấp nhận:
 
+- [0005 — SQLite event log và snapshot](./0005-sqlite-event-log-snapshot.md)
 - [0009 — Entitlement snapshot đã ký và offline grace](./0009-entitlement-snapshot.md)
 
 ## Tài liệu liên quan

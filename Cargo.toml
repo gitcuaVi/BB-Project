@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/domain", "crates/connector-core", "contracts/validators/rust"]
+members = ["crates/domain", "crates/connector-core", "crates/persistence-sqlite", "contracts/validators/rust"]
 
 [workspace.package]
 edition = "2024"
@@ -15,6 +15,9 @@ live-quiz-domain = { path = "crates/domain" }
 unicode-normalization = "0.1.26"
 # Tool kiểm contract Draft 2020-12; tắt HTTP/file retrieval, không đi vào domain/runtime.
 jsonschema = { version = "0.61.2", default-features = false }
+# Local adapter only; bundled SQLite giữ cùng version/feature trên Windows và CI.
+rusqlite = { version = "0.40.2", default-features = false, features = ["bundled"] }
+tempfile = "3"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

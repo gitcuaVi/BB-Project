@@ -1,0 +1,13 @@
+DROP TABLE voice_jobs;
+DROP TABLE leaderboard_entries;
+DROP TABLE round_results;
+DROP TABLE answers;
+DROP TABLE platform_events;
+DROP TABLE rounds;
+DROP TABLE live_sessions;
+DROP TABLE questions;
+DROP TABLE game_packs;
+DROP TABLE content_packages;
+DROP TABLE devices;
+DROP TABLE cloud_accounts;
+DROP TABLE app_settings;
