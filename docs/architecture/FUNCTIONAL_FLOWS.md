@@ -143,8 +143,10 @@ CompleteSession command
 → persist SessionCompleted
 → generate local summary
 → idempotent upload cloud khi online
-→ retention job xử lý raw data
+→ retention job xóa phiên đã kết thúc và hết thời gian giữ
 ```
+
+Local persistence 02.04 không lưu raw chat; raw-comment window mặc định 0 không bật storage. Maintenance batch dùng cutoff UTC được inject, chỉ xóa trọn phiên completed/aborted cùng children và giữ active/paused để không phá recovery. Export lịch sử dùng allowlist và read transaction; manual delete/reset phải chờ Engine kết thúc phiên. Xem [ADR 0012](../decisions/0012-local-retention-privacy.md).
 
 ## Tài liệu liên quan
 

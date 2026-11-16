@@ -3,6 +3,14 @@ use std::fmt;
 
 #[derive(Debug)]
 pub enum PersistenceError {
+    SessionInUse,
+    PrivacyValidation {
+        source: live_quiz_domain::ValidationError,
+    },
+    Io {
+        operation: &'static str,
+        source: std::io::Error,
+    },
     SessionNotFound,
     RecoveryIntegrity {
         operation: &'static str,
@@ -43,6 +51,11 @@ impl PersistenceError {
 impl fmt::Display for PersistenceError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            Self::SessionInUse => formatter.write_str("active or paused session prevents deletion"),
+            Self::PrivacyValidation { source } => {
+                write!(formatter, "invalid privacy input: {source}")
+            }
+            Self::Io { operation, source } => write!(formatter, "{operation}: {source}"),
             Self::SessionNotFound => formatter.write_str("session does not exist"),
             Self::RecoveryIntegrity { operation } => {
                 write!(formatter, "recovery integrity check failed: {operation}")
@@ -78,6 +91,8 @@ impl fmt::Display for PersistenceError {
 impl Error for PersistenceError {
     fn source(&self) -> Option<&(dyn Error + 'static)> {
         match self {
+            Self::PrivacyValidation { source } => Some(source),
+            Self::Io { source, .. } => Some(source),
             Self::Replay { source } => Some(source),
             Self::Serialization { source, .. } => Some(source),
             Self::Sqlite { source, .. } => Some(source),

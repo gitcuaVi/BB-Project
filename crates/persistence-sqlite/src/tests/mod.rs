@@ -1,4 +1,5 @@
 mod migrations;
+mod privacy;
 mod recovery;
 mod repository;
 mod schema;

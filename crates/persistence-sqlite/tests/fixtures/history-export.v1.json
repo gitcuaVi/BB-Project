@@ -1,0 +1,57 @@
+{
+  "format_version": 1,
+  "retention_policy": {
+    "raw_comment_retention_hours": 0,
+    "completed_session_retention_hours": 720
+  },
+  "sessions": [
+    {
+      "session_state": "completed",
+      "started_at": "2026-11-15T00:00:00.000Z",
+      "ended_at": "2026-11-15T00:00:00.000Z",
+      "package_id": "package-1",
+      "game_pack_id": "pack-1",
+      "game_pack_version": "1.0.0",
+      "settled": {
+        "session_id": "session-1",
+        "last_event_sequence": 1,
+        "results": {
+          "round-1": {
+            "answer": "LIGHTER",
+            "winner": {
+              "participant": {
+                "platform": "simulator",
+                "platform_user_id": "viewer-1",
+                "display_name": "Viewer"
+              },
+              "response_time_ms": 1000,
+              "round_score": 100
+            },
+            "correct_users_count": 1,
+            "unique_participants_count": 1,
+            "accepted_comment_count": 1
+          }
+        },
+        "leaderboard": {
+          "snapshot_version": 1,
+          "next_join_order": 1,
+          "participants": [
+            {
+              "participant": {
+                "platform": "simulator",
+                "platform_user_id": "viewer-1",
+                "display_name": "Viewer"
+              },
+              "join_order": 0,
+              "total_score": 100,
+              "correct_answers_count": 1,
+              "total_correct_response_time_ms": 1000
+            }
+          ],
+          "applied_round_ids": ["round-1"],
+          "previous_ranks": []
+        }
+      }
+    }
+  ]
+}

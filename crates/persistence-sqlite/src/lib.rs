@@ -1,8 +1,9 @@
-//! Local SQLite adapter. SQL types stay here; domain owns game rules (02.01–02.03).
+//! Local SQLite adapter. SQL types stay here; domain owns game rules (02.01–02.04).
 
 mod error;
 mod event_log;
 mod migrations;
+pub mod privacy;
 mod recovery;
 mod repository;
 mod snapshots;
@@ -41,6 +42,9 @@ impl LocalDatabase {
         connection
             .pragma_update(None, "foreign_keys", true)
             .map_err(|source| PersistenceError::sql("enable foreign keys", source))?;
+        connection
+            .pragma_update(None, "secure_delete", true)
+            .map_err(|source| PersistenceError::sql("enable secure deletion", source))?;
         migrations::migrate_to(&mut connection, LATEST_SCHEMA_VERSION)?;
         connection
             .pragma_update(None, "journal_mode", "WAL")

@@ -48,7 +48,7 @@ fn upgrade_of_frozen_v1_fixture_preserves_pinned_session_on_reopen() -> TestResu
     connection.execute_batch(include_str!("../../tests/fixtures/schema-v1.sql"))?;
     drop(connection);
     let database = LocalDatabase::open(&path)?;
-    assert_eq!(database.schema_version()?, 2);
+    assert_eq!(database.schema_version()?, LATEST_SCHEMA_VERSION);
     assert!(table_exists(&database.connection, "snapshots")?);
     assert_eq!(
         database.connection.query_row(
@@ -74,7 +74,10 @@ fn upgrade_of_frozen_v1_fixture_preserves_pinned_session_on_reopen() -> TestResu
         1
     );
     drop(database);
-    assert_eq!(LocalDatabase::open(&path)?.schema_version()?, 2);
+    assert_eq!(
+        LocalDatabase::open(&path)?.schema_version()?,
+        LATEST_SCHEMA_VERSION
+    );
     Ok(())
 }
 
@@ -131,7 +134,7 @@ fn failed_upgrade_rolls_back_schema_and_journal_and_can_retry_after_reopen() -> 
     connection.execute_batch("DROP TABLE snapshots;")?;
     drop(connection);
     let database = LocalDatabase::open(&path)?;
-    assert_eq!(database.schema_version()?, 2);
+    assert_eq!(database.schema_version()?, LATEST_SCHEMA_VERSION);
     assert_eq!(
         database
             .connection
@@ -160,14 +163,14 @@ fn refuses_newer_schema_history_gaps_and_modified_migration_sources() -> TestRes
     let mut database = LocalDatabase::in_memory()?;
     database
         .connection
-        .execute_batch("INSERT INTO schema_migrations VALUES (3,'future','','')")?;
+        .execute_batch("INSERT INTO schema_migrations VALUES (4,'future','','')")?;
     assert!(matches!(
         database.migrate_to(2),
-        Err(PersistenceError::NewerSchema { version: 3, .. })
+        Err(PersistenceError::NewerSchema { version: 4, .. })
     ));
     assert!(matches!(
-        database.migrate_to(3),
-        Err(PersistenceError::UnsupportedTarget { target: 3, .. })
+        database.migrate_to(4),
+        Err(PersistenceError::UnsupportedTarget { target: 4, .. })
     ));
     Ok(())
 }

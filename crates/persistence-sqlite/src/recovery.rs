@@ -69,7 +69,7 @@ impl SessionRecoveryRepository for LocalDatabase {
     }
 }
 
-fn recover(
+pub(crate) fn recover(
     connection: &Connection,
     session_id: &SessionId,
 ) -> Result<RecoveryReport, PersistenceError> {

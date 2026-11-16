@@ -33,9 +33,11 @@ Chi tiết và nghiệm thu: [02.03 — Snapshot và event log](./plans/03-snaps
 
 ### 02.04 — Retention và privacy
 
-- [ ] Cấu hình thời gian giữ raw comments.
-- [ ] Job xóa dữ liệu hết hạn theo batch.
-- [ ] Export/delete local data.
+- [x] Cấu hình thời gian giữ raw comments.
+- [x] Job xóa dữ liệu hết hạn theo batch.
+- [x] Export/delete local data.
+
+Chi tiết và nghiệm thu: [02.04 — Retention và privacy](./plans/04-retention-privacy.md). Migration 3 thêm window cho lịch sử terminal session; batch chỉ xóa nguyên phiên đã kết thúc, giữ active/paused. Raw-comment window mặc định 0 và không bật raw storage. Export allowlist qua read transaction và no-clobber publication; delete/reset có guard/idempotency. 60 test SQLite và 218 test Rust workspace đạt; fmt/Clippy sạch. Quyết định: [ADR 0012](../../docs/decisions/0012-local-retention-privacy.md).
 
 ## Nghiệm thu
 
@@ -43,7 +45,9 @@ Chi tiết và nghiệm thu: [02.03 — Snapshot và event log](./plans/03-snaps
 - Migration chạy được trên database mới và database fixture cũ.
 - Secrets không lưu plaintext trong SQLite.
 
-02.01 đã kiểm database mới, fixture v1, rollback/reapply, lỗi giữa migration và reopen. 02.02 kiểm transaction result/leaderboard/event receipt, crash tại ba điểm trước commit, retry sau restart, stale projection và concurrent writer. 02.03 kiểm checksum, replay/fallback, mất event, crash checkpoint và concurrent checkpoint/settlement. Repository chỉ nhận type nghiệp vụ, không có raw JSON/comment/token input. Retention/export/delete còn ở 02.04; module chưa hoàn tất.
+02.01 kiểm database mới, fixture v1, rollback/reapply, lỗi giữa migration và reopen. 02.02 kiểm transaction result/leaderboard/event receipt, crash tại ba điểm trước commit, retry sau restart, stale projection và concurrent writer. 02.03 kiểm checksum, replay/fallback, mất event, crash checkpoint và concurrent checkpoint/settlement. 02.04 kiểm cutoff tới millisecond, cascade, rollback/crash/retry, concurrent batches, export nhất quán/không ghi đè và privacy allowlist. Repository không có input raw JSON/comment/token tùy ý; secrets vẫn nằm trong vault.
+
+Module hoàn tất phạm vi 02.01–02.04 với 3 migrations và 60 test. Scheduler/worker lifecycle, state/timer live, consumer repositories theo command thực và UI export/deletion tích hợp ở Engine/Studio tương ứng; không tự thêm runtime behavior vào adapter.
 
 ## Tài liệu liên quan
 

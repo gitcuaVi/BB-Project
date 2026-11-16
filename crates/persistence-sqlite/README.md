@@ -1,6 +1,6 @@
 # SQLite persistence
 
-Work package 02.01 cung cấp schema và migrations local; 02.02 cung cấp repository kết quả vòng; 02.03 cung cấp snapshot/checksum và replay settled session. `LocalDatabase::open(path)` tạo/nâng cấp database; `in_memory()` dùng cho test. Connection nằm trong adapter, không lộ SQL type vào domain. Retention/export/delete workflow (02.04) chưa triển khai.
+Work package 02.01 cung cấp schema/migrations local; 02.02 cung cấp repository kết quả vòng; 02.03 cung cấp snapshot/checksum và replay; 02.04 cung cấp retention, history export và logical deletion. `LocalDatabase::open(path)` tạo/nâng cấp database; `in_memory()` dùng cho test. Connection nằm trong adapter, không lộ SQL type vào domain.
 
 ## Repository kết quả vòng
 
@@ -20,6 +20,18 @@ Recovery kiểm checksum, metadata, schema version, sequence liên tục, sessio
 
 Hiện chỉ hỗ trợ receipt `round_result_committed` v1. Recovery khôi phục projection các vòng đã chốt, giữ join order/previous ranks/tie-break; không chấm lại, chuyển state live, tự resume timer hoặc thay đổi SQL projection. Clock epoch được giữ để Engine xử lý restart tại 03.05; không serialize `Instant`. Không có public raw append/update/delete API. Xem [02.03](./plans/03-snapshot-event-log.md) và [ADR 0011](../../docs/decisions/0011-settled-session-recovery.md).
 
+## Retention và privacy
+
+`privacy::RetentionPolicy::new(raw_comment_hours, completed_session_hours)` validate cấu hình; `retention_policy()` đọc và `set_retention_policy(policy)` lưu idempotent. Raw-comment window mặc định 0, tối đa 8760 giờ; hiện không có raw-comment table/writer, nên đặt khác 0 không bật lưu chat. Session window mặc định 720 giờ (30 ngày), tối đa 87600 giờ; 0 nghĩa hết hạn ngay khi đã kết thúc.
+
+`purge_expired_sessions(RetentionTime::from_unix_seconds(utc_seconds)?, RetentionBatchSize::new(10)?)` chạy một batch 1–100 phiên trong transaction IMMEDIATE. Caller inject UTC và gọi batch trên persistence worker; có thể dừng giữa các batch khi `has_more_expired_sessions` còn true. Chỉ xóa completed/aborted có ended_at parse được và ≤ cutoff, giữ active/paused, timestamp tương lai/không parse được. Xóa cả session/children qua FK, không cắt riêng event/snapshot để replay phiên còn giữ vẫn đúng. Raw-comment window không thay thế session retention.
+
+`export_local_data(path)` xuất history JSON nội bộ version 1 từ một read transaction nhất quán: policy, session metadata, version nội dung đã pin và result/leaderboard đã validate. Không dump SQL/account/device/vault references, manifest/question JSON tùy ý hoặc raw platform payload. Đây là history export, không phải full database backup/import. Stream từng session vào temporary file cùng thư mục, flush/sync rồi publish no-clobber; lỗi không để file đích dở dang và không ghi đè file có sẵn. `ExportSummary` trả số session và số snapshot bị reject/fallback. Journal lỗi làm toàn bộ export thất bại, không bỏ qua session.
+
+`delete_local_session(&session_id)` trả `Deleted`/`AlreadyAbsent`; từ chối active/paused với `SessionInUse`. `delete_all_local_data()` từ chối khi có phiên đang dùng, rồi xóa history/cache/account/device/checkpoint và reset settings về defaults trong một transaction; schema/migration journal vẫn giữ. Các thao tác này không tự kết thúc phiên, xóa OS vault credentials, cloud data hoặc file export/backup. Caller phải kết thúc phiên qua Engine trước khi reset.
+
+Connection bật `secure_delete=ON`; logical deletion vẫn chịu vòng đời WAL/readers, filesystem backups và media, không cam kết forensic erasure. Không chạy retention job trên database thật trong quá trình kiểm thử; tests dùng database tạm. Xem [02.04](./plans/04-retention-privacy.md) và [ADR 0012](../../docs/decisions/0012-local-retention-privacy.md).
+
 ## Schema
 
 | Version | Bảng | Ý nghĩa |
@@ -30,6 +42,7 @@ Hiện chỉ hỗ trợ receipt `round_result_committed` v1. Recovery khôi ph�
 | 1 | `platform_events`, `answers` | Dedup metadata và kết quả đánh giá do domain cung cấp; không lưu raw chat |
 | 1 | `round_results`, `leaderboard_entries`, `voice_jobs` | Result/leaderboard có repository 02.02; voice workflow triển khai theo consumer |
 | 2 | `event_log`, `snapshots`, `sync_checkpoints` | Sequence theo session, snapshot/checksum và cursor theo device/feed |
+| 3 | Policy và index | `app_settings.completed_session_retention_hours`, partial index `live_sessions_retention` |
 
 - `platform_events_dedup`: unique `(platform, event_id)`, kể cả event bị gửi lại ở session khác trong khi bản ghi cũ còn được giữ.
 - `answers_round_user`: `(round_id, platform_user_id)` cho tra cứu đáp án; identity vẫn bao gồm platform. Không có unique theo user/round vì policy cho phép nhiều lần trả lời thuộc domain.
@@ -40,7 +53,7 @@ Hiện chỉ hỗ trợ receipt `round_result_committed` v1. Recovery khôi ph�
 
 ## Migration và độ bền
 
-Connection bật foreign keys, busy timeout 5 giây, WAL (file database) và `synchronous=FULL`. In-memory database dùng journal `memory` của SQLite.
+Connection bật foreign keys, secure deletion, busy timeout 5 giây, WAL (file database) và `synchronous=FULL`. In-memory database dùng journal `memory` của SQLite.
 
 Mỗi lần gọi migration chạy trong một transaction IMMEDIATE. Journal và toàn bộ schema thay đổi cùng commit/rollback. Gọi lại version hiện tại là no-op sau khi kiểm lịch sử. Database không có lịch sử nhưng đã chứa bảng, journal thiếu/sai hoặc version mới hơn binary đều bị từ chối bằng `PersistenceError` có kiểu và source error.
 
@@ -60,7 +73,7 @@ Bundled SQLite cần C compiler. Trên Windows GNU có thể dùng [w64devkit](h
 
 Fixture `tests/fixtures/schema-v1.sql` là bản SQL cố định của schema v1, journal và session mẫu để kiểm nâng cấp. Nó chứa placeholder JSON tối thiểu nhằm kiểm storage/migration, không phải content package hợp lệ để activate. Không sinh lại fixture khi sửa migration; thêm migration mới nếu đã phát hành.
 
-41 test bao gồm database mới, reopen file, fixture v1, down/up, rollback khi lỗi giữa migration, journal drift/gap/newer version, unmanaged database, unique/index query plan, foreign key, CHECK, cascade và cấu hình durability; cùng atomic settlement, retry/stale/conflict, snapshot checksum/fallback, replay, concurrent writer/checkpoint và subprocess crash trước commit. CI `rust` tự chạy crate này qua workspace. Domain có thêm 6 test recovery, gồm property replay 250 seed ở đầu/giữa/cuối journal.
+60 test bao gồm database mới, reopen file, fixture v1, migration up/down/failure, journal drift/gap/newer version, unmanaged database, unique/index query plan, FK/CHECK/cascade và durability; cùng atomic settlement, snapshot/checksum/replay, retention boundaries, privacy export/reset, concurrent writer/batch/checkpoint và subprocess crash trước commit. Fixture export v1 giữ ổn định format history nội bộ. CI `rust` tự chạy crate này qua workspace; tổng Rust workspace 218 test đạt. Domain có 6 test recovery, gồm property replay 250 seed ở đầu/giữa/cuối journal.
 
 ## Dependency
 
@@ -68,7 +81,8 @@ Fixture `tests/fixtures/schema-v1.sql` là bản SQL cố định của schema v
 - `live-quiz-domain`: implement port phía core, dùng kết quả/leaderboard đã validate; không đảo dependency.
 - `serde_json`: encode/decode settlement/result typed trong adapter, đồng thời kiểm vocabulary schema SQL trong test.
 - `sha2` 0.10.9: SHA-256 cho snapshot envelope, chỉ dùng ở adapter; xem [ADR 0011](../../docs/decisions/0011-settled-session-recovery.md).
-- `tempfile` chỉ cho test: reopen, concurrent connections và crash recovery trên file thật.
+- `tempfile`: runtime export qua temporary file cùng thư mục và no-clobber publication; vẫn dùng cho reopen/concurrency/crash tests. Dependency đã có trong lock, không thêm crate mới.
+- `serde`: derive export DTO có allowlist và policy có constructor validation; xem [ADR 0012](../../docs/decisions/0012-local-retention-privacy.md).
 
 ## Tài liệu liên quan
 
@@ -76,6 +90,8 @@ Fixture `tests/fixtures/schema-v1.sql` là bản SQL cố định của schema v
 - [02.01 Schema/migrations](./plans/01-schema-migrations.md)
 - [02.02 Repository adapters](./plans/02-repository-adapters.md)
 - [02.03 Snapshot/event log](./plans/03-snapshot-event-log.md)
+- [02.04 Retention/privacy](./plans/04-retention-privacy.md)
+- [ADR 0012](../../docs/decisions/0012-local-retention-privacy.md)
 - [ADR 0011](../../docs/decisions/0011-settled-session-recovery.md)
 - [ADR 0010](../../docs/decisions/0010-atomic-round-settlement.md)
 - [ADR 0005](../../docs/decisions/0005-sqlite-event-log-snapshot.md)

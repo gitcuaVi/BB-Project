@@ -167,6 +167,7 @@ fn file_connections_enable_foreign_keys_wal_and_full_durability_after_reopen() -
             ("foreign_keys", 1),
             ("synchronous", 2),
             ("busy_timeout", 5000),
+            ("secure_delete", 1),
         ] {
             let actual: i64 = database
                 .connection
