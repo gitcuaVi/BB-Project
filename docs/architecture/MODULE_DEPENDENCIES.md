@@ -48,7 +48,7 @@ Mũi tên thể hiện module bên trái/đầu mũi tên được module kia s�
 - Adapter import core trait/type.
 - `persistence-sqlite` implement `SessionStore` và `RoundStore` do `game-engine` sở hữu; Engine không import SQLite. Lifecycle audit/final snapshot theo [ADR 0013](../decisions/0013-session-lifecycle-engine.md); round projection/settlement/voice/audit nguyên tử theo [ADR 0014](../decisions/0014-round-runtime-monotonic.md).
 - Game Engine gọi domain service.
-- Game Engine dùng trait `PlatformConnector` và type `PlatformEvent` của `connector-core` (không import connector nền tảng cụ thể).
+- Game Engine dùng trait `PlatformConnector` và type `PlatformEvent` của `connector-core` (không import connector nền tảng cụ thể). 03.03 đã thêm dependency vào Connector Core để validate common event và bounded routing; serde_json dùng decode contract ở Engine boundary, theo [ADR 0015](../decisions/0015-bounded-event-ingestion.md).
 - Local API gọi application command của Game Engine.
 - UI import generated contract types.
 - Cloud và local cùng implement contract đã version.

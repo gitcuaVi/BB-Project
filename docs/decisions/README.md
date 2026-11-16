@@ -22,6 +22,7 @@ ADR đã chấp nhận:
 - [0012 — Local retention, export và deletion](./0012-local-retention-privacy.md)
 - [0013 — Session lifecycle Engine và durable audit](./0013-session-lifecycle-engine.md)
 - [0014 — Round runtime, monotonic deadline và atomic settlement](./0014-round-runtime-monotonic.md)
+- [0015 — Bounded PlatformEvent ingestion và receive-time ordering](./0015-bounded-event-ingestion.md)
 
 ## Tài liệu liên quan
 

@@ -1,8 +1,9 @@
-//! Sole lifecycle owner. No SQL, UI, platform SDK or direct clock reads (03.01).
+//! Session/round owner and bounded event ingress. No SQL, UI, platform SDK or direct clock reads.
 
 mod engine;
 mod error;
 mod event;
+pub mod ingestion;
 pub mod rounds;
 mod snapshot;
 mod types;

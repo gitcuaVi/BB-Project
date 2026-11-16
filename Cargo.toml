@@ -13,6 +13,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 live-quiz-domain = { path = "crates/domain" }
 live-quiz-game-engine = { path = "crates/game-engine" }
+live-quiz-connector-core = { path = "crates/connector-core" }
 unicode-normalization = "0.1.26"
 # Tool kiểm contract Draft 2020-12; tắt HTTP/file retrieval, không đi vào domain/runtime.
 jsonschema = { version = "0.61.2", default-features = false }

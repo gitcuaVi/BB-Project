@@ -85,6 +85,10 @@ Platform API
 
 Thứ tự thắng dựa trên thời điểm local nhận event, không dựa trên UI timestamp.
 
+03.03 đã triển khai common PlatformEvent JSON validation, bounded FIFO gắn session/platform/room/epoch và local receive stamp trước parse/queue. Payload tối đa 16 KiB, queue tối đa 4096; overflow drop newest trả Backpressure để worker giảm intake, quarantine tối đa 128 mã lỗi không raw payload. Metrics accepted/rejected/dropped/duplicate và high watermark không có identity labels.
+
+Worker drain theo budget, mở countdown bằng receipt time và chỉ poll đóng/chấm vòng khi queue hết. Comment giữ round ID lúc nhận; stale round/session bị reject. Gift/engagement chỉ đăng ký participant, status chỉ thông báo health, không award hoặc chuyển game state. Retry comment cùng ID/payload/stamp trong vòng không thêm answer; durable dedup/reconnect/expiration thuộc 03.04, unified recovery thuộc 03.05. Queue/answer buffer còn volatile, chưa có connector network/Local API end-to-end. Xem [ADR 0015](../decisions/0015-bounded-event-ingestion.md).
+
 ## 6. Công bố kết quả bằng giọng nói
 
 ```text
