@@ -3,6 +3,9 @@ use std::fmt;
 
 #[derive(Debug)]
 pub enum PersistenceError {
+    RoundLifecycle {
+        source: live_quiz_game_engine::rounds::RoundError,
+    },
     SessionConflict,
     GamePackUnavailable,
     SessionLifecycle {
@@ -56,6 +59,9 @@ impl PersistenceError {
 impl fmt::Display for PersistenceError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            Self::RoundLifecycle { source } => {
+                write!(formatter, "invalid round lifecycle: {source}")
+            }
             Self::SessionConflict => {
                 formatter.write_str("session revision or command conflicts with durable lifecycle")
             }
@@ -107,6 +113,7 @@ impl fmt::Display for PersistenceError {
 impl Error for PersistenceError {
     fn source(&self) -> Option<&(dyn Error + 'static)> {
         match self {
+            Self::RoundLifecycle { source } => Some(source),
             Self::SessionLifecycle { source } => Some(source),
             Self::PrivacyValidation { source } => Some(source),
             Self::Io { source, .. } => Some(source),

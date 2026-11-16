@@ -6,6 +6,7 @@ mod migrations;
 pub mod privacy;
 mod recovery;
 mod repository;
+mod rounds;
 mod sessions;
 mod snapshots;
 

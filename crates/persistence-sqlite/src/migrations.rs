@@ -1,7 +1,7 @@
 use crate::PersistenceError;
 use rusqlite::{Connection, TransactionBehavior, params};
 
-pub const LATEST_SCHEMA_VERSION: u32 = 4;
+pub const LATEST_SCHEMA_VERSION: u32 = 5;
 
 struct Migration {
     version: u32,
@@ -34,6 +34,12 @@ const MIGRATIONS: &[Migration] = &[
         name: "session_lifecycle",
         up: include_str!("../migrations/0004_session_lifecycle.up.sql"),
         down: include_str!("../migrations/0004_session_lifecycle.down.sql"),
+    },
+    Migration {
+        version: 5,
+        name: "round_runtime",
+        up: include_str!("../migrations/0005_round_runtime.up.sql"),
+        down: include_str!("../migrations/0005_round_runtime.down.sql"),
     },
 ];
 

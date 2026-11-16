@@ -85,6 +85,8 @@ impl SessionEventKind {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SessionEvent {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) round_stop: Option<crate::rounds::RoundEvent>,
     pub(crate) schema_version: u32,
     pub(crate) command: SessionCommand,
     pub(crate) event_kind: SessionEventKind,
@@ -103,6 +105,9 @@ impl SessionEvent {
     }
     pub fn snapshot(&self) -> &SessionSnapshot {
         &self.snapshot
+    }
+    pub fn round_stop(&self) -> Option<&crate::rounds::RoundEvent> {
+        self.round_stop.as_ref()
     }
     /// Validates ordered replay without consulting current cache readiness or changing state.
     pub fn validate_after(&self, previous: Option<&SessionSnapshot>) -> Result<(), SessionError> {
@@ -127,6 +132,8 @@ impl SessionEvent {
                     || after.revision.get() != 1
                     || after.started_at != self.occurred_at
                     || !after.leaderboard.participants.is_empty()
+                    || after.round_sequence.get() != 0
+                    || self.round_stop.is_some()
                 {
                     return Err(SessionError::InvalidEvent);
                 }
@@ -147,6 +154,7 @@ impl SessionEvent {
                     || after.started_at != before.started_at
                     || after.revision != before.revision.next()?
                     || after.state() != transition.target(before.state())?
+                    || after.round_sequence < before.round_sequence
                 {
                     return Err(SessionError::InvalidEvent);
                 }
@@ -162,6 +170,20 @@ impl SessionEvent {
             _ => return Err(SessionError::InvalidEvent),
         }
         let ended = after.state().is_terminal().then_some(self.occurred_at);
+        if let Some(stop) = &self.round_stop {
+            if !matches!(
+                self.command,
+                SessionCommand::Transition {
+                    transition: SessionTransition::Abort { .. },
+                    ..
+                }
+            ) || stop.checkpoint().session_id() != after.session_id()
+                || stop.checkpoint().sequence() != after.round_sequence
+                || !matches!(stop.cause(),crate::rounds::RoundCause::SessionAborted{command_id} if command_id==self.command.command_id())
+            {
+                return Err(SessionError::InvalidEvent);
+            }
+        }
         if after.ended_at != ended {
             return Err(SessionError::InvalidEvent);
         }

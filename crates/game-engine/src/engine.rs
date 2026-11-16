@@ -9,6 +9,12 @@ use live_quiz_domain::{Leaderboard, Participant, SessionId};
 
 pub trait SessionStore {
     type Error: std::error::Error;
+    fn load_round_checkpoint(
+        &mut self,
+        _session_id: &SessionId,
+    ) -> Result<Option<crate::rounds::RoundCheckpoint>, Self::Error> {
+        Ok(None)
+    }
     fn load_open_session(&mut self) -> Result<Option<SessionSnapshot>, Self::Error>;
     fn find_session_command(
         &mut self,
@@ -26,9 +32,10 @@ pub trait SessionStore {
 
 #[derive(Debug)]
 pub struct SessionEngine<S> {
-    store: S,
-    current: Option<SessionSnapshot>,
-    leaderboard: Leaderboard,
+    pub(crate) store: S,
+    pub(crate) current: Option<SessionSnapshot>,
+    pub(crate) leaderboard: Leaderboard,
+    pub(crate) round: crate::rounds::RoundRuntime,
 }
 impl<S: SessionStore> SessionEngine<S> {
     /// Reads unfinished lifecycle only. Does not emit a transition or resume timer/audio.
@@ -41,16 +48,44 @@ impl<S: SessionStore> SessionEngine<S> {
             }
             None => Leaderboard::new(),
         };
+        let checkpoint = match &current {
+            Some(snapshot) => store
+                .load_round_checkpoint(snapshot.session_id())
+                .map_err(EngineError::Store)?,
+            None => None,
+        };
+        let recovery_required = checkpoint.as_ref().is_some_and(|r| !r.is_finished());
+        if current
+            .as_ref()
+            .map(|s| s.round_sequence().get())
+            .unwrap_or(0)
+            != checkpoint.as_ref().map(|r| r.sequence().get()).unwrap_or(0)
+        {
+            return Err(crate::rounds::RoundError::InvalidCheckpoint.into());
+        }
         Ok(Self {
             store,
             current,
             leaderboard,
+            round: crate::rounds::RoundRuntime {
+                checkpoint,
+                answers: Vec::new(),
+                recovery_required,
+            },
         })
     }
     pub fn snapshot(&self) -> Option<SessionSnapshot> {
         self.current.as_ref().map(|snapshot| {
             let mut snapshot = snapshot.clone();
             snapshot.leaderboard = self.leaderboard.snapshot();
+            if let Some(round) = &self.round.checkpoint {
+                snapshot.round_sequence = round.sequence();
+                snapshot.round_state = if snapshot.state().is_terminal() {
+                    live_quiz_domain::RoundState::Idle
+                } else {
+                    round.state()
+                };
+            }
             snapshot
         })
     }
@@ -95,6 +130,8 @@ impl<S: SessionStore> SessionEngine<S> {
                     .load_ready_game_pack(game_pack_id, game_pack_version)
                     .map_err(EngineError::Store)?;
                 SessionSnapshot {
+                    round_sequence: EventSequence::ZERO,
+                    round_state: live_quiz_domain::RoundState::Idle,
                     session_id: SessionId::new(command_id.as_str()).map_err(SessionError::from)?,
                     revision: EventSequence::ZERO.next().map_err(SessionError::from)?,
                     session_state: SessionState::Active,
@@ -117,9 +154,21 @@ impl<S: SessionStore> SessionEngine<S> {
                 if expected_state.is_some() && *expected_state != Some(snapshot.state()) {
                     return Err(SessionError::ExpectedStateMismatch.into());
                 }
+                if !matches!(transition, crate::SessionTransition::Abort { .. })
+                    && self
+                        .round
+                        .checkpoint
+                        .as_ref()
+                        .is_some_and(|round| !round.is_finished())
+                {
+                    return Err(crate::rounds::RoundError::RoundInProgress.into());
+                }
                 snapshot.session_state = transition.target(snapshot.state())?;
                 snapshot.revision = snapshot.revision.next().map_err(SessionError::from)?;
                 snapshot.ended_at = snapshot.state().is_terminal().then_some(now);
+                if snapshot.state().is_terminal() {
+                    snapshot.round_state = live_quiz_domain::RoundState::Idle;
+                }
                 snapshot
             }
         };
@@ -128,7 +177,23 @@ impl<S: SessionStore> SessionEngine<S> {
         } else {
             self.current.as_ref()
         };
+        let round_stop = if matches!(
+            &command,
+            SessionCommand::Transition {
+                transition: crate::SessionTransition::Abort { .. },
+                ..
+            }
+        ) {
+            self.prepare_round_stop(command.command_id())?
+        } else {
+            None
+        };
+        let mut snapshot = snapshot;
+        if let Some(stop) = &round_stop {
+            snapshot.round_sequence = stop.checkpoint().sequence();
+        }
         let event = SessionEvent {
+            round_stop,
             schema_version: 1,
             event_kind: command.event_kind(),
             command,
@@ -147,6 +212,14 @@ impl<S: SessionStore> SessionEngine<S> {
         self.leaderboard =
             Leaderboard::restore(event.snapshot.leaderboard.clone()).map_err(SessionError::from)?;
         self.current = Some(event.snapshot.clone());
+        if matches!(&event.command, SessionCommand::Start { .. }) {
+            self.round = Default::default();
+        }
+        if let Some(stop) = &event.round_stop {
+            self.round.checkpoint = Some(stop.checkpoint().clone());
+            self.round.answers.clear();
+            self.round.recovery_required = false;
+        }
         Ok(outcome)
     }
 
@@ -170,12 +243,13 @@ impl<S: SessionStore> SessionEngine<S> {
         Ok(self.leaderboard.record_participation(participant))
     }
 
-    fn refresh_if_changed(&mut self) -> Result<(), EngineError<S::Error>> {
+    pub(crate) fn refresh_if_changed(&mut self) -> Result<(), EngineError<S::Error>> {
         let latest = self.store.load_open_session().map_err(EngineError::Store)?;
         match (&self.current, &latest) {
             (Some(current), Some(latest))
                 if current.session_id() == latest.session_id()
-                    && current.revision() == latest.revision() =>
+                    && current.revision() == latest.revision()
+                    && current.round_sequence() == latest.round_sequence() =>
             {
                 return Ok(());
             }
@@ -189,8 +263,30 @@ impl<S: SessionStore> SessionEngine<S> {
             }
             None => Leaderboard::new(),
         };
+        let checkpoint = match &latest {
+            Some(s) => self
+                .store
+                .load_round_checkpoint(s.session_id())
+                .map_err(EngineError::Store)?,
+            None => None,
+        };
+        if latest
+            .as_ref()
+            .map(|s| s.round_sequence().get())
+            .unwrap_or(0)
+            != checkpoint.as_ref().map(|r| r.sequence().get()).unwrap_or(0)
+        {
+            return Err(crate::rounds::RoundError::InvalidCheckpoint.into());
+        }
         self.current = latest;
         self.leaderboard = board;
+        self.round.checkpoint = checkpoint;
+        self.round.answers.clear();
+        self.round.recovery_required = self
+            .round
+            .checkpoint
+            .as_ref()
+            .is_some_and(|r| !r.is_finished());
         Ok(())
     }
 }

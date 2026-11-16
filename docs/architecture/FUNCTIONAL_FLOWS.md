@@ -64,7 +64,9 @@ PrepareRound
 → next round
 ```
 
-Game Engine là owner của mọi transition.
+Game Engine là owner của mọi transition. Core 03.02 đã triển khai Prepare → preparing, Start → countdown, worker poll → accepting_answers → scoring → announcing, voice ack/timeout → showing_result. RoundClock được inject với monotonic ms/epoch; mỗi poll tối đa một transition. Poll trễ không kéo dài cửa sổ; answer tại accept_until vẫn hợp lệ nên auto-close chỉ khi now > accept_until. Manual Close không đổi duration dùng tính speed bonus; Skip trước settlement không cộng điểm và tiêu thụ câu.
+
+Domain quyết định đúng/sai/nhanh nhất từ AnswerEvent typed trong buffer tối đa 10000. Round projection/result/leaderboard/receipt/voice job/audit cùng transaction, sau commit mới publish. Không ghi raw answer vào SQLite. Platform ingestion/network/durable dedup thuộc 03.03; Local API mapping 05 và audio runtime 10 chưa tích hợp. Pause/Complete chỉ khi idle/showing_result; Abort stop vòng và lifecycle/final snapshot nguyên tử, giữ điểm đã chốt. Restart vòng dở chỉ safe skip/abort, không tự resume timer/audio hoặc chấm từ buffer rỗng. Xem [03.02 transition table và overlay behavior](../../crates/game-engine/plans/02-round-state.md).
 
 ## 5. Nhận bình luận
 
@@ -86,8 +88,8 @@ Thứ tự thắng dựa trên thời điểm local nhận event, không dựa t
 ## 6. Công bố kết quả bằng giọng nói
 
 ```text
-RoundResult committed
-→ VoiceJob created
+RoundResult + leaderboard + VoiceJob queued + round audit committed atomically
+→ Game Engine publish ANNOUNCING
 → sanitize winner display name
 → deterministic announcement template
 → OpenAI adapter tạo audio chunks
@@ -98,7 +100,7 @@ RoundResult committed
 → Game Engine tiếp tục
 ```
 
-Nếu OpenAI lỗi: local TTS → prerecorded clip → skip voice sau timeout. RoundResult không thay đổi.
+Nếu OpenAI lỗi: local TTS → prerecorded clip → skip voice sau timeout. RoundResult không thay đổi. 03.02 đã có job/status/ack/timeout: stale/duplicate ack không chuyển lại state, ack sau deadline được normalize timed_out kể cả chưa poll. Việc tạo/phát audio và fallback thuộc module 10; UI chỉ render Engine state.
 
 ## 7. Overlay reconnect
 

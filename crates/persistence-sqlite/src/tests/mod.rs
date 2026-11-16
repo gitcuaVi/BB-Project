@@ -2,6 +2,7 @@ mod migrations;
 mod privacy;
 mod recovery;
 mod repository;
+mod rounds;
 mod schema;
 mod sessions;
 

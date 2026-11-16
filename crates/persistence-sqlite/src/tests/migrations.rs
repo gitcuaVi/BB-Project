@@ -163,14 +163,14 @@ fn refuses_newer_schema_history_gaps_and_modified_migration_sources() -> TestRes
     let mut database = LocalDatabase::in_memory()?;
     database
         .connection
-        .execute_batch("INSERT INTO schema_migrations VALUES (5,'future','','')")?;
+        .execute_batch("INSERT INTO schema_migrations VALUES (6,'future','','')")?;
     assert!(matches!(
         database.migrate_to(2),
-        Err(PersistenceError::NewerSchema { version: 5, .. })
+        Err(PersistenceError::NewerSchema { version: 6, .. })
     ));
     assert!(matches!(
-        database.migrate_to(5),
-        Err(PersistenceError::UnsupportedTarget { target: 5, .. })
+        database.migrate_to(6),
+        Err(PersistenceError::UnsupportedTarget { target: 6, .. })
     ));
     Ok(())
 }

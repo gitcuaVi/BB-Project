@@ -65,12 +65,14 @@ impl From<LeaderboardError> for SessionError {
 
 #[derive(Debug)]
 pub enum EngineError<E> {
+    Round(crate::rounds::RoundError),
     Session(SessionError),
     Store(E),
 }
 impl<E: Error> fmt::Display for EngineError<E> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            Self::Round(source) => write!(f, "{source}"),
             Self::Session(source) => write!(f, "{source}"),
             Self::Store(source) => write!(f, "persist session lifecycle: {source}"),
         }
@@ -79,6 +81,7 @@ impl<E: Error> fmt::Display for EngineError<E> {
 impl<E: Error + 'static> Error for EngineError<E> {
     fn source(&self) -> Option<&(dyn Error + 'static)> {
         match self {
+            Self::Round(source) => Some(source),
             Self::Session(source) => Some(source),
             Self::Store(source) => Some(source),
         }
@@ -87,5 +90,10 @@ impl<E: Error + 'static> Error for EngineError<E> {
 impl<E> From<SessionError> for EngineError<E> {
     fn from(value: SessionError) -> Self {
         Self::Session(value)
+    }
+}
+impl<E> From<crate::rounds::RoundError> for EngineError<E> {
+    fn from(value: crate::rounds::RoundError) -> Self {
+        Self::Round(value)
     }
 }

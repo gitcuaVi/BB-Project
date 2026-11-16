@@ -49,7 +49,9 @@ Chi tiết và nghiệm thu: [02.04 — Retention và privacy](./plans/04-retent
 
 Module hoàn tất phạm vi 02.01–02.04 với 3 migrations và 60 test. Scheduler/worker lifecycle, state/timer live, consumer repositories theo command thực và UI export/deletion tích hợp ở Engine/Studio tương ứng; không tự thêm runtime behavior vào adapter.
 
-Consumer 03.01 đã thêm `SessionStore` adapter và migration 4 cho lifecycle audit/final snapshot. Core Engine quyết định transition, adapter giữ metadata/event/final snapshot nguyên tử, CAS revision và single-open-session guard. Replay kiểm checksum/state/pin/projection; retention/delete/reset cascade các bảng mới. Hiện có 4 migrations, 73 test SQLite và 243 test Rust workspace đạt; xem [03.01](../game-engine/plans/01-session-state.md) và [ADR 0013](../../docs/decisions/0013-session-lifecycle-engine.md). Recovery settlement 02.03 giữ nguyên format/API.
+Consumer 03.01 đã thêm `SessionStore` adapter và migration 4 cho lifecycle audit/final snapshot. Core Engine quyết định transition, adapter giữ metadata/event/final snapshot nguyên tử, CAS revision và single-open-session guard. Replay kiểm checksum/state/pin/projection; retention/delete/reset cascade các bảng mới. Tại mốc 03.01 có 4 migrations, 73 test SQLite và 243 test Rust workspace đạt; xem [03.01](../game-engine/plans/01-session-state.md) và [ADR 0013](../../docs/decisions/0013-session-lifecycle-engine.md). Recovery settlement 02.03 giữ nguyên format/API.
+
+Consumer 03.02 thêm `RoundStore` và migration 5 `round_audit`: round projection/settlement/leaderboard/receipt/voice/audit cùng transaction; Abort commit round stop cùng lifecycle/final snapshot. Writer settlement 02.02 dùng lại outer transaction, không đổi format/API recovery 02.03. Replay có causal lifecycle/round cursor, kiểm journal/projection/result/voice; restart vòng dở chỉ safe skip/abort, không chấm từ buffer rỗng. Không lưu raw answer. Hiện có 5 migrations, 89 test SQLite và 272 test Rust workspace đạt; fmt/Clippy sạch. Xem [03.02](../game-engine/plans/02-round-state.md) và [ADR 0014](../../docs/decisions/0014-round-runtime-monotonic.md).
 
 ## Tài liệu liên quan
 

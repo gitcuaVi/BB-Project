@@ -9,6 +9,10 @@ pub const MAX_SESSION_PARTICIPANTS: usize = 10_000;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(try_from = "SnapshotRecord")]
 pub struct SessionSnapshot {
+    #[serde(default = "zero_sequence", skip_serializing_if = "is_zero")]
+    pub(crate) round_sequence: EventSequence,
+    #[serde(default = "idle", skip_serializing_if = "is_idle")]
+    pub(crate) round_state: RoundState,
     pub(crate) session_id: SessionId,
     pub(crate) revision: EventSequence,
     pub(crate) session_state: SessionState,
@@ -40,7 +44,29 @@ impl SessionSnapshot {
         &self.leaderboard
     }
     pub fn round_state(&self) -> RoundState {
-        RoundState::Idle
+        self.round_state
+    }
+    pub fn round_sequence(&self) -> EventSequence {
+        self.round_sequence
+    }
+    /// Adapter merges a validated round checkpoint newer than the lifecycle checkpoint.
+    pub fn with_round_checkpoint(
+        mut self,
+        round: &crate::rounds::RoundCheckpoint,
+    ) -> Result<Self, crate::rounds::RoundError> {
+        round.validate()?;
+        if round.session_id() != self.session_id()
+            || round.package_id() != self.game_pack().package_id()
+            || round.sequence() < self.round_sequence
+        {
+            return Err(crate::rounds::RoundError::InvalidCheckpoint);
+        }
+        if round.sequence() > self.round_sequence {
+            self.round_sequence = round.sequence();
+            self.leaderboard = round.leaderboard().clone();
+            self.round_state = round.state();
+        }
+        Ok(self)
     }
     pub fn validate(&self) -> Result<(), SessionError> {
         let board = Leaderboard::restore(self.leaderboard.clone())?;
@@ -49,13 +75,15 @@ impl SessionSnapshot {
             || self.session_state.is_terminal() != self.ended_at.is_some()
             || snapshot.participants.len() > MAX_SESSION_PARTICIPANTS
             || snapshot.next_join_order != snapshot.participants.len() as u64
-            || !snapshot.applied_round_ids.is_empty()
-            || !snapshot.previous_ranks.is_empty()
-            || snapshot.participants.iter().any(|participant| {
-                participant.total_score.get() != 0
-                    || participant.correct_answers_count.get() != 0
-                    || participant.total_correct_response_time_ms.get() != 0
-            })
+            || (self.session_state.is_terminal() && self.round_state != RoundState::Idle)
+            || (self.round_sequence == EventSequence::ZERO
+                && (!snapshot.applied_round_ids.is_empty() || self.round_state != RoundState::Idle))
+            || (self.round_sequence == EventSequence::ZERO
+                && snapshot.participants.iter().any(|p| {
+                    p.total_score.get() != 0
+                        || p.correct_answers_count.get() != 0
+                        || p.total_correct_response_time_ms.get() != 0
+                }))
         {
             return Err(SessionError::InvalidSnapshot);
         }
@@ -65,6 +93,10 @@ impl SessionSnapshot {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct SnapshotRecord {
+    #[serde(default = "zero_sequence")]
+    round_sequence: EventSequence,
+    #[serde(default = "idle")]
+    round_state: RoundState,
     session_id: SessionId,
     revision: EventSequence,
     session_state: SessionState,
@@ -77,6 +109,8 @@ impl TryFrom<SnapshotRecord> for SessionSnapshot {
     type Error = SessionError;
     fn try_from(value: SnapshotRecord) -> Result<Self, Self::Error> {
         let mut snapshot = Self {
+            round_sequence: value.round_sequence,
+            round_state: value.round_state,
             session_id: value.session_id,
             revision: value.revision,
             session_state: value.session_state,
@@ -89,4 +123,16 @@ impl TryFrom<SnapshotRecord> for SessionSnapshot {
         snapshot.leaderboard = Leaderboard::restore(snapshot.leaderboard)?.snapshot();
         Ok(snapshot)
     }
+}
+fn zero_sequence() -> EventSequence {
+    EventSequence::ZERO
+}
+fn is_zero(v: &EventSequence) -> bool {
+    *v == EventSequence::ZERO
+}
+fn idle() -> RoundState {
+    RoundState::Idle
+}
+fn is_idle(v: &RoundState) -> bool {
+    *v == RoundState::Idle
 }

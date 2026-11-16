@@ -6,17 +6,17 @@ use crate::{LocalDatabase, PersistenceError};
 use live_quiz_domain::{DisplayName, Participant, ParticipantKey, Platform, SessionId, UserId};
 use live_quiz_game_engine::*;
 
-fn time() -> Result<SessionTime, live_quiz_domain::ValidationError> {
+pub(super) fn time() -> Result<SessionTime, live_quiz_domain::ValidationError> {
     SessionTime::from_unix_millis(1_794_787_200_000)
 }
-fn start(id: &str) -> Result<SessionCommand, live_quiz_domain::ValidationError> {
+pub(super) fn start(id: &str) -> Result<SessionCommand, live_quiz_domain::ValidationError> {
     Ok(SessionCommand::Start {
         command_id: CommandId::new(id)?,
         game_pack_id: GamePackId::new("pack-1")?,
         game_pack_version: PackVersion::new("1.0.0")?,
     })
 }
-fn change(
+pub(super) fn change(
     id: &str,
     session: &str,
     transition: SessionTransition,
@@ -28,7 +28,7 @@ fn change(
         transition,
     })
 }
-fn abort(id: &str) -> Result<SessionCommand, live_quiz_domain::ValidationError> {
+pub(super) fn abort(id: &str) -> Result<SessionCommand, live_quiz_domain::ValidationError> {
     change(
         "abort",
         id,
@@ -37,7 +37,7 @@ fn abort(id: &str) -> Result<SessionCommand, live_quiz_domain::ValidationError> 
         },
     )
 }
-fn seed_pack(database: &LocalDatabase) -> TestResult {
+pub(super) fn seed_pack(database: &LocalDatabase) -> TestResult {
     seed_session(database)?;
     database
         .connection
@@ -53,7 +53,7 @@ fn seed_pack(database: &LocalDatabase) -> TestResult {
     )?;
     Ok(())
 }
-fn count(database: &LocalDatabase, table: &str) -> rusqlite::Result<i64> {
+pub(super) fn count(database: &LocalDatabase, table: &str) -> rusqlite::Result<i64> {
     database
         .connection
         .query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |row| {

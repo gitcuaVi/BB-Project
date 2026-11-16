@@ -1,5 +1,6 @@
 mod pack;
 mod read;
+pub(crate) use read::load_session as load_lifecycle;
 
 use crate::{LocalDatabase, PersistenceError, event_log::MAX_JSON_BYTES, snapshots::checksum};
 use live_quiz_domain::SessionId;
@@ -11,6 +12,20 @@ use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 
 impl SessionStore for LocalDatabase {
     type Error = PersistenceError;
+    fn load_round_checkpoint(
+        &mut self,
+        id: &SessionId,
+    ) -> Result<Option<live_quiz_game_engine::rounds::RoundCheckpoint>, Self::Error> {
+        let transaction = self
+            .connection
+            .transaction()
+            .map_err(|source| PersistenceError::sql("begin round checkpoint load", source))?;
+        let round = crate::rounds::read::load(&transaction, id)?;
+        transaction
+            .commit()
+            .map_err(|source| PersistenceError::sql("finish round checkpoint load", source))?;
+        Ok(round)
+    }
     fn load_open_session(&mut self) -> Result<Option<SessionSnapshot>, Self::Error> {
         let transaction = self
             .connection
@@ -31,7 +46,9 @@ impl SessionStore for LocalDatabase {
         let snapshot = if let Some(id) = ids.first() {
             let id = SessionId::new(id)
                 .map_err(|source| PersistenceError::PrivacyValidation { source })?;
-            Some(read::load_session(&transaction, &id)?.ok_or(PersistenceError::SessionConflict)?)
+            let snapshot =
+                read::load_session(&transaction, &id)?.ok_or(PersistenceError::SessionConflict)?;
+            Some(crate::rounds::read::merge(&transaction, snapshot)?)
         } else {
             None
         };
@@ -84,6 +101,17 @@ impl SessionStore for LocalDatabase {
         event
             .validate_after(previous.as_ref())
             .map_err(|source| PersistenceError::SessionLifecycle { source })?;
+        if let Some(stop) = event.round_stop() {
+            crate::rounds::stop(&transaction, stop)?;
+        }
+        if previous.is_some() {
+            crate::rounds::read::validate_session_checkpoint(&transaction, snapshot)?;
+        }
+        if crate::rounds::find_command(&transaction, event.command().command_id())?.is_some()
+            && event.round_stop().is_none()
+        {
+            return Err(PersistenceError::SessionConflict);
+        }
         let started = read::timestamp(&transaction, snapshot.started_at())?;
         let ended = snapshot
             .ended_at()

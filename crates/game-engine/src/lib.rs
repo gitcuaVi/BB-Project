@@ -3,6 +3,7 @@
 mod engine;
 mod error;
 mod event;
+pub mod rounds;
 mod snapshot;
 mod types;
 

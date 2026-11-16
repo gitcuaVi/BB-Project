@@ -1,6 +1,6 @@
 # Game Engine
 
-03.01 cung cấp owner cho state phiên và participant registry. Round state machine, monotonic deadline, scoring/voice orchestration và event ingestion sẽ được triển khai ở 03.02–03.03; workflow recovery runtime đầy đủ thuộc 03.05.
+03.01–03.02 cung cấp owner cho state phiên/vòng, participant registry, monotonic deadline, Domain scoring và voice job/ack/timeout. Event ingestion tiếp theo ở 03.03; workflow recovery runtime đầy đủ thuộc 03.05.
 
 ## Session lifecycle
 
@@ -8,29 +8,41 @@
 
 `execute(SessionCommand, SessionTime)` nhận UTC milliseconds do application cấp phục vụ audit. Start load đúng game pack/version ready, validate enabled questions và pin metadata; Engine cấp SessionId từ opaque Start command_id. Đây là ID nghiệp vụ, không phải secret/auth token. Cache readiness không thay thế signature/entitlement/preflight của sync/application owner.
 
-Pause chỉ từ active, Resume chỉ từ paused, Complete/Abort từ active hoặc paused. Terminal không chuyển tiếp, có thể Start phiên mới sau đó. Complete có thể kết thúc khi chưa chạy câu nào. Abort reason chỉ có operator_requested/recovery_terminated như contract. Tất cả transition được persist trước khi state in-memory đổi; store lỗi trả typed error và giữ state cũ.
+Pause chỉ từ active, Resume chỉ từ paused, Complete/Abort từ active hoặc paused. Pause/Complete chỉ được phép khi round idle/showing_result. Abort luôn được phép: vòng chưa chốt bị stop không award, vòng đã chốt giữ điểm và cancel voice; round stop/lifecycle/final snapshot cùng transaction. Terminal không chuyển tiếp, có thể Start phiên mới sau đó. Complete có thể kết thúc khi chưa chạy câu nào. Abort reason chỉ có operator_requested/recovery_terminated như contract. Tất cả transition được persist trước khi state in-memory đổi; store lỗi trả typed error và giữ state cũ.
 
 Command retry dùng cùng command_id/nội dung. `SessionOutcome.was_replayed` báo receipt cũ để consumer không emit lại; cùng ID khác nội dung là conflict. Retry cũ không rollback state mới hoặc xóa volatile registry. CAS revision và database guard chặn stale/concurrent writer; app vẫn cần một Engine owner trên persistence worker.
 
 ## Participants và views
 
-`record_participant(&Participant)` active-only, idempotent theo (platform,user_id), giữ join order và cập nhật tên/avatar qua Domain Leaderboard. Max 10000 người, không có API cộng điểm trong 03.01. Registration giữa hai lifecycle transition chỉ ở memory; transition/final snapshot checkpoint toàn registry. Durable comment ingestion/scoring và periodic snapshots thuộc 03.02–03.05.
+`record_participant(&Participant)` active-only, idempotent theo (platform,user_id), giữ join order và cập nhật tên/avatar qua Domain Leaderboard. Max 10000 người; Domain scoring là nguồn cộng điểm. Registration giữa checkpoints còn ở memory; round/lifecycle transition checkpoint toàn registry. Durable comment ingestion và periodic snapshots thuộc 03.03–03.05.
 
-`snapshot()` trả bản sao chỉ đọc của state đã quyết định, pinned pack và leaderboard/registry hiện tại. round_state luôn idle trong 03.01. Local API 05 dựng GameSnapshot v1 cho overlay; UI không tự chuyển state hoặc tính điểm. `SessionEvent::validate_after` kiểm replay revision, transition, pin, registry và terminal metadata; deserialize snapshot validate lại Domain invariants.
+`snapshot()` trả bản sao chỉ đọc của state đã quyết định, pinned pack, round cursor/state và leaderboard/registry hiện tại; terminal session hiển thị round_state idle. `round_view()` trả allowlist câu hỏi/timer/result, ẩn answer/explanation trước announcing, không trả raw answers. Không serialize RoundCheckpoint nội bộ ra frontend vì có Question chứa đáp án. Local API 05 dựng GameSnapshot v1 cho overlay; UI không tự chuyển state hoặc tính điểm. Event replay kiểm revision/cursor, transition, pin, registry và terminal metadata; deserialize checkpoint validate lại Domain invariants.
+
+## Round runtime
+
+`execute_round(command, clock, timing)` nhận Prepare/Start/Close/Skip có command_id/session_id và target round. Prepare chọn câu enabled chưa dùng của pinned package; round ID lấy từ Prepare command_id. Skip tiêu thụ câu/round number nhưng không tạo result/award; không skip vòng đã chốt. Tối đa 500 vòng, hết câu trả lỗi thay vì tự kết thúc phiên.
+
+`RoundClock` do worker inject với clock epoch và monotonic milliseconds; không dùng UTC/client time cho xếp hạng. `RoundTiming::standard()` cung cấp countdown 3000 ms và voice timeout 15000 ms qua validation. `poll_round(clock)` tối đa một transition: countdown → accepting_answers → scoring → announcing → showing_result. Worker gọi lại khi cần, core không tạo thread/timer nền. Poll trễ không kéo dài cửa sổ; auto-close chỉ khi now > accept_until vì Domain chấp nhận answer tại đúng deadline. Manual close không đổi duration dùng tính speed bonus. Chặn clock chạy lùi và epoch khác giữa vòng; epoch mới chỉ sau khi vòng kết thúc.
+
+`admit_answer(answer, epoch)` là boundary typed, active/accepting-only, kiểm round/epoch/window, buffer tối đa 10000 và dedup platform/event ID. Raw text chỉ giữ trong memory; không ghi SQLite. Domain `score_round` quyết định đúng/sai/nhanh nhất. Commit lỗi giữ state/buffer để retry; chỉ publish result sau khi settlement/leaderboard/receipt/voice job/audit cùng commit.
+
+`finish_round_voice(job, status, clock)` nhận completed/failed/cancelled; job stale hoặc callback trùng không đổi state/result. Timeout do Engine poll quyết định; ack đến sau deadline cũng thành timed_out. Voice chỉ job/status, chưa gọi TTS/audio (module 10).
+
+Mở lại vòng unfinished đánh dấu `needs_round_recovery()`: không tự resume timer/audio hoặc chấm từ buffer rỗng. `round_view()`/poll bị chặn; chỉ Skip/Abort an toàn. Idle/showing_result đọc lại được. Xem [transition table và overlay behavior](./plans/02-round-state.md), [ADR 0014](../../docs/decisions/0014-round-runtime-monotonic.md).
 
 ## Persistence port
 
-`SessionStore` nằm ở Engine. SQLite adapter phụ thuộc Engine và implement port; Engine chỉ phụ thuộc Domain/serde. Port load ready pack/open lifecycle, lookup durable command và commit atomic metadata/audit/final snapshot. `into_store()` dành cho teardown/reopen; không public mutable access tới store khi Engine đang sở hữu state.
+`SessionStore` và `RoundStore` nằm ở Engine. SQLite adapter phụ thuộc Engine và implement port; Engine chỉ phụ thuộc Domain/serde. Port load ready pack/open lifecycle/round checkpoint, lookup durable command và commit atomic event/projection/result/final snapshot. `into_store()` dành cho teardown/reopen; không public mutable access tới store khi Engine đang sở hữu state.
 
-SQLite migration 4 thêm `session_audit` và `session_final_snapshots`; lifecycle revision tách khỏi settlement `event_log` 02.03. Mỗi payload tối đa 16 MiB, checksum SHA-256 và internal schema version 1. Reader validate toàn lifecycle, SQL projection và final snapshot, không bỏ event lỗi. Unified round/session recovery sẽ được định nghĩa khi có round runtime. Retention/manual delete/reset cascade cả audit/final; history export 02.04 vẫn là profile settled results, chưa bao gồm control audit/volatile registry.
+SQLite migration 4 thêm `session_audit` và `session_final_snapshots`; migration 5 thêm `round_audit`. Lifecycle revision, round sequence và settlement event_log 02.03 có cursor riêng; load merge round checkpoint mới hơn lifecycle snapshot, CAS chặn stale owner. Optional/default round fields giữ tương thích snapshot v1 cũ. Mỗi payload tối đa 16 MiB, checksum SHA-256 và internal schema version 1. Reader validate journal, SQL projection/result/voice và final snapshot, không bỏ event lỗi. Retention/manual delete/reset cascade cả audit/final; history export 02.04 vẫn là profile settled results, chưa bao gồm control/round audit hoặc raw buffer.
 
 Legacy unfinished session không có lifecycle audit làm Engine open thất bại; không tự coi dữ liệu thiếu là phiên mới. Corrupt/missing final snapshot cũng bị từ chối khi đọc receipt/history tương ứng. Chưa có workflow UI sửa/terminate legacy session; owner của workflow đó là 03.05/Studio.
 
 ## Validation và dependency
 
-12 test Engine (gồm property replay 250 seed), 13 SQLite integration tests cho lifecycle. Tổng Rust workspace 243 test đạt; fmt/Clippy all-targets/all-features `-D warnings` sạch. CI Rust hiện có chạy cùng checks.
+25 test Engine (lifecycle replay 250 seed, round replay 200 seed), 89 test SQLite gồm 13 lifecycle và 16 round adapter tests. Tổng Rust workspace 272 test đạt; fmt/Clippy all-targets/all-features `-D warnings` sạch. CI Rust hiện có chạy cùng checks.
 
-Dependency mới: `live-quiz-domain` cho rules/registry/value objects, `serde` cho typed internal snapshots/events, `serde_json` chỉ test. SQLite thêm dependency vào core Engine để implement port. Không thêm external crate/version mới hoặc SQL dependency vào Domain/Engine. Xem ADR 0013.
+Dependency 03.01: `live-quiz-domain` cho rules/registry/value objects, `serde` cho typed internal snapshots/events, `serde_json` chỉ test. SQLite phụ thuộc core Engine để implement port. 03.02 không thêm dependency; không có SQL dependency vào Domain/Engine. Xem ADR 0013 và ADR 0014.
 
 ## Tài liệu liên quan
 

@@ -30,6 +30,14 @@ DB guard chặn concurrent starts, CAS revision chặn stale Engine; concurrent 
 
 Participant registration giữa lifecycle transitions còn volatile trong 03.01, được checkpoint khi transition/final. Không tự resume timer/audio; round runtime và unified recovery thuộc 03.02–03.05. Retention/delete/reset cascade lifecycle tables. History export 02.04 vẫn là settled-history profile, chưa xuất control audit/registry. Xem [Engine README](../game-engine/README.md) và [ADR 0013](../../docs/decisions/0013-session-lifecycle-engine.md).
 
+## Round runtime adapter (consumer 03.02)
+
+`LocalDatabase` implement thêm `RoundStore`. Migration 5 tạo `round_audit` với sequence theo session, lifecycle revision, checksum và durable command receipt. Reader validate contiguous journal, pinned question, transition/deadline, round/voice projection và settlement recovery ledger. Load merge checkpoint vòng mới hơn lifecycle snapshot; lifecycle/round CAS chặn stale writer và retry trả receipt gốc.
+
+Một transaction IMMEDIATE ghi round projection, Domain settlement/result/leaderboard/receipt, voice job queued và round audit trước khi Engine publish announcing. Settlement writer 02.02 được tách để dùng cùng outer transaction; receipt/event_log 02.03 giữ nguyên format. Voice completion/timeout chỉ đổi voice/round state, không sửa result. Abort ghi round stop cùng lifecycle audit/final snapshot nguyên tử, giữ điểm đã commit.
+
+Raw answer chỉ buffer memory trong core, không lưu SQLite. Restart vòng dở không tự resume hoặc score từ buffer rỗng; Engine chỉ cho skip/abort an toàn, workflow recovery đầy đủ ở 03.05. Retention/delete/reset cascade round_audit; history export vẫn là allowlist settled results, không xuất control/round journal. Xem [03.02](../game-engine/plans/02-round-state.md) và [ADR 0014](../../docs/decisions/0014-round-runtime-monotonic.md).
+
 ## Retention và privacy
 
 `privacy::RetentionPolicy::new(raw_comment_hours, completed_session_hours)` validate cấu hình; `retention_policy()` đọc và `set_retention_policy(policy)` lưu idempotent. Raw-comment window mặc định 0, tối đa 8760 giờ; hiện không có raw-comment table/writer, nên đặt khác 0 không bật lưu chat. Session window mặc định 720 giờ (30 ngày), tối đa 87600 giờ; 0 nghĩa hết hạn ngay khi đã kết thúc.
@@ -54,6 +62,7 @@ Connection bật `secure_delete=ON`; logical deletion vẫn chịu vòng đời 
 | 2 | `event_log`, `snapshots`, `sync_checkpoints` | Sequence theo session, snapshot/checksum và cursor theo device/feed |
 | 3 | Policy và index | `app_settings.completed_session_retention_hours`, partial index `live_sessions_retention` |
 | 4 | `session_audit`, `session_final_snapshots` | Lifecycle revision/receipt/checksum và terminal snapshot, cascade theo live_sessions |
+| 5 | `round_audit` | Round sequence/receipt/checksum liên kết lifecycle revision và round projection |
 
 - `platform_events_dedup`: unique `(platform, event_id)`, kể cả event bị gửi lại ở session khác trong khi bản ghi cũ còn được giữ.
 - `answers_round_user`: `(round_id, platform_user_id)` cho tra cứu đáp án; identity vẫn bao gồm platform. Không có unique theo user/round vì policy cho phép nhiều lần trả lời thuộc domain.
@@ -84,13 +93,13 @@ Bundled SQLite cần C compiler. Trên Windows GNU có thể dùng [w64devkit](h
 
 Fixture `tests/fixtures/schema-v1.sql` là bản SQL cố định của schema v1, journal và session mẫu để kiểm nâng cấp. Nó chứa placeholder JSON tối thiểu nhằm kiểm storage/migration, không phải content package hợp lệ để activate. Không sinh lại fixture khi sửa migration; thêm migration mới nếu đã phát hành.
 
-73 test SQLite gồm các kiểm tra 02.01–02.04 và 13 integration tests lifecycle của consumer 03.01. Bao phủ migration up/down/failure, fixture v1, atomic settlement/recovery/privacy, session pin/replay/receipt, concurrent starts/retries/stale Engine và subprocess crash trước commit. Fixture export v1 giữ ổn định format history nội bộ. CI `rust` tự chạy crate này qua workspace; tổng Rust workspace 243 test đạt, gồm 12 test Engine và property replay 250 seed ở Domain/Engine.
+89 test SQLite gồm các kiểm tra 02.01–02.04, 13 integration tests lifecycle và 16 round adapter tests. Bao phủ migration up/down/failure, fixture v1, atomic settlement/recovery/privacy, session/round pin/replay/receipt, concurrent starts/Prepare retries/stale Engine, corruption/projection và subprocess crash trước commit ở scoring/abort. Fixture export v1 giữ ổn định format history nội bộ. CI `rust` tự chạy crate này qua workspace; tổng Rust workspace 272 test đạt, gồm 25 test Engine với lifecycle replay 250 seed và round replay 200 seed.
 
 ## Dependency
 
 - `rusqlite` 0.40.2, `default-features=false`, `bundled`: adapter SQLite đồng bộ, cùng engine/feature trên các máy; không thêm dependency SQL vào domain. Lock hiện dùng SQLite 3.53.2; test giữ minimum 3.51.3 để tránh dải lỗi WAL-reset, theo [ADR 0005](../../docs/decisions/0005-sqlite-event-log-snapshot.md).
 - `live-quiz-domain`: implement port phía core, dùng kết quả/leaderboard đã validate; không đảo dependency.
-- `live-quiz-game-engine`: implement `SessionStore` do core sở hữu cho consumer 03.01; Engine không import SQLite. Không thêm external crate/version mới; xem [ADR 0013](../../docs/decisions/0013-session-lifecycle-engine.md).
+- `live-quiz-game-engine`: implement `SessionStore`/`RoundStore` do core sở hữu cho consumer 03.01–03.02; Engine không import SQLite. 03.02 không thêm dependency. Xem [ADR 0013](../../docs/decisions/0013-session-lifecycle-engine.md) và [ADR 0014](../../docs/decisions/0014-round-runtime-monotonic.md).
 - `serde_json`: encode/decode settlement/result typed trong adapter, đồng thời kiểm vocabulary schema SQL trong test.
 - `sha2` 0.10.9: SHA-256 cho snapshot envelope, chỉ dùng ở adapter; xem [ADR 0011](../../docs/decisions/0011-settled-session-recovery.md).
 - `tempfile`: runtime export qua temporary file cùng thư mục và no-clobber publication; vẫn dùng cho reopen/concurrency/crash tests. Dependency đã có trong lock, không thêm crate mới.

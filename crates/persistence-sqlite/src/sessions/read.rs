@@ -32,7 +32,7 @@ pub(super) fn decode_event(
     })
 }
 
-pub(super) fn load_session(
+pub(crate) fn load_session(
     connection: &Connection,
     id: &SessionId,
 ) -> Result<Option<SessionSnapshot>, PersistenceError> {
@@ -82,6 +82,9 @@ pub(super) fn load_session(
     if let Some(snapshot) = &previous {
         validate_projection(connection, snapshot)?;
         validate_final(connection, snapshot)?;
+        if snapshot.state().is_terminal() {
+            crate::rounds::read::validate_session_checkpoint(connection, snapshot)?;
+        }
     }
     Ok(previous)
 }
