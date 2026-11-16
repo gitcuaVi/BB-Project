@@ -34,6 +34,8 @@ enum CloudErrorCode: string
     case RangeNotSatisfiable = 'range_not_satisfiable';
     case SummaryInconsistent = 'summary_inconsistent';
     case SummaryConflict = 'summary_conflict';
+    case EntitlementRequired = 'entitlement_required';
+    case UserNotFound = 'user_not_found';
 
     public function category(): string
     {
@@ -41,8 +43,9 @@ enum CloudErrorCode: string
             self::InvalidRequest, self::UnsupportedSchemaVersion, self::QuestionInvalid, self::AssetInvalid,
             self::SummaryInconsistent => 'validation',
             self::InvalidToken, self::TokenExpired, self::DeviceRevoked, self::ActivationCodeInvalid,
-            self::InvalidCredentials, self::InsufficientScope => 'unauthorized',
-            self::DeviceNotFound, self::CatalogItemNotFound, self::PackageNotFound, self::PackageFileNotFound => 'not_found',
+            self::InvalidCredentials, self::InsufficientScope, self::EntitlementRequired => 'unauthorized',
+            self::DeviceNotFound, self::CatalogItemNotFound, self::PackageNotFound, self::PackageFileNotFound,
+            self::UserNotFound => 'not_found',
             self::StudioVersionUnsupported, self::GamePackArchived, self::GamePackNotPublishable,
             self::SyncCursorExpired, self::RangeNotSatisfiable, self::SummaryConflict => 'conflict',
             self::RateLimited, self::ServiceUnavailable => 'unavailable',
@@ -54,11 +57,12 @@ enum CloudErrorCode: string
     {
         return match ($this) {
             self::InvalidRequest, self::UnsupportedSchemaVersion => 400,
-            self::InsufficientScope => 403,
+            self::InsufficientScope, self::EntitlementRequired => 403,
             self::InvalidToken, self::TokenExpired, self::DeviceRevoked, self::ActivationCodeInvalid,
             self::InvalidCredentials => 401,
             self::QuestionInvalid, self::AssetInvalid, self::SummaryInconsistent => 422,
-            self::DeviceNotFound, self::CatalogItemNotFound, self::PackageNotFound, self::PackageFileNotFound => 404,
+            self::DeviceNotFound, self::CatalogItemNotFound, self::PackageNotFound, self::PackageFileNotFound,
+            self::UserNotFound => 404,
             self::StudioVersionUnsupported, self::GamePackArchived, self::GamePackNotPublishable, self::SummaryConflict => 409,
             self::SyncCursorExpired => 410,
             self::RangeNotSatisfiable => 416,

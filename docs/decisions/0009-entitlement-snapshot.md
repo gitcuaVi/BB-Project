@@ -12,6 +12,7 @@ Studio chạy local-first: cloud không được nằm trên đường start phi
 - Ma trận Free/Pro nằm ở server (`App\Entitlements\CapabilityMatrix`), contract cố định tên capability. Grant lẻ theo `game_pack`, `theme`, `voice`, có thể có hạn.
 - Game pack có `access_tier` (free/premium) nằm trong manifest đã ký. Cloud tự kiểm quyền khi phục vụ package premium.
 - Nguồn plan đi qua adapter `BillingProvider`. Hiện có `ManualBillingProvider`: admin đặt plan, audit đầy đủ. Billing thật (Stripe, App Store…) là một implementation khác, không đổi contract.
+- Mọi thay đổi plan/grant được ghi cùng transaction với audit; lỗi audit rollback cả thay đổi quyền. Khóa dòng tài khoản trước khi ghi để tuần tự hóa thay đổi đồng thời, kể cả khi chưa có subscription/grant.
 
 ## Alternatives
 

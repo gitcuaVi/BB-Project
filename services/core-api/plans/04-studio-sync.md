@@ -29,6 +29,7 @@
 - **Download** (`PackageController`, scope `studio.package.download`):
     - Manifest trả đúng byte đã ký (khớp `manifest_sha256` của sync), `ETag`, cache `immutable`.
     - File tải theo sha256 của đúng version đó: file của version khác hoặc sha lạ thì `package_file_not_found`.
+    - Kiểm quyền tải package premium đã hoàn thành ở 12.06; change feed vẫn chứa metadata catalog chung.
 - **Resume** (`App\Sync\ByteRange`):
     - Hỗ trợ `Range: bytes=N-` và `bytes=N-M` trả 206 + `Content-Range`.
     - `If-Range` khác ETag thì trả cả file. Range nhiều khoảng hoặc sai cú pháp bị bỏ qua (200).
@@ -46,7 +47,6 @@
     - Replay feed hai lần theo quy tắc chỉ tiến cho ra đúng trạng thái server.
 - **Chưa làm (ghi để sau):**
     - Dọn feed cũ theo retention (khi đó cursor cũ hơn mốc dọn sẽ trả 410). Sẽ làm cùng retention ở 12.05.
-    - Lọc package theo entitlement của tài khoản (12.06).
     - Redirect 302 tới CDN (16.03).
     - Đọc file streaming thay vì nạp cả file vào bộ nhớ: ảnh ≤ 5 MiB nên chưa cần; cần khi có audio/theme lớn.
 

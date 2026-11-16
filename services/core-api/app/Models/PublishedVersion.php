@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Entitlements\AccessTier;
 use App\Publishing\VersionBump;
 use App\Sync\PackageStatus;
 use Carbon\CarbonImmutable;
@@ -38,6 +39,7 @@ use LogicException;
  * @property string $content_fingerprint
  * @property string|null $published_by
  * @property CarbonImmutable $published_at
+ * @property AccessTier $access_tier
  */
 class PublishedVersion extends Model
 {
@@ -52,7 +54,7 @@ class PublishedVersion extends Model
         'id', 'game_pack_id', 'game_pack_version', 'version_major', 'version_minor', 'version_patch', 'version_bump',
         'republished_from_version', 'status', 'title', 'category_id', 'category_title', 'minimum_studio_version',
         'question_count', 'total_size_bytes', 'manifest_sha256', 'manifest_size_bytes', 'content_fingerprint',
-        'published_by', 'published_at',
+        'published_by', 'published_at', 'access_tier',
     ];
 
     protected static function booted(): void
@@ -92,6 +94,7 @@ class PublishedVersion extends Model
         return [
             'version_bump' => VersionBump::class,
             'status' => PackageStatus::class,
+            'access_tier' => AccessTier::class,
             'version_major' => 'integer', 'version_minor' => 'integer', 'version_patch' => 'integer',
             'question_count' => 'integer', 'total_size_bytes' => 'integer', 'manifest_size_bytes' => 'integer',
             'published_at' => 'immutable_datetime',

@@ -112,6 +112,7 @@ final class Publisher
             'title' => $content->title,
             'category_id' => $content->categoryId,
             'category_title' => $content->categoryTitle,
+            'access_tier' => $content->accessTier,
             'minimum_studio_version' => $minimumStudio,
             'question_count' => count($content->questions),
             'total_size_bytes' => $package->manifest['total_size_bytes'],
@@ -135,7 +136,7 @@ final class Publisher
         sort($assetIds);
         $category = $pack->category()->sole();
 
-        return new ReleaseContent($pack->title, $category->id, $category->title, $questions, array_map(fn (string $id) => $this->draftImage($pack, $id), $assetIds));
+        return new ReleaseContent($pack->title, $category->id, $category->title, $questions, array_map(fn (string $id) => $this->draftImage($pack, $id), $assetIds), $pack->access_tier);
     }
 
     /** @return array{asset_id: string, media_type: string, size_bytes: int, sha256: string} */
@@ -159,7 +160,7 @@ final class Publisher
             'sha256' => $file->sha256,
         ]);
 
-        return new ReleaseContent($source->title, $source->category_id, $source->category_title, $this->questionsOf($source), array_values($images->all()));
+        return new ReleaseContent($source->title, $source->category_id, $source->category_title, $this->questionsOf($source), array_values($images->all()), $source->access_tier);
     }
 
     private function minimumStudio(?string $requested, ?string $sourceMinimum): string

@@ -31,6 +31,7 @@ Production cần chạy scheduler (`php artisan schedule:work` hoặc cron gọi
 | `app/Publishing` | Version immutable, tính semver, JCS (RFC 8785), ký Ed25519, blob store theo SHA-256, rollback |
 | `app/Sync` | Change feed theo cursor, ack của device, deprecate/revoke chỉ tiến, Range cho resume download |
 | `app/Summaries` | Nhận session summary idempotent, quy tắc nhất quán số liệu, báo cáo admin, retention |
+| `app/Entitlements` | Ma trận Free/Pro, billing adapter, grant, snapshot đã ký và thay đổi quyền cùng transaction với audit |
 | `app/Http/Controllers/Api/V1` | Controller mỏng: validate body theo contract, gọi service, trả response theo contract |
 | `app/Http/Errors` | `CloudErrorCode` (code ↔ category ↔ HTTP status) và body `cloud-api-error` |
 | `app/Http/Middleware` | Request ID, xác thực bearer token theo loại subject và scope |
@@ -43,6 +44,7 @@ Production cần chạy scheduler (`php artisan schedule:work` hoặc cron gọi
 - Đăng nhập sai email hay sai mật khẩu đều trả `invalid_credentials`, với thời gian xử lý tương đương. Rate limit theo email + IP.
 - Audit log không chứa token, mật khẩu, activation code hay email/IP thô.
 - Khóa ký package (seed Ed25519) chỉ nằm trong secret manager (`CORE_PACKAGE_SIGNING_SEED`). Tạo bằng `php artisan core:package-signing-key <key_id>`, đưa public key vào danh sách trusted key của Studio. Version đã publish không sửa/xóa được; rollback tạo version mới.
+- Snapshot entitlement dùng cùng hạ tầng ký, gắn với device, có grace mặc định 72 giờ (`CORE_ENTITLEMENT_GRACE_HOURS`) và không vượt hạn plan. Cloud tự kiểm quyền tải package premium; admin thay đổi quyền và audit trong cùng transaction.
 
 ## Tài liệu liên quan
 

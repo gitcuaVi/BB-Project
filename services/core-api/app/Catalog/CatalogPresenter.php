@@ -34,6 +34,7 @@ final class CatalogPresenter
             'category_id' => $pack->category_id,
             'title' => $pack->title,
             'description' => $pack->description,
+            'access_tier' => $pack->access_tier->value,
             'status' => $pack->status->value,
             'question_count' => (int) ($pack->questions_count ?? $pack->questions()->count()),
             'latest_published_version' => $pack->latest_published_version,

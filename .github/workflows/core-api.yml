@@ -2,9 +2,9 @@ name: core-api
 
 on:
   push:
-    paths: ["services/core-api/**", "contracts/json-schema/**", "contracts/fixtures/**", ".github/workflows/core-api.yml"]
+    paths: ["services/core-api/**", "contracts/json-schema/**", "contracts/openapi/**", "contracts/fixtures/**", ".github/workflows/core-api.yml"]
   pull_request:
-    paths: ["services/core-api/**", "contracts/json-schema/**", "contracts/fixtures/**", ".github/workflows/core-api.yml"]
+    paths: ["services/core-api/**", "contracts/json-schema/**", "contracts/openapi/**", "contracts/fixtures/**", ".github/workflows/core-api.yml"]
 
 jobs:
   core-api:

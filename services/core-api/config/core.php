@@ -30,6 +30,12 @@ return [
         'retention_days' => (int) env('CORE_SUMMARY_RETENTION_DAYS', 365),
     ],
 
+    // Entitlement (12.06, ADR 0009): snapshot dùng offline tối đa grace giờ; nguồn plan qua adapter.
+    'entitlements' => [
+        'snapshot_grace_hours' => (int) env('CORE_ENTITLEMENT_GRACE_HOURS', 72),
+        'billing_provider' => env('CORE_BILLING_PROVIDER', 'manual'),
+    ],
+
     'activation_code_ttl_minutes' => (int) env('CORE_ACTIVATION_CODE_TTL_MINUTES', 10),
 
     // Mỗi phút; khóa theo IP (và email với login).

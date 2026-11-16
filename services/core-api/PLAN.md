@@ -6,19 +6,25 @@ Laravel control plane quản lý tài khoản, thiết bị, kho nội dung, pub
 
 ## Work packages
 
-1. [Identity và devices](./plans/01-identity-devices.md)
-2. [Catalog và authoring](./plans/02-catalog-authoring.md)
-3. [Publish/version](./plans/03-publishing.md)
-4. [Studio sync](./plans/04-studio-sync.md)
-5. [Session summaries](./plans/05-session-summary.md)
-6. [Entitlements](./plans/06-entitlements.md)
+1. [x] [Identity và devices](./plans/01-identity-devices.md)
+2. [x] [Catalog và authoring](./plans/02-catalog-authoring.md)
+3. [x] [Publish/version](./plans/03-publishing.md)
+4. [x] [Studio sync](./plans/04-studio-sync.md)
+5. [x] [Session summaries](./plans/05-session-summary.md)
+6. [x] [Entitlements](./plans/06-entitlements.md)
 
 ## Tiêu chí hoàn thành module
 
-- API theo OpenAPI contract.
-- Mọi publish/action nhạy cảm có audit log.
-- Content package có checksum và chữ ký.
-- Cloud outage không dừng local game đã tải.
+- [x] API theo OpenAPI contract (schema responses và đối chiếu toàn bộ operation/route).
+- [x] Mọi publish/action nhạy cảm có audit log.
+- [x] Content package có checksum và chữ ký.
+- [x] Cloud outage không dừng local game đã tải (kiểm bằng reference consumer và scenario chung; end-to-end Studio thuộc module 08/15).
+
+## Kiểm chứng
+
+- `composer check`: 116 test, Pint và PHPStan level 8 đạt.
+- Test database dùng SQLite in-memory, gồm rollback/reapply migration entitlement. Kiểm thử PostgreSQL đồng thời và end-to-end Studio còn thuộc kiểm thử hệ thống.
+- Contracts: 856 test, validator PHP khớp 305 fixture trên 39 schema. SDK TypeScript: 83 test, generated types đồng bộ; không có breaking change.
 
 ## Tài liệu liên quan
 

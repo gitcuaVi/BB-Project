@@ -6,7 +6,9 @@ use App\Http\Controllers\Api\V1\Catalog\GamePackController;
 use App\Http\Controllers\Api\V1\Catalog\PublishingController;
 use App\Http\Controllers\Api\V1\Catalog\QuestionController;
 use App\Http\Controllers\Api\V1\DeviceAuthController;
+use App\Http\Controllers\Api\V1\EntitlementController;
 use App\Http\Controllers\Api\V1\ReportController;
+use App\Http\Controllers\Api\V1\Studio\EntitlementSnapshotController;
 use App\Http\Controllers\Api\V1\Studio\PackageController;
 use App\Http\Controllers\Api\V1\Studio\SessionSummaryController;
 use App\Http\Controllers\Api\V1\Studio\SyncController;
@@ -31,6 +33,7 @@ Route::prefix('v1')->group(function (): void {
     });
 
     Route::post('session-summaries', [SessionSummaryController::class, 'store'])->middleware('auth.bearer:device,studio.summary.write');
+    Route::get('entitlements/snapshot', [EntitlementSnapshotController::class, 'show'])->middleware('auth.bearer:device,studio.sync.read');
 
     // Tài khoản người dùng.
     Route::post('auth/login', [UserAuthController::class, 'login'])->middleware('throttle:core-login');
@@ -68,6 +71,15 @@ Route::prefix('v1')->group(function (): void {
     });
 
     Route::get('reports/sessions', [ReportController::class, 'sessions'])->middleware('auth.bearer:user,reports.read');
+
+    // Entitlement: mỗi người xem quyền của mình; đặt plan/grant chỉ users.manage (admin).
+    Route::get('me/entitlements', [EntitlementController::class, 'mine'])->middleware('auth.bearer:user,account.read');
+    Route::middleware('auth.bearer:user,users.manage')->prefix('admin/users/{userId}')->group(function (): void {
+        Route::get('entitlements', [EntitlementController::class, 'show']);
+        Route::put('subscription', [EntitlementController::class, 'setSubscription']);
+        Route::post('grants', [EntitlementController::class, 'grant']);
+        Route::delete('grants/{kind}/{itemId}', [EntitlementController::class, 'revokeGrant']);
+    });
 
     Route::middleware('auth.bearer:user,devices.manage')->group(function (): void {
         Route::post('me/activation-codes', [AccountController::class, 'createActivationCode'])->middleware('throttle:core-activation-code');

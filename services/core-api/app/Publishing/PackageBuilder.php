@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Publishing;
 
 use App\Contracts\ContractValidator;
+use App\Entitlements\AccessTier;
 use App\Support\UtcTime;
 use DateTimeInterface;
 use LogicException;
@@ -50,6 +51,10 @@ final class PackageBuilder
             'total_size_bytes' => $totalSize,
             'files' => $files,
         ];
+        if ($content->accessTier !== AccessTier::Free) {
+            // Không có = free (contract); chỉ ghi khi premium để manifest free giữ nguyên dạng cũ.
+            $unsigned['access_tier'] = $content->accessTier->value;
+        }
         $manifest = [...$unsigned, 'signature' => $this->signer->sign($unsigned)];
         $manifestBytes = CanonicalJson::encode($manifest);
         $this->assertContract('content-package-manifest', $manifestBytes);

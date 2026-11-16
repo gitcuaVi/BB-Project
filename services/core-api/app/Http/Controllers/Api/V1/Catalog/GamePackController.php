@@ -37,7 +37,7 @@ final class GamePackController extends CatalogController
     {
         $body = $this->body($request, 'catalog-game-pack-write-request');
         $category = self::category($body->category_id);
-        $pack = GamePack::create(['category_id' => $category->id, 'title' => $body->title, 'description' => $body->description ?? null, 'status' => GamePackStatus::Draft]);
+        $pack = GamePack::create(['category_id' => $category->id, 'title' => $body->title, 'description' => $body->description ?? null, 'access_tier' => $body->access_tier ?? 'free', 'status' => GamePackStatus::Draft]);
         $this->recordChange($request, 'catalog_game_pack_created', 'game_pack', $pack->id);
 
         return self::packResponse($pack, 201);
@@ -49,7 +49,7 @@ final class GamePackController extends CatalogController
         $body = $this->body($request, 'catalog-game-pack-write-request');
         $authoring->ensureEditable($pack);
         $category = self::category($body->category_id);
-        $pack->fill(['category_id' => $category->id, 'title' => $body->title, 'description' => $body->description ?? null])->save();
+        $pack->fill(['category_id' => $category->id, 'title' => $body->title, 'description' => $body->description ?? null, 'access_tier' => $body->access_tier ?? 'free'])->save();
         $this->recordChange($request, 'catalog_game_pack_updated', 'game_pack', $pack->id);
 
         return self::packResponse($pack);

@@ -6,6 +6,10 @@ namespace App\Providers;
 
 use App\Catalog\PreviewBuilder;
 use App\Contracts\ContractValidator;
+use App\Entitlements\Billing\BillingProvider;
+use App\Entitlements\Billing\ManualBillingProvider;
+use App\Entitlements\EntitlementResolver;
+use App\Entitlements\SnapshotIssuer;
 use App\Publishing\PackageBlobStore;
 use App\Publishing\PackageBuilder;
 use App\Publishing\PackageSigner;
@@ -18,6 +22,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\ServiceProvider;
+use InvalidArgumentException;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -35,6 +40,15 @@ class AppServiceProvider extends ServiceProvider
             (string) config('core.packages.minimum_studio_version'),
         ));
         $this->app->bind(SessionReport::class, fn () => new SessionReport((int) config('core.summaries.retention_days')));
+        $this->app->bind(BillingProvider::class, fn () => match (config('core.entitlements.billing_provider')) {
+            'manual' => new ManualBillingProvider,
+            default => throw new InvalidArgumentException('Unknown core.entitlements.billing_provider'),
+        });
+        $this->app->bind(SnapshotIssuer::class, fn (Application $app) => new SnapshotIssuer(
+            $app->make(EntitlementResolver::class),
+            $app->make(PackageSigner::class),
+            (int) config('core.entitlements.snapshot_grace_hours'),
+        ));
     }
 
     public function boot(): void
