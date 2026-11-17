@@ -2,6 +2,7 @@
 
 mod error;
 mod event_log;
+mod idempotency;
 mod migrations;
 pub mod privacy;
 mod recovery;

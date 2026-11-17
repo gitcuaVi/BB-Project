@@ -158,7 +158,7 @@ fn crash_at_test_phase(phase: &str) {
     }
 }
 
-fn platform_name(platform: Platform) -> &'static str {
+pub(crate) fn platform_name(platform: Platform) -> &'static str {
     match platform {
         Platform::Youtube => "youtube",
         Platform::Tiktok => "tiktok",

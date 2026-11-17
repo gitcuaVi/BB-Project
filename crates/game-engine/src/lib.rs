@@ -3,6 +3,7 @@
 mod engine;
 mod error;
 mod event;
+pub mod idempotency;
 pub mod ingestion;
 pub mod rounds;
 mod snapshot;

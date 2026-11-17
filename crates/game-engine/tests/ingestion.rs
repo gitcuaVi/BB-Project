@@ -93,11 +93,11 @@ fn stamps_before_queue_and_scores_by_local_receipt_not_payload_or_processing_tim
     );
     // Simulate waiting on the worker; dispatch must retain stamps, then poll at the later clock.
     assert_eq!(
-        queue.process_next(&mut engine),
+        queue.process_next(&mut engine)?,
         Some(RoutedEvent::AnswerBuffered)
     );
     assert_eq!(
-        queue.process_next(&mut engine),
+        queue.process_next(&mut engine)?,
         Some(RoutedEvent::AnswerBuffered)
     );
     engine.poll_round(clock(13001)?)?;
@@ -127,19 +127,19 @@ fn inclusive_window_and_closed_round_reject_delayed_answers() -> TestResult {
         enqueue(&mut queue, &engine, &comment(id, id), ms)?;
     }
     assert_eq!(
-        queue.process_next(&mut engine),
+        queue.process_next(&mut engine)?,
         Some(RoutedEvent::Rejected(IngressRejection::OutsideWindow))
     );
     assert_eq!(
-        queue.process_next(&mut engine),
+        queue.process_next(&mut engine)?,
         Some(RoutedEvent::AnswerBuffered)
     );
     assert_eq!(
-        queue.process_next(&mut engine),
+        queue.process_next(&mut engine)?,
         Some(RoutedEvent::AnswerBuffered)
     );
     assert_eq!(
-        queue.process_next(&mut engine),
+        queue.process_next(&mut engine)?,
         Some(RoutedEvent::Rejected(IngressRejection::OutsideWindow))
     );
     enqueue(
@@ -150,7 +150,7 @@ fn inclusive_window_and_closed_round_reject_delayed_answers() -> TestResult {
     )?;
     engine.poll_round(clock(13001)?)?;
     assert_eq!(
-        queue.process_next(&mut engine),
+        queue.process_next(&mut engine)?,
         Some(RoutedEvent::Rejected(IngressRejection::OutsideWindow))
     );
     Ok(())
@@ -172,18 +172,18 @@ fn burst_is_bounded_drop_newest_and_can_retry_original_stamp() -> TestResult {
     assert_eq!(queue.queued_len(), 2);
     assert_eq!(queue.metrics().high_watermark, 2);
     assert_eq!(queue.metrics().dropped_total, 9998);
-    queue.process_next(&mut engine);
+    queue.process_next(&mut engine)?;
     assert_eq!(
         enqueue(&mut queue, &engine, &event, 3000)?,
         EnqueueOutcome::Queued
     );
     assert_eq!(
-        queue.process_next(&mut engine),
-        Some(RoutedEvent::DuplicateAnswer)
+        queue.process_next(&mut engine)?,
+        Some(RoutedEvent::DuplicateEvent)
     );
     assert_eq!(
-        queue.process_next(&mut engine),
-        Some(RoutedEvent::DuplicateAnswer)
+        queue.process_next(&mut engine)?,
+        Some(RoutedEvent::DuplicateEvent)
     );
     assert_eq!(queue.metrics().duplicate_total, 2);
     Ok(())
@@ -219,7 +219,7 @@ fn quarantine_and_debug_never_retain_raw_payloads_and_bad_events_do_not_crash_se
     );
     assert_eq!(queue.take_quarantined(), None);
     assert_eq!(
-        queue.process_next(&mut engine),
+        queue.process_next(&mut engine)?,
         Some(RoutedEvent::AnswerBuffered)
     );
     assert_eq!(
@@ -308,7 +308,7 @@ fn stale_round_and_new_session_cannot_receive_old_queued_comments() -> TestResul
         RoundTiming::standard()?,
     )?;
     assert_eq!(
-        queue.process_next(&mut engine),
+        queue.process_next(&mut engine)?,
         Some(RoutedEvent::Rejected(IngressRejection::StaleRound))
     );
     enqueue(&mut queue, &engine, &comment("old-session", "user"), 3000)?;
@@ -324,7 +324,7 @@ fn stale_round_and_new_session_cannot_receive_old_queued_comments() -> TestResul
     )?;
     engine.execute(start("session-2")?, time()?)?;
     assert_eq!(
-        queue.process_next(&mut engine),
+        queue.process_next(&mut engine)?,
         Some(RoutedEvent::Rejected(IngressRejection::WrongSession))
     );
     assert_eq!(
@@ -350,13 +350,13 @@ fn status_is_informational_while_paused_and_user_events_are_rejected() -> TestRe
         time()?,
     )?;
     assert_eq!(
-        queue.process_next(&mut engine),
+        queue.process_next(&mut engine)?,
         Some(RoutedEvent::ConnectorStatus {
             health: ConnectorHealth::Reconnecting
         })
     );
     assert_eq!(
-        queue.process_next(&mut engine),
+        queue.process_next(&mut engine)?,
         Some(RoutedEvent::Rejected(IngressRejection::NotActive))
     );
     assert_eq!(
@@ -367,7 +367,7 @@ fn status_is_informational_while_paused_and_user_events_are_rejected() -> TestRe
 }
 
 #[test]
-fn replayed_comment_is_noop_and_conflicting_payload_is_quarantined() -> TestResult {
+fn replayed_identity_is_noop_even_with_changed_payload() -> TestResult {
     let mut engine = engine()?;
     let mut queue = ingress(4)?;
     let event = comment("same", "user");
@@ -377,21 +377,21 @@ fn replayed_comment_is_noop_and_conflicting_payload_is_quarantined() -> TestResu
     changed["content"]["text"] = json!("changed");
     enqueue(&mut queue, &engine, &changed, 3000)?;
     assert_eq!(
-        queue.process_next(&mut engine),
+        queue.process_next(&mut engine)?,
         Some(RoutedEvent::AnswerBuffered)
     );
     assert_eq!(
-        queue.process_next(&mut engine),
-        Some(RoutedEvent::DuplicateAnswer)
+        queue.process_next(&mut engine)?,
+        Some(RoutedEvent::DuplicateEvent)
     );
     assert_eq!(
-        queue.process_next(&mut engine),
-        Some(RoutedEvent::Rejected(IngressRejection::EventConflict))
+        queue.process_next(&mut engine)?,
+        Some(RoutedEvent::DuplicateEvent)
     );
     assert_eq!(engine.round_view()?.ok_or("view")?.buffered_answers, 1);
-    assert_eq!(queue.process_next(&mut engine), None);
+    assert_eq!(queue.process_next(&mut engine)?, None);
     assert_eq!(queue.metrics().queued_total, 3);
     assert_eq!(queue.metrics().accepted_total, 1);
-    assert_eq!(queue.metrics().rejected_total, 1);
+    assert_eq!(queue.metrics().rejected_total, 0);
     Ok(())
 }

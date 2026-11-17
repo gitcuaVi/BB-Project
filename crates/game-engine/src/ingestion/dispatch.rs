@@ -1,4 +1,5 @@
 use super::*;
+use crate::idempotency::{EventClaimOutcome, EventDedupStore, PlatformEventClaim};
 use crate::{
     SessionEngine, SessionState, SessionStore,
     rounds::{AnswerAdmission, RoundError},
@@ -10,7 +11,7 @@ impl EventIngestion {
     /// Worker entry point: open countdown using receipt time, dispatch a bounded batch,
     /// and only close/score/timeout when the FIFO is empty. Never polls past a queued answer.
     /// Store errors propagate; an event not yet dispatched stays queued on countdown failure.
-    pub fn drain_and_poll<S: crate::rounds::RoundStore>(
+    pub fn drain_and_poll<S: crate::rounds::RoundStore + EventDedupStore>(
         &mut self,
         engine: &mut SessionEngine<S>,
         clock: RoundClock,
@@ -55,7 +56,7 @@ impl EventIngestion {
                     batch.round_transitions.push(transition);
                 }
             }
-            if let Some(routed) = self.process_next(engine) {
+            if let Some(routed) = self.process_next(engine)? {
                 batch.events.push(routed);
             }
         }
@@ -69,11 +70,45 @@ impl EventIngestion {
     }
     /// Drain a bounded batch before calling poll_round with the current clock.
     /// Otherwise already closed rounds reject delayed comments instead of reopening/scoring twice.
-    pub fn process_next<S: SessionStore>(
+    pub fn process_next<S: EventDedupStore>(
         &mut self,
         engine: &mut SessionEngine<S>,
-    ) -> Option<RoutedEvent> {
-        let queued = self.queue.pop_front()?;
+    ) -> Result<Option<RoutedEvent>, crate::EngineError<S::Error>> {
+        let Some(front) = self.queue.front() else {
+            return Ok(None);
+        };
+        // Claim before applying any participation/answer/status effect. On store error retain
+        // the event and original receive stamp; no state or metrics change before retry.
+        let claim_outcome = if let Some(session) = engine
+            .current
+            .as_ref()
+            .filter(|s| s.session_id() == &self.binding.session_id && !s.state().is_terminal())
+        {
+            Some(
+                engine
+                    .store
+                    .claim_platform_event(&PlatformEventClaim {
+                        session_id: session.session_id().clone(),
+                        session_revision: session.revision(),
+                        round_sequence: session.round_sequence(),
+                        platform: front.event.platform(),
+                        event_id: front.event.event_id().clone(),
+                        event_type: front.event.event_type(),
+                        epoch: self.binding.epoch.clone(),
+                        received_at: front.event.local_received_at(),
+                    })
+                    .map_err(crate::EngineError::Store)?,
+            )
+        } else {
+            None
+        };
+        let Some(queued) = self.queue.pop_front() else {
+            return Ok(None);
+        };
+        if claim_outcome == Some(EventClaimOutcome::Duplicate) {
+            self.metrics.duplicate_total = self.metrics.duplicate_total.saturating_add(1);
+            return Ok(Some(RoutedEvent::DuplicateEvent));
+        }
         let routed = self.dispatch(engine, queued);
         match &routed {
             RoutedEvent::Rejected(reason) => self.reject(*reason),
@@ -82,7 +117,7 @@ impl EventIngestion {
             }
             _ => self.metrics.accepted_total = self.metrics.accepted_total.saturating_add(1),
         }
-        Some(routed)
+        Ok(Some(routed))
     }
     fn dispatch<S: SessionStore>(
         &self,

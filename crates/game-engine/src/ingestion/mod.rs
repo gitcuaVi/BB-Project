@@ -59,6 +59,7 @@ pub enum EnqueueOutcome {
 pub enum RoutedEvent {
     AnswerBuffered,
     DuplicateAnswer,
+    DuplicateEvent,
     Gift { count: u32 },
     Participant { event_type: EventType },
     ConnectorStatus { health: ConnectorHealth },

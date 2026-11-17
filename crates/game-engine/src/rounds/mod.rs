@@ -52,6 +52,7 @@ pub enum RoundError {
     EventConflict,
     OutsideWindow,
     CommandConflict,
+    ExpectedStateMismatch,
     RoundInProgress,
     QuestionsExhausted,
     InvalidTiming,

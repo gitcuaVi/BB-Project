@@ -46,6 +46,7 @@ pub fn participant(platform: Platform, name: &str) -> TestResult<Participant> {
 }
 #[derive(Debug)]
 pub struct MemoryStore {
+    pub event_claims: Vec<(Platform, live_quiz_domain::EventId)>,
     pub rounds: Vec<live_quiz_game_engine::rounds::RoundEvent>,
     pub questions: Vec<live_quiz_domain::Question>,
     pub pin: PinnedGamePack,
@@ -55,6 +56,7 @@ pub struct MemoryStore {
 impl MemoryStore {
     pub fn new() -> TestResult<Self> {
         Ok(Self {
+            event_claims: Vec::new(),
             rounds: Vec::new(),
             questions: {
                 let fixture: serde_json::Value = serde_json::from_str(include_str!(
@@ -66,6 +68,23 @@ impl MemoryStore {
             events: Vec::new(),
             fail: Rc::new(Cell::new(false)),
         })
+    }
+}
+impl live_quiz_game_engine::idempotency::EventDedupStore for MemoryStore {
+    fn claim_platform_event(
+        &mut self,
+        claim: &live_quiz_game_engine::idempotency::PlatformEventClaim,
+    ) -> Result<live_quiz_game_engine::idempotency::EventClaimOutcome, Self::Error> {
+        use live_quiz_game_engine::idempotency::EventClaimOutcome;
+        if self.fail.get() {
+            return Err(io::Error::other("injected claim failure"));
+        }
+        let key = (claim.platform, claim.event_id.clone());
+        if self.event_claims.contains(&key) {
+            return Ok(EventClaimOutcome::Duplicate);
+        }
+        self.event_claims.push(key);
+        Ok(EventClaimOutcome::Claimed)
     }
 }
 impl SessionStore for MemoryStore {

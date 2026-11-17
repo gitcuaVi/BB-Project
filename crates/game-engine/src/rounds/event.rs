@@ -78,6 +78,8 @@ impl VoiceCompletion {
 pub enum RoundCause {
     Command {
         command: RoundCommand,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        expected_state: Option<RoundState>,
     },
     CountdownElapsed,
     DeadlineElapsed,
@@ -93,7 +95,7 @@ pub enum RoundCause {
 impl RoundCause {
     pub fn command_id(&self) -> Option<&CommandId> {
         match self {
-            Self::Command { command } => Some(command.command_id()),
+            Self::Command { command, .. } => Some(command.command_id()),
             Self::SessionAborted { command_id } => Some(command_id),
             _ => None,
         }
@@ -148,6 +150,15 @@ impl RoundEvent {
         use RoundState as S;
         self.checkpoint.validate()?;
         let after = &self.checkpoint;
+        if let RoundCause::Command {
+            expected_state: Some(expected),
+            ..
+        } = &self.cause
+        {
+            if *expected != previous.map(|r| r.state()).unwrap_or(RoundState::Idle) {
+                return Err(RoundError::ExpectedStateMismatch);
+            }
+        }
         if self.schema_version != 1 {
             return Err(RoundError::InvalidEvent);
         }
@@ -174,6 +185,7 @@ impl RoundEvent {
                         session_id,
                         question_id,
                     },
+                ..
             } = &self.cause
             else {
                 return Err(RoundError::InvalidEvent);
@@ -204,6 +216,7 @@ impl RoundEvent {
                 (
                     RoundCause::Command {
                         command: RoundCommand::Start { .. },
+                        ..
                     },
                     K::RoundStarted,
                     S::Preparing,
@@ -221,6 +234,7 @@ impl RoundEvent {
                 (
                     RoundCause::Command {
                         command: RoundCommand::Close { .. },
+                        ..
                     },
                     K::AnswersClosed,
                     S::AcceptingAnswers,
@@ -252,6 +266,7 @@ impl RoundEvent {
                 (
                     RoundCause::Command {
                         command: RoundCommand::Skip { .. },
+                        ..
                     },
                     K::RoundSkipped,
                     S::Preparing | S::Countdown | S::AcceptingAnswers | S::Scoring,
@@ -322,7 +337,7 @@ impl RoundEvent {
             {
                 return Err(RoundError::InvalidEvent);
             }
-            if let RoundCause::Command { command } = &self.cause {
+            if let RoundCause::Command { command, .. } = &self.cause {
                 if command.session_id() != &after.session_id
                     || command.round_id() != Some(&after.round_id)
                 {

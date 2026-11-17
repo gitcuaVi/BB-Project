@@ -23,6 +23,7 @@ ADR đã chấp nhận:
 - [0013 — Session lifecycle Engine và durable audit](./0013-session-lifecycle-engine.md)
 - [0014 — Round runtime, monotonic deadline và atomic settlement](./0014-round-runtime-monotonic.md)
 - [0015 — Bounded PlatformEvent ingestion và receive-time ordering](./0015-bounded-event-ingestion.md)
+- [0016 — Durable event identity và command receipt registry](./0016-durable-event-idempotency.md)
 
 ## Tài liệu liên quan
 

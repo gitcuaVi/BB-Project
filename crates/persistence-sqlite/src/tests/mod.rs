@@ -1,3 +1,4 @@
+mod idempotency;
 mod migrations;
 mod privacy;
 mod recovery;

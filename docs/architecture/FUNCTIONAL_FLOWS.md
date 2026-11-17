@@ -66,7 +66,7 @@ PrepareRound
 
 Game Engine là owner của mọi transition. Core 03.02 đã triển khai Prepare → preparing, Start → countdown, worker poll → accepting_answers → scoring → announcing, voice ack/timeout → showing_result. RoundClock được inject với monotonic ms/epoch; mỗi poll tối đa một transition. Poll trễ không kéo dài cửa sổ; answer tại accept_until vẫn hợp lệ nên auto-close chỉ khi now > accept_until. Manual Close không đổi duration dùng tính speed bonus; Skip trước settlement không cộng điểm và tiêu thụ câu.
 
-Domain quyết định đúng/sai/nhanh nhất từ AnswerEvent typed trong buffer tối đa 10000. Round projection/result/leaderboard/receipt/voice job/audit cùng transaction, sau commit mới publish. Không ghi raw answer vào SQLite. Platform ingestion/network/durable dedup thuộc 03.03; Local API mapping 05 và audio runtime 10 chưa tích hợp. Pause/Complete chỉ khi idle/showing_result; Abort stop vòng và lifecycle/final snapshot nguyên tử, giữ điểm đã chốt. Restart vòng dở chỉ safe skip/abort, không tự resume timer/audio hoặc chấm từ buffer rỗng. Xem [03.02 transition table và overlay behavior](../../crates/game-engine/plans/02-round-state.md).
+Domain quyết định đúng/sai/nhanh nhất từ AnswerEvent typed trong buffer tối đa 10000. Round projection/result/leaderboard/receipt/voice job/audit cùng transaction, sau commit mới publish. Không ghi raw answer vào SQLite. Common ingestion/durable dedup đã triển khai ở 03.03–03.04; connector network, Local API mapping 05 và audio runtime 10 chưa tích hợp. Pause/Complete chỉ khi idle/showing_result; Abort stop vòng và lifecycle/final snapshot nguyên tử, giữ điểm đã chốt. Restart vòng dở chỉ safe skip/abort, không tự resume timer/audio hoặc chấm từ buffer rỗng. Xem [03.02 transition table và overlay behavior](../../crates/game-engine/plans/02-round-state.md).
 
 ## 5. Nhận bình luận
 
@@ -118,6 +118,10 @@ Overlay mất WebSocket
 ```
 
 Effect/audio completed không được phát lại chỉ vì reconnect.
+
+03.04: ingestion claim platform/event identity bền vững trước dispatch; reconnect với timestamp/payload mới vẫn duplicate, không thêm answer hoặc trả lại gift/status notification. Claim chỉ metadata, CAS lifecycle/round cursor; lỗi store giữ queue/stamp. Identity và accepted command receipts giữ đến khi terminal owner session bị purge/delete, không TTL giữa phiên. Retry command trả accepted receipt gốc trước current-state check; round optimistic guard được persist trong fingerprint. Wire result/auth mapping và rejected result cache thuộc Local API 05.
+
+Claim không khôi phục answer volatile: crash sau claim trước admission có thể mất answer chưa chấm; restart vòng dở không tự score/resume, chỉ safe skip/abort cho đến workflow 03.05. Xem [ADR 0016](../decisions/0016-durable-event-idempotency.md).
 
 ## 8. Connector reconnect
 

@@ -10,6 +10,15 @@ impl<S: RoundStore> SessionEngine<S> {
         clock: RoundClock,
         timing: RoundTiming,
     ) -> Result<RoundOutcome, EngineError<S::Error>> {
+        self.execute_round_checked(command, None, clock, timing)
+    }
+    pub fn execute_round_checked(
+        &mut self,
+        command: RoundCommand,
+        expected_state: Option<RoundState>,
+        clock: RoundClock,
+        timing: RoundTiming,
+    ) -> Result<RoundOutcome, EngineError<S::Error>> {
         if let Some(event) = self
             .store
             .find_round_command(command.command_id())
@@ -18,6 +27,7 @@ impl<S: RoundStore> SessionEngine<S> {
             if event.cause()
                 != &(RoundCause::Command {
                     command: command.clone(),
+                    expected_state,
                 })
             {
                 return Err(RoundError::CommandConflict.into());
@@ -36,6 +46,11 @@ impl<S: RoundStore> SessionEngine<S> {
             return Err(RoundError::WrongSession.into());
         }
         let before = self.round.checkpoint.as_ref();
+        if expected_state.is_some_and(|expected| {
+            expected != before.map(|r| r.state()).unwrap_or(RoundState::Idle)
+        }) {
+            return Err(RoundError::ExpectedStateMismatch.into());
+        }
         let (checkpoint, kind) = match &command {
             RoundCommand::Prepare {
                 command_id,
@@ -72,6 +87,7 @@ impl<S: RoundStore> SessionEngine<S> {
                             if event.cause()
                                 != &(RoundCause::Command {
                                     command: command.clone(),
+                                    expected_state,
                                 })
                             {
                                 return Err(RoundError::CommandConflict.into());
@@ -179,7 +195,10 @@ impl<S: RoundStore> SessionEngine<S> {
         let event = RoundEvent {
             schema_version: 1,
             kind,
-            cause: RoundCause::Command { command },
+            cause: RoundCause::Command {
+                command,
+                expected_state,
+            },
             checkpoint,
         };
         self.persist_round(event, None)

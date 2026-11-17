@@ -95,7 +95,7 @@ fn recovered_unfinished_round_cannot_ingest_into_empty_buffer() -> TestResult {
     let mut queue = ingress(2)?;
     enqueue(&mut queue, &engine, &comment("recovery", "user"), 3000)?;
     assert_eq!(
-        queue.process_next(&mut engine),
+        queue.process_next(&mut engine)?,
         Some(RoutedEvent::Rejected(IngressRejection::RecoveryRequired))
     );
     Ok(())

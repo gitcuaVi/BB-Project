@@ -17,8 +17,16 @@ fn valid_fixture_corpus_routes_all_event_types_without_gift_scoring_or_status_tr
             enqueue(&mut queue, &engine, &message, 3000)?,
             EnqueueOutcome::Queued
         );
-        let routed = queue.process_next(&mut engine).ok_or("routed")?;
+        let routed = queue.process_next(&mut engine)?.ok_or("routed")?;
         assert!(!matches!(routed, RoutedEvent::Rejected(_)));
+        assert_eq!(
+            enqueue(&mut queue, &engine, &message, 5000)?,
+            EnqueueOutcome::Queued
+        );
+        assert_eq!(
+            queue.process_next(&mut engine)?,
+            Some(RoutedEvent::DuplicateEvent)
+        );
         types.insert(message["event_type"].as_str().ok_or("type")?.to_owned());
         if message["event_type"] != "comment" {
             assert_eq!(engine.round_view()?.ok_or("view")?.buffered_answers, 0);
