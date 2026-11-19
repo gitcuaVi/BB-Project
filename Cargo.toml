@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/domain", "crates/game-engine", "crates/connector-core", "crates/persistence-sqlite", "contracts/validators/rust"]
+members = ["crates/domain", "crates/game-engine", "crates/connector-core", "crates/persistence-sqlite", "crates/local-api", "contracts/validators/rust"]
 
 [workspace.package]
 edition = "2024"
@@ -22,6 +22,10 @@ rusqlite = { version = "0.40.2", default-features = false, features = ["bundled"
 tempfile = "3"
 # SHA-256 integrity for local recovery envelopes; adapter-only (ADR 0011).
 sha2 = "0.10"
+# Loopback adapter only; never imported by Domain/Engine.
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "json"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "sync", "time", "signal"] }
+fs2 = "0.4"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

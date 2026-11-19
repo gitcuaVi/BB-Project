@@ -52,6 +52,7 @@ Mũi tên thể hiện module bên trái/đầu mũi tên được module kia s�
 - Game Engine gọi domain service.
 - Game Engine dùng trait `PlatformConnector` và type `PlatformEvent` của `connector-core` (không import connector nền tảng cụ thể). 03.03 đã thêm dependency vào Connector Core để validate common event và bounded routing; serde_json dùng decode contract ở Engine boundary, theo [ADR 0015](../decisions/0015-bounded-event-ingestion.md).
 - Local API gọi application command của Game Engine.
+- Local API 05.01a import Axum/Tokio/fs2 cho HTTP loopback và OS lease; các dependency này không vào Domain/Engine. Bootstrap read-only chưa gọi Engine; auth/command/WebSocket integration theo 05.02–05.04. Xem [ADR 0018](../decisions/0018-loopback-bootstrap.md).
 - UI import generated contract types.
 - Cloud và local cùng implement contract đã version.
 

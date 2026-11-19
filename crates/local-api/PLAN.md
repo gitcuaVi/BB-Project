@@ -8,13 +8,17 @@ Phục vụ Control UI và OBS Overlay qua HTTP/WebSocket chỉ trên loopback.
 
 ### 05.01 — Server bootstrap
 
-- [ ] Axum server bind `127.0.0.1`.
-- [ ] Port selection và lock file.
-- [ ] Health/readiness endpoints.
-- [ ] Graceful shutdown.
-- [ ] Phục vụ overlay build tại `/overlay/`, kèm header CSP giống `apps/overlay/index.html`.
+- [x] Axum server bind `127.0.0.1`.
+- [x] Port selection và lock file.
+- [x] Health/readiness endpoints.
+- [x] Graceful shutdown.
+- [x] Phục vụ overlay build tại `/overlay/`, kèm header CSP giống `apps/overlay/index.html`.
 - [ ] Avatar proxy `GET /avatar?src=<https-url>` cho Overlay (07.04): chỉ https, giới hạn kích thước và định dạng ảnh, có cache, timeout.
 - [ ] Route audio voice `GET /voice/<voice_job_id>` cho Overlay (07.05), theo contract audio của 10.04.
+
+05.01 đang thực hiện. [05.01a — Bootstrap và overlay](./plans/01a-bootstrap-overlay.md) đã hoàn tất: runnable Axum binary/library, OS guard lease và readable discovery metadata trên Windows, HTTP health/readiness, graceful shutdown và bounded overlay assets/CSP. 8 integration tests, 323 test Rust workspace đạt; fmt/Clippy sạch. Dependency mới Axum/Tokio/fs2 chỉ trong Local API; xem [ADR 0018](../../docs/decisions/0018-loopback-bootstrap.md).
+
+Tiếp theo 05.01b: avatar HTTPS proxy (timeout/size/type/cache và SSRF policy), audio route chờ contract stream/ack tại [10.04](../voice-runtime/plans/04-audio-queue.md). Hai route hiện trả 503, không network fetch hoặc đọc audio tùy ý. Chưa nối Engine, auth hoặc WebSocket; CLI readiness giữ false cho đến application preflight.
 
 ### 05.02 — Authentication
 

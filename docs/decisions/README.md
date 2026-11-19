@@ -25,6 +25,7 @@ ADR đã chấp nhận:
 - [0015 — Bounded PlatformEvent ingestion và receive-time ordering](./0015-bounded-event-ingestion.md)
 - [0016 — Durable event identity và command receipt registry](./0016-durable-event-idempotency.md)
 - [0017 — Runtime snapshot, causal replay và explicit safe recovery](./0017-runtime-snapshot-recovery.md)
+- [0018 — Loopback HTTP bootstrap và readable instance discovery](./0018-loopback-bootstrap.md)
 
 ## Tài liệu liên quan
 
