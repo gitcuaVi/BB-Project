@@ -1,7 +1,10 @@
-use crate::{OVERLAY_CSP, OverlayAssets, Readiness};
+use crate::{
+    OVERLAY_CSP, OverlayAssets, Readiness,
+    avatar::{AvatarError, AvatarProxy},
+};
 use axum::{
     Json, Router,
-    extract::{Path, Request, State},
+    extract::{Path, Query, Request, State},
     http::{HeaderValue, StatusCode},
     middleware::{self, Next},
     response::{IntoResponse, Redirect, Response},
@@ -11,9 +14,22 @@ use axum::{
 struct AppState {
     assets: OverlayAssets,
     readiness: Readiness,
+    avatars: AvatarProxy,
 }
 pub(crate) fn router(assets: OverlayAssets, readiness: Readiness, port: u16) -> Router {
-    let state = AppState { assets, readiness };
+    router_with_avatar(assets, readiness, port, AvatarProxy::default())
+}
+pub(crate) fn router_with_avatar(
+    assets: OverlayAssets,
+    readiness: Readiness,
+    port: u16,
+    avatars: AvatarProxy,
+) -> Router {
+    let state = AppState {
+        assets,
+        readiness,
+        avatars,
+    };
     Router::new()
         .route(
             "/health",
@@ -26,7 +42,7 @@ pub(crate) fn router(assets: OverlayAssets, readiness: Readiness, port: u16) -> 
         )
         .route("/overlay/", get(index))
         .route("/overlay/{*path}", get(asset))
-        .route("/avatar", get(unavailable))
+        .route("/avatar", get(avatar))
         .route("/voice/{job}", get(unavailable))
         .with_state(state)
         .layer(middleware::from_fn(
@@ -40,7 +56,11 @@ pub(crate) fn router(assets: OverlayAssets, readiness: Readiness, port: u16) -> 
                         o == format!("http://{local}") || o == format!("http://{localhost}")
                     })
                 });
-                let mut response = if !allowed_host || !allowed_origin {
+                let allowed_site = request
+                    .headers()
+                    .get("sec-fetch-site")
+                    .is_none_or(|site| site == "same-origin" || site == "none");
+                let mut response = if !allowed_host || !allowed_origin || !allowed_site {
                     StatusCode::FORBIDDEN.into_response()
                 } else {
                     next.run(request).await
@@ -73,6 +93,37 @@ async fn ready(State(state): State<AppState>) -> Response {
 }
 async fn unavailable() -> StatusCode {
     StatusCode::SERVICE_UNAVAILABLE
+}
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct AvatarQuery {
+    src: String,
+}
+async fn avatar(
+    State(state): State<AppState>,
+    query: Result<Query<AvatarQuery>, axum::extract::rejection::QueryRejection>,
+) -> Response {
+    let Ok(Query(query)) = query else {
+        return StatusCode::BAD_REQUEST.into_response();
+    };
+    match state.avatars.load(&query.src).await {
+        Ok(bytes) => (
+            [("content-type", "image/png")],
+            axum::body::Bytes::from_owner(bytes),
+        )
+            .into_response(),
+        Err(error) => match error {
+            AvatarError::InvalidUrl => StatusCode::BAD_REQUEST,
+            AvatarError::BlockedAddress => StatusCode::FORBIDDEN,
+            AvatarError::Busy => StatusCode::TOO_MANY_REQUESTS,
+            AvatarError::Timeout => StatusCode::GATEWAY_TIMEOUT,
+            AvatarError::ContentType | AvatarError::Decode(_) => StatusCode::UNSUPPORTED_MEDIA_TYPE,
+            AvatarError::TooLarge => StatusCode::PAYLOAD_TOO_LARGE,
+            AvatarError::Worker(_) => StatusCode::INTERNAL_SERVER_ERROR,
+            _ => StatusCode::BAD_GATEWAY,
+        }
+        .into_response(),
+    }
 }
 async fn index(State(state): State<AppState>) -> Response {
     serve_asset(&state, "index.html")

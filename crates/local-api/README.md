@@ -1,6 +1,6 @@
 # Local API
 
-05.01a cung cấp HTTP bootstrap chỉ trên 127.0.0.1 và phục vụ production overlay build. 05.01 còn avatar proxy/audio route; token/role auth, command API và WebSocket sync chưa triển khai.
+05.01a–b cung cấp HTTP bootstrap chỉ trên 127.0.0.1, production overlay assets và HTTPS avatar proxy. 05.01 còn audio route chờ contract 10.04; token/role auth, command API và WebSocket sync chưa triển khai.
 
 ## Chạy bootstrap
 
@@ -22,18 +22,30 @@ CLI bắt Ctrl-C để graceful shutdown, clear metadata và thả lease. Kill p
 | GET /ready | 503 mặc định; 200 khi application preflight set_ready(true) |
 | GET /overlay | 308 tới /overlay/ |
 | GET /overlay/ và assets | Production build với CSP/nosniff/no-store/no-referrer |
-| GET /avatar | 503; HTTPS proxy là phần kế tiếp |
+| GET /avatar?src=<https-url> | PNG đã kiểm tra/normalize, bounded cache và timeout |
 | GET /voice/{job} | 503; chờ contract audio 10.04 |
 
 CLI chỉ bootstrap nên giữ readiness false. Embedding app dùng BoundServer::bind, Readiness handle và serve(shutdown_future), không suy ra game ready chỉ từ socket bound. Các handler không gọi Engine hoặc tự quyết định game state.
 
-Host/Origin ngoài local authority bị từ chối, không có CORS allow headers; chưa có token/role auth của 05.02. Overlay assets được load bounded trước serve (512 file, 8 MiB/file, 64 MiB tổng), không phục vụ source maps, hidden paths hoặc symlink. HTTP request chỉ lookup map đã nạp, không mở filesystem path do client gửi. CSP giữ đúng apps/overlay/index.html.
+Host/Origin ngoài local authority và Sec-Fetch-Site cross-site/same-site bị từ chối, không có CORS allow headers; chưa có token/role auth của 05.02. Overlay assets được load bounded trước serve (512 file, 8 MiB/file, 64 MiB tổng), không phục vụ source maps, hidden paths hoặc symlink. Overlay request chỉ lookup map đã nạp, không mở filesystem path do client gửi. CSP giữ đúng apps/overlay/index.html.
+
+## Avatar proxy
+
+Chỉ HTTPS:443, URL tối đa 2048 byte, không credentials/fragment/IP literal/local name. DNS tối đa 32 answers, tất cả phải qua public-address policy; pin địa chỉ đã kiểm tra vào HTTP client, giữ TLS hostname/certificate validation. Không redirect, environment proxy hoặc chuyển Authorization/Cookie/Referer của caller ra CDN.
+
+Fetch/normalize deadline 2 giây, connect 1 giây; tối đa 2 cache misses concurrent, lượt thừa trả 429. Native DNS và codec chạy blocking worker có owned permit, không tạo backlog mới khi caller timeout; native DNS/CPU job đang chạy không bị forcibly cancel.
+
+Body tối đa 512 KiB kể cả chunked. Chỉ MIME/magic PNG/JPEG/WebP khớp và decode được; strict dimensions ≤512×512, decoder allocation budget 16 MiB best effort. Proxy re-encode static RGBA PNG tối đa 1 MiB, bỏ metadata/animation/upstream headers. Không SVG hoặc compressed Content-Encoding. Cache memory TTL 5 phút, tối đa 64 entries/16 MiB, không cache failures hoặc lưu source URL/query vào log/SQLite. Browser response vẫn no-store, cache backend phục vụ lần kế tiếp.
+
+400 input sai, 403 address/fetch-site blocked, 429 busy, 504 timeout, 415 MIME/raster lỗi, 413 vượt size, 502 upstream/DNS/network. Overlay dùng chữ cái fallback khi ảnh lỗi như trước. Xem [05.01b](./plans/01b-avatar-proxy.md), [ADR 0019](../../docs/decisions/0019-bounded-avatar-proxy.md).
 
 ## Kiểm thử và dependency
 
-8 integration tests dùng loopback HTTP thật và subprocess kill/reclaim lease. Toàn Rust workspace 323 test đạt; fmt/Clippy all-targets/all-features -D warnings sạch. CI rust hiện có tự chạy crate mới qua workspace.
+21 Local API tests gồm 8 bootstrap HTTP/subprocess và 13 avatar policy/codec/cache/fixture HTTP tests. Không gọi CDN thật trong CI. Toàn Rust workspace 336 test đạt; fmt/Clippy all-targets/all-features -D warnings sạch. CI rust hiện có tự chạy crate qua workspace.
 
 Axum 0.8 (lock 0.8.9), Tokio 1 (lock 1.54.1), fs2 0.4 (lock 0.4.3) chỉ nằm ở adapter này. Không đổi dependency của Domain/Engine. [Axum serve/graceful shutdown](https://docs.rs/axum/0.8.9/axum/serve/struct.Serve.html) là API được dùng trong BoundServer. Xem ADR 0018 cho tradeoffs và phần còn lại.
+
+05.01b thêm Reqwest 0.12.28/Rustls cho bounded HTTPS streaming/DNS pinning và image 0.25.9 chỉ PNG/JPEG/WebP cho raster normalization. Axum query extraction và serde phục vụ query validation; các dependency này không đi vào Domain/Engine. Xem [Reqwest ClientBuilder](https://docs.rs/reqwest/0.12.28/reqwest/struct.ClientBuilder.html), [image limits](https://docs.rs/image/0.25.9/image/struct.Limits.html).
 
 ## Tài liệu liên quan
 

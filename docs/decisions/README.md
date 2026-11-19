@@ -26,6 +26,7 @@ ADR đã chấp nhận:
 - [0016 — Durable event identity và command receipt registry](./0016-durable-event-idempotency.md)
 - [0017 — Runtime snapshot, causal replay và explicit safe recovery](./0017-runtime-snapshot-recovery.md)
 - [0018 — Loopback HTTP bootstrap và readable instance discovery](./0018-loopback-bootstrap.md)
+- [0019 — HTTPS avatar fetch, DNS pinning và raster normalization](./0019-bounded-avatar-proxy.md)
 
 ## Tài liệu liên quan
 

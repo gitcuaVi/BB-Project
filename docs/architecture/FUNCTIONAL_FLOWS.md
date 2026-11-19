@@ -16,7 +16,9 @@ Tauri Shell
 
 Owner chính: `apps/studio`, `local-api`, `persistence-sqlite`, `game-engine`.
 
-Local API 05.01a đã có bootstrap riêng: acquire OS guard lease → bind 127.0.0.1 preferred/ephemeral port → publish readable host/port/pid metadata → serve health/readiness và production overlay tại /overlay/. Readiness mặc định false, application preflight quyết định; CLI chưa nối Engine. Graceful shutdown reset readiness/clear metadata/thả lease, process-kill được OS release lock. Host/Origin guard và CSP đã có; token/role auth chưa triển khai. Avatar/audio hiện 503, lần lượt chờ 05.01b và contract 10.04. Xem [ADR 0018](../decisions/0018-loopback-bootstrap.md).
+Local API 05.01a đã có bootstrap riêng: acquire OS guard lease → bind 127.0.0.1 preferred/ephemeral port → publish readable host/port/pid metadata → serve health/readiness và production overlay tại /overlay/. Readiness mặc định false, application preflight quyết định; CLI chưa nối Engine. Graceful shutdown reset readiness/clear metadata/thả lease, process-kill được OS release lock. Host/Origin guard và CSP đã có; token/role auth chưa triển khai. Xem [ADR 0018](../decisions/0018-loopback-bootstrap.md).
+
+05.01b đã nối /avatar?src: validate HTTPS/public DNS → pin địa chỉ cho TLS/no redirect → stream tối đa 512 KiB → decode PNG/JPEG/WebP với dimensions limit → re-encode PNG → bounded memory cache → Overlay render same-origin image. Deadline 2 giây, tối đa 2 misses concurrent; source lỗi dùng fallback chữ cái hiện có. Không chuyển credentials của caller hoặc log source URL, không ghi SQLite. Audio vẫn 503 chờ contract 10.04. Xem [ADR 0019](../decisions/0019-bounded-avatar-proxy.md).
 
 ## 2. Đồng bộ bộ câu hỏi
 

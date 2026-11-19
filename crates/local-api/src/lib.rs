@@ -1,5 +1,6 @@
 //! Read-only loopback bootstrap. Engine commands/auth/WebSocket sync follow in 05.02–05.04.
 mod assets;
+pub mod avatar;
 mod error;
 mod instance;
 mod routes;

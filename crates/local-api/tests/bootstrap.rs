@@ -193,16 +193,35 @@ async fn occupied_preferred_port_falls_back_and_second_owner_cannot_overwrite_me
     Ok(())
 }
 #[tokio::test]
-async fn media_stays_unavailable_until_its_own_work_package() -> TestResult {
+async fn audio_stays_unavailable_and_avatar_rejects_unsafe_input() -> TestResult {
     let directory = tempfile::tempdir()?;
     let (address, _, sender, serving) = start(directory.path()).await?;
-    for path in ["/avatar?src=https://example.com/a.png", "/voice/job-1"] {
+    for path in ["/voice/job-1"] {
         assert!(
             request(address, path, "")
                 .await?
                 .starts_with("HTTP/1.1 503")
         );
     }
+    assert!(
+        request(address, "/avatar?src=http://example.com/a.png", "")
+            .await?
+            .starts_with("HTTP/1.1 400")
+    );
+    assert!(
+        request(address, "/avatar?src=https://127.0.0.1/a.png", "")
+            .await?
+            .starts_with("HTTP/1.1 403")
+    );
+    assert!(
+        request(
+            address,
+            "/avatar?src=https://example.com/a.png",
+            "Sec-Fetch-Site: cross-site\r\n"
+        )
+        .await?
+        .starts_with("HTTP/1.1 403")
+    );
     sender.send(()).map_err(|_| "shutdown")?;
     serving.await??;
     Ok(())
