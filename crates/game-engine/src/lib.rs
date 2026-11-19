@@ -5,6 +5,7 @@ mod error;
 mod event;
 pub mod idempotency;
 pub mod ingestion;
+pub mod recovery;
 pub mod rounds;
 mod snapshot;
 mod types;

@@ -44,6 +44,8 @@ Chặn đổi epoch giữa vòng và clock chạy lùi, kể cả Prepare kế t
 
 Round audit có sequence/checksum và causal lifecycle revision; lifecycle snapshot giữ round cursor. Replay đối chiếu projection/result/voice và journal, không bỏ event lỗi. Failed transaction giữ state/buffer để retry; restart vòng chưa hoàn tất trả recovery-required, không tự chấm từ buffer rỗng. Chỉ skip/abort an toàn; workflow continue thuộc 03.05.
 
+03.05 bổ sung explicit RecoveryContinued: cùng round stop behavior với Abort ở bảng trên nhưng giữ session active. Vòng chưa chốt → idle skipped, announcing → showing_result/cancelled voice giữ điểm; không resume timer/buffer cũ. Xem [recovery transition table](./05-recovery.md).
+
 ## Overlay behavior
 
 | RoundView | Nội dung được render |

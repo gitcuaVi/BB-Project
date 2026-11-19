@@ -25,7 +25,7 @@ Tài liệu này là điểm bắt đầu cho toàn bộ quá trình code. Kiế
 | 00 `[x]` | Contracts | [contracts/PLAN.md](./contracts/PLAN.md) | Không |
 | 01 `[x]` | Rust Domain | [crates/domain/PLAN.md](./crates/domain/PLAN.md) | Contracts |
 | 02 `[x]` | SQLite Persistence (02.01–02.04 hoàn tất) | [crates/persistence-sqlite/PLAN.md](./crates/persistence-sqlite/PLAN.md) | Domain |
-| 03 `[~]` | Game Engine (03.01–03.04 hoàn tất; tiếp theo 03.05) | [crates/game-engine/PLAN.md](./crates/game-engine/PLAN.md) | Domain, Persistence, Connector Core |
+| 03 `[x]` | Game Engine (03.01–03.05 hoàn tất; tiếp theo Local API 05.01) | [crates/game-engine/PLAN.md](./crates/game-engine/PLAN.md) | Domain, Persistence, Connector Core |
 | 04 `[x]` | Connector Core | [crates/connector-core/PLAN.md](./crates/connector-core/PLAN.md) | Contracts, Domain |
 | 05 | Local API | [crates/local-api/PLAN.md](./crates/local-api/PLAN.md) | Game Engine |
 | 06 | Event Simulator | [tools/event-simulator/PLAN.md](./tools/event-simulator/PLAN.md) | Contracts, Local API |
@@ -46,7 +46,7 @@ Tài liệu này là điểm bắt đầu cho toàn bộ quá trình code. Kiế
 
 - [x] Contracts v1 ổn định.
 - [x] Domain chấm exact-word đúng.
-- [ ] Game Engine chạy state machine.
+- [x] Game Engine chạy state machine và recovery core (end-to-end chờ Local API/Simulator).
 - [ ] Simulator phát comment giả.
 - [x] Overlay hiển thị câu hỏi, timer và kết quả (chạy với fixture; end-to-end chờ Local API).
 

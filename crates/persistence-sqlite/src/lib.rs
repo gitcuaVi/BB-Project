@@ -8,6 +8,7 @@ pub mod privacy;
 mod recovery;
 mod repository;
 mod rounds;
+mod runtime_recovery;
 mod sessions;
 mod snapshots;
 

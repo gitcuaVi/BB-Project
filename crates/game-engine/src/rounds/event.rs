@@ -91,12 +91,16 @@ pub enum RoundCause {
     SessionAborted {
         command_id: CommandId,
     },
+    RecoveryContinued {
+        command_id: CommandId,
+    },
 }
 impl RoundCause {
     pub fn command_id(&self) -> Option<&CommandId> {
         match self {
             Self::Command { command, .. } => Some(command.command_id()),
             Self::SessionAborted { command_id } => Some(command_id),
+            Self::RecoveryContinued { command_id } => Some(command_id),
             _ => None,
         }
     }
@@ -273,13 +277,13 @@ impl RoundEvent {
                     S::Idle,
                 ) => true,
                 (
-                    RoundCause::SessionAborted { .. },
+                    RoundCause::SessionAborted { .. } | RoundCause::RecoveryContinued { .. },
                     K::RoundStopped,
                     S::Preparing | S::Countdown | S::AcceptingAnswers | S::Scoring,
                     S::Idle,
                 ) => true,
                 (
-                    RoundCause::SessionAborted { .. },
+                    RoundCause::SessionAborted { .. } | RoundCause::RecoveryContinued { .. },
                     K::RoundStopped,
                     S::Announcing,
                     S::ShowingResult,

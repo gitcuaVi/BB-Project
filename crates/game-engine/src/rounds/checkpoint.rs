@@ -196,6 +196,24 @@ impl RoundCheckpoint {
         }
         Ok(())
     }
+
+    /// Admission can advance the observed clock without a round transition. A periodic
+    /// checkpoint may retain that observation within the original answer window only.
+    pub(crate) fn validate_checkpoint_extension(&self, journal: &Self) -> Result<(), RoundError> {
+        let mut expected = journal.clone();
+        if self.state == RoundState::AcceptingAnswers
+            && self.last_monotonic >= journal.last_monotonic
+            && self
+                .accept_until
+                .is_some_and(|until| self.last_monotonic <= until)
+        {
+            expected.last_monotonic = self.last_monotonic;
+        }
+        if self != &expected {
+            return Err(RoundError::InvalidCheckpoint);
+        }
+        Ok(())
+    }
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]

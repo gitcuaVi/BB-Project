@@ -149,6 +149,10 @@ Process restart
 
 Không tự động tiếp tục phát audio cũ sau restart.
 
+03.05 đã có `SessionEngine::restore` qua RuntimeRecoveryStore: trong một read transaction kiểm authoritative journals/projections, chọn runtime snapshot mới nhất hợp lệ và replay causal lifecycle/round tail. Corrupt snapshot có diagnostic và fallback bản cũ/full journal; missing/corrupt journal là lỗi, không bị snapshot che. Transition snapshot ghi cùng transaction, periodic CheckpointSchedule do worker poll với injected monotonic clock; raw answer/queue không serialize.
+
+Continue explicit bỏ vòng preparing/countdown/accepting/scoring chưa chốt về idle skipped, giữ điểm các vòng trước; announcing đã commit về showing_result/cancelled voice giữ nguyên result. Không mở lại cửa sổ hoặc score từ buffer rỗng. Safely terminate là Abort recovery_terminated, atomic round stop/lifecycle/final/runtime snapshot. Cả hai có durable command receipt; restore tự nó không chuyển state/audio. UI/overlay chỉ render quyết định Engine, recovery notice/wire mapping tích hợp ở Local API/Studio sau. Xem [transition table/recovery limits](../../crates/game-engine/plans/05-recovery.md), [ADR 0017](../decisions/0017-runtime-snapshot-recovery.md).
+
 ## 10. Kết thúc phiên và báo cáo
 
 ```text

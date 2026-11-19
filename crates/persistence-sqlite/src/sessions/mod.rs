@@ -180,6 +180,7 @@ impl SessionStore for LocalDatabase {
                 .map_err(|source|PersistenceError::sql("persist final session snapshot",source))?;
         }
         fault("final");
+        crate::runtime_recovery::capture(&transaction, snapshot.session_id())?;
         transaction
             .commit()
             .map_err(|source| PersistenceError::sql("commit session lifecycle", source))?;

@@ -46,6 +46,14 @@ Ingestion claim trước dispatch, store failure giữ queue để retry; duplic
 
 Không expire riêng identity/receipt khi active/paused. Retention/manual delete/reset xóa cùng terminal owner session qua FK cascade; sau deletion ID có thể dùng lại. Không purge tự động trong adapter/core. History export giữ allowlist settled results, không xuất dedup metadata. Xem [03.04](../game-engine/plans/04-command-idempotency.md), [ADR 0016](../../docs/decisions/0016-durable-event-idempotency.md).
 
+## Runtime recovery adapter (consumer 03.05)
+
+`LocalDatabase` implement `RuntimeRecoveryStore`; `SessionEngine::restore(database)` nhận một report từ read transaction nhất quán. Migration 6 thêm append-only runtime_snapshots với lifecycle/round cursor, version/checksum và payload tối đa 16 MiB. Session/round transitions ghi snapshot cùng transaction với projection/journal/result/voice/final snapshot. Periodic checkpoint kiểm current cursor và registry extension zero-score; head giống checksum là no-op, stale writer bị reject.
+
+Reader kiểm authoritative journals/projections trước khi chọn snapshot, verify candidate với journal prefix rồi replay tail theo lifecycle revision N trước round events tạo dưới N. Snapshot mới lỗi có diagnostic/fallback bản cũ rồi full journal; journal thiếu/hỏng không bị snapshot che. Replay streaming giữ một state; vẫn validate prefix/journal đầy đủ, chưa tối ưu fast-start. SQLite errors propagate. Raw answers/ingress queue không nằm trong snapshot.
+
+Engine Continue explicit ghi RoundStopped/RecoveryContinued: unscored → idle skipped không award, announcing → showing_result/cancelled voice giữ result/leaderboard. Safely terminate dùng atomic Abort recovery_terminated. Không tự resume old timer/audio, không chấm từ buffer rỗng. Retention/delete/reset cascade runtime_snapshots; history export vẫn là settled-result allowlist, không xuất runtime payload chứa Question/answer. Xem [03.05](../game-engine/plans/05-recovery.md), [ADR 0017](../../docs/decisions/0017-runtime-snapshot-recovery.md).
+
 ## Retention và privacy
 
 `privacy::RetentionPolicy::new(raw_comment_hours, completed_session_hours)` validate cấu hình; `retention_policy()` đọc và `set_retention_policy(policy)` lưu idempotent. Raw-comment window mặc định 0, tối đa 8760 giờ; hiện không có raw-comment table/writer, nên đặt khác 0 không bật lưu chat. Session window mặc định 720 giờ (30 ngày), tối đa 87600 giờ; 0 nghĩa hết hạn ngay khi đã kết thúc.
@@ -71,6 +79,7 @@ Connection bật `secure_delete=ON`; logical deletion vẫn chịu vòng đời 
 | 3 | Policy và index | `app_settings.completed_session_retention_hours`, partial index `live_sessions_retention` |
 | 4 | `session_audit`, `session_final_snapshots` | Lifecycle revision/receipt/checksum và terminal snapshot, cascade theo live_sessions |
 | 5 | `round_audit` | Round sequence/receipt/checksum liên kết lifecycle revision và round projection |
+| 6 | `runtime_snapshots` | Runtime checkpoint version/checksum, causal lifecycle/round cursor, cascade theo owner session |
 
 - `platform_events_dedup`: unique `(platform, event_id)`, kể cả event bị gửi lại ở session khác trong khi bản ghi cũ còn được giữ.
 - `answers_round_user`: `(round_id, platform_user_id)` cho tra cứu đáp án; identity vẫn bao gồm platform. Không có unique theo user/round vì policy cho phép nhiều lần trả lời thuộc domain.
@@ -101,7 +110,7 @@ Bundled SQLite cần C compiler. Trên Windows GNU có thể dùng [w64devkit](h
 
 Fixture `tests/fixtures/schema-v1.sql` là bản SQL cố định của schema v1, journal và session mẫu để kiểm nâng cấp. Nó chứa placeholder JSON tối thiểu nhằm kiểm storage/migration, không phải content package hợp lệ để activate. Không sinh lại fixture khi sửa migration; thêm migration mới nếu đã phát hành.
 
-100 test SQLite gồm các kiểm tra 02.01–02.04, 13 lifecycle, 16 round và 11 idempotency integration tests. Bao phủ migration up/down/failure, fixture v1, atomic settlement/recovery/privacy, session/round pin/replay/receipt, concurrent starts/Prepare/event claim retries/stale Engine, corruption/projection, retention identities và subprocess crash trước commit. Fixture export v1 giữ ổn định format history nội bộ. CI `rust` tự chạy crate này qua workspace; tổng Rust workspace 298 test đạt, gồm 40 test Engine với lifecycle replay 250 seed, round replay 200 seed và ingestion fixture/burst tests.
+117 test SQLite gồm các kiểm tra 02.01–02.04, 13 lifecycle, 16 round, 11 idempotency và 17 runtime recovery integration tests. Bao phủ migration up/down/failure, fixture v1, atomic settlement/recovery/privacy, session/round pin/replay/receipt, concurrent starts/Prepare/event claim retries/stale Engine, snapshot fallback/score forgery/missing journal, safe continue/terminate và subprocess crash trước commit. Fixture export v1 giữ ổn định format history nội bộ. CI `rust` tự chạy crate này qua workspace; tổng Rust workspace 315 test đạt, gồm 40 test Engine với lifecycle replay 250 seed, round replay 200 seed và ingestion fixture/burst tests.
 
 ## Dependency
 

@@ -39,6 +39,9 @@ impl RoundStore for LocalDatabase {
             .transaction_with_behavior(TransactionBehavior::Immediate)
             .map_err(|source| PersistenceError::sql("begin round transition", source))?;
         let outcome = write::save(&transaction, event, settlement, false)?;
+        if !outcome.was_replayed {
+            crate::runtime_recovery::capture(&transaction, event.checkpoint().session_id())?;
+        }
         transaction
             .commit()
             .map_err(|source| PersistenceError::sql("commit round transition", source))?;

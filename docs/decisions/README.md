@@ -24,6 +24,7 @@ ADR đã chấp nhận:
 - [0014 — Round runtime, monotonic deadline và atomic settlement](./0014-round-runtime-monotonic.md)
 - [0015 — Bounded PlatformEvent ingestion và receive-time ordering](./0015-bounded-event-ingestion.md)
 - [0016 — Durable event identity và command receipt registry](./0016-durable-event-idempotency.md)
+- [0017 — Runtime snapshot, causal replay và explicit safe recovery](./0017-runtime-snapshot-recovery.md)
 
 ## Tài liệu liên quan
 

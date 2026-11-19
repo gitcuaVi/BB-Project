@@ -1,10 +1,10 @@
 # Game Engine
 
-03.01–03.04 cung cấp owner cho state phiên/vòng, participant registry, monotonic deadline, Domain scoring, voice job/ack/timeout, bounded PlatformEvent ingestion và durable event dedup/command receipt registry. Workflow recovery runtime đầy đủ thuộc 03.05.
+03.01–03.05 cung cấp owner cho state phiên/vòng, participant registry, monotonic deadline, Domain scoring, voice job/ack/timeout, bounded PlatformEvent ingestion, durable event dedup/command receipt registry và explicit safe recovery. Core hoàn tất; tiếp theo Local API 05.01.
 
 ## Session lifecycle
 
-`SessionEngine::open(store)` đọc lifecycle của phiên active/paused nếu có. Nó không tự emit transition hoặc resume timer/audio. Chưa có phiên được biểu diễn bằng None; các state active/paused/completed/aborted khớp contract v1.
+`SessionEngine::restore(store)` là entry point cho startup có snapshot/replay/diagnostics. `open(store)` vẫn đọc lifecycle/round journals trực tiếp cho caller không cần periodic checkpoint/fallback report. Cả hai không tự emit transition hoặc resume timer/audio. Chưa có phiên được biểu diễn bằng None; các state active/paused/completed/aborted khớp contract v1.
 
 `execute(SessionCommand, SessionTime)` nhận UTC milliseconds do application cấp phục vụ audit. Start load đúng game pack/version ready, validate enabled questions và pin metadata; Engine cấp SessionId từ opaque Start command_id. Đây là ID nghiệp vụ, không phải secret/auth token. Cache readiness không thay thế signature/entitlement/preflight của sync/application owner.
 
@@ -14,7 +14,7 @@ Command retry dùng cùng command_id/nội dung. `SessionOutcome.was_replayed` b
 
 ## Participants và views
 
-`record_participant(&Participant)` active-only, idempotent theo (platform,user_id), giữ join order và cập nhật tên/avatar qua Domain Leaderboard. Max 10000 người; Domain scoring là nguồn cộng điểm. Registration giữa checkpoints còn ở memory; round/lifecycle transition checkpoint toàn registry. Durable comment ingestion và periodic snapshots thuộc 03.04–03.05.
+`record_participant(&Participant)` active-only, idempotent theo (platform,user_id), giữ join order và cập nhật tên/avatar qua Domain Leaderboard. Max 10000 người; Domain scoring là nguồn cộng điểm. Registration sau checkpoint cuối còn ở memory; round/lifecycle transition và periodic schedule checkpoint registry. Durable event identity không chứa raw answer để replay.
 
 `snapshot()` trả bản sao chỉ đọc của state đã quyết định, pinned pack, round cursor/state và leaderboard/registry hiện tại; terminal session hiển thị round_state idle. `round_view()` trả allowlist câu hỏi/timer/result, ẩn answer/explanation trước announcing, không trả raw answers. Không serialize RoundCheckpoint nội bộ ra frontend vì có Question chứa đáp án. Local API 05 dựng GameSnapshot v1 cho overlay; UI không tự chuyển state hoặc tính điểm. Event replay kiểm revision/cursor, transition, pin, registry và terminal metadata; deserialize checkpoint validate lại Domain invariants.
 
@@ -28,7 +28,7 @@ Command retry dùng cùng command_id/nội dung. `SessionOutcome.was_replayed` b
 
 `finish_round_voice(job, status, clock)` nhận completed/failed/cancelled; job stale hoặc callback trùng không đổi state/result. Timeout do Engine poll quyết định; ack đến sau deadline cũng thành timed_out. Voice chỉ job/status, chưa gọi TTS/audio (module 10).
 
-Mở lại vòng unfinished đánh dấu `needs_round_recovery()`: không tự resume timer/audio hoặc chấm từ buffer rỗng. `round_view()`/poll bị chặn; chỉ Skip/Abort an toàn. Idle/showing_result đọc lại được. Xem [transition table và overlay behavior](./plans/02-round-state.md), [ADR 0014](../../docs/decisions/0014-round-runtime-monotonic.md).
+Mở lại vòng unfinished đánh dấu `needs_round_recovery()`: không tự resume timer/audio hoặc chấm từ buffer rỗng. `round_view()`/poll bị chặn cho đến Continue hoặc safely terminate; Skip/Abort vẫn là primitive an toàn. Idle/showing_result đọc lại được. Xem [transition table và overlay behavior](./plans/02-round-state.md), [ADR 0014](../../docs/decisions/0014-round-runtime-monotonic.md).
 
 ## Event ingestion
 
@@ -44,7 +44,17 @@ Quarantine tối đa 128 mã lỗi, không raw payload; extensions bị bỏ và
 
 `EventDedupStore` claim metadata allowlist trước ingestion dispatch. SQLite dùng unique `(platform,event_id)` hiện có, guard lifecycle/round cursor trong IMMEDIATE transaction. Reconnect timestamp/payload mới vẫn DuplicateEvent; không admission/participant/status/gift notification lần nữa. Không lưu raw text, user metadata hoặc payload hash. Mỗi platform có namespace ID riêng.
 
-Không TTL giữa active/paused; receipt/identity giữ đến khi terminal owner session bị retention purge/manual delete/reset, cascade đồng thời với journals. Mặc định giữ lịch sử terminal 720 giờ; sau khi owner bị xóa, ID có thể dùng lại. Claim và memory admission không nguyên tử với nhau: crash sau claim có thể mất answer chưa chấm. Queue/answer buffer còn volatile, restart vòng dở vẫn chỉ safe skip/abort; 03.05 sẽ xử lý unified recovery. Xem [03.04](./plans/04-command-idempotency.md), [ADR 0016](../../docs/decisions/0016-durable-event-idempotency.md).
+Không TTL giữa active/paused; receipt/identity giữ đến khi terminal owner session bị retention purge/manual delete/reset, cascade đồng thời với journals. Mặc định giữ lịch sử terminal 720 giờ; sau khi owner bị xóa, ID có thể dùng lại. Claim và memory admission không nguyên tử với nhau: crash sau claim có thể mất answer chưa chấm. Queue/answer buffer còn volatile; Continue bỏ vòng chưa chốt và giữ điểm đã commit. Xem [03.04](./plans/04-command-idempotency.md), [ADR 0016](../../docs/decisions/0016-durable-event-idempotency.md).
+
+## Snapshot và safe recovery
+
+`restore(store)` trả `(engine, optional_report)`. Report nội bộ có snapshot đã chọn, rejected snapshot number/reason và số tail transitions replay. Reader kiểm authoritative journals/projections rồi chọn snapshot mới nhất hợp lệ; fallback bản cũ hoặc full journal. Causal replay dùng lifecycle revision/round sequence, không dùng UTC/epoch cũ để ghép stream. Snapshot hợp lệ không che journal bị thiếu/hỏng; lỗi I/O propagate.
+
+`checkpoint_runtime()` ghi snapshot registry/state hiện tại. Worker dùng `CheckpointSchedule::new(interval)` (1–60000 ms, ví dụ 5000 ms) và poll với injected clock; lỗi không advance schedule, clock regression/epoch khác bị reject. Migration 6 ghi snapshot mỗi transition trong cùng transaction, periodic head giống nhau không ghi thêm. Không serialize raw answers hoặc ingress queue; schema/version/checksum và giới hạn 16 MiB được kiểm tra.
+
+`continue_recovered(command_id)` ghi receipt RoundStopped/RecoveryContinued: vòng chưa chốt về idle skipped không award, announcing đã có result về showing_result/cancelled voice và giữ điểm. Không mở lại cửa sổ bị gián đoạn hoặc phát audio cũ. Idle/showing_result không cần transition; paused cần Resume riêng. `terminate_recovered(command_id, time)` Abort với recovery_terminated và atomic final/runtime snapshot. Hai lựa chọn idempotent, không chạy chỉ vì restore.
+
+RuntimeSnapshot/RuntimeRecoveryReport chứa Question/answer, chỉ dùng nội bộ; Local API/Studio phải dựng recovery notice bằng allowlist. Sau Continue dùng RoundView bình thường, UI chỉ render Engine state. Raw input sau crash không khôi phục, legacy/corrupt journals bị fail closed. Xem [03.05](./plans/05-recovery.md), [ADR 0017](../../docs/decisions/0017-runtime-snapshot-recovery.md).
 
 ## Persistence port
 
@@ -52,11 +62,11 @@ Không TTL giữa active/paused; receipt/identity giữ đến khi terminal owne
 
 SQLite migration 4 thêm `session_audit` và `session_final_snapshots`; migration 5 thêm `round_audit`. Lifecycle revision, round sequence và settlement event_log 02.03 có cursor riêng; load merge round checkpoint mới hơn lifecycle snapshot, CAS chặn stale owner. Optional/default round fields giữ tương thích snapshot v1 cũ. Mỗi payload tối đa 16 MiB, checksum SHA-256 và internal schema version 1. Reader validate journal, SQL projection/result/voice và final snapshot, không bỏ event lỗi. Retention/manual delete/reset cascade cả audit/final; history export 02.04 vẫn là profile settled results, chưa bao gồm control/round audit hoặc raw buffer.
 
-Legacy unfinished session không có lifecycle audit làm Engine open thất bại; không tự coi dữ liệu thiếu là phiên mới. Corrupt/missing final snapshot cũng bị từ chối khi đọc receipt/history tương ứng. Chưa có workflow UI sửa/terminate legacy session; owner của workflow đó là 03.05/Studio.
+Legacy unfinished session không có lifecycle audit làm Engine open/restore thất bại; không tự coi dữ liệu thiếu là phiên mới. Corrupt/missing final snapshot cũng bị từ chối khi đọc receipt/history tương ứng. Không có tự động sửa legacy/corrupt history; repair/support workflow nằm ngoài core work package này.
 
 ## Validation và dependency
 
-40 test Engine (lifecycle replay 250 seed, round replay 200 seed và 15 ingestion integration tests), 100 test SQLite gồm 13 lifecycle, 16 round và 11 idempotency adapter tests. Tổng Rust workspace 298 test đạt; fmt/Clippy all-targets/all-features `-D warnings` sạch. CI Rust hiện có chạy cùng checks.
+40 test Engine (lifecycle replay 250 seed, round replay 200 seed và 15 ingestion integration tests), 117 test SQLite gồm 13 lifecycle, 16 round, 11 idempotency và 17 runtime recovery adapter tests. Tổng Rust workspace 315 test đạt; fmt/Clippy all-targets/all-features `-D warnings` sạch. CI Rust hiện có chạy cùng checks.
 
 Dependency: `live-quiz-domain` cho rules/registry/value objects, `serde` cho typed internal snapshots/events. 03.03 thêm `live-quiz-connector-core` để dùng chung validator/type PlatformEvent và chuyển `serde_json` sang runtime để decode contract JSON; không thêm external crate/version. SQLite phụ thuộc core Engine để implement port; không có SQL/network SDK dependency vào Domain/Engine. Xem ADR 0013–0015.
 

@@ -55,6 +55,8 @@ Consumer 03.02 thêm `RoundStore` và migration 5 `round_audit`: round projectio
 
 Consumer 03.04 thêm EventDedupStore adapter dùng bảng/index platform_events có sẵn, không đổi schema/migration. Metadata-only claim có CAS lifecycle/round cursor trước dispatch; command registry tái sử dụng accepted receipts hiện có. Retention/manual delete/reset cascade receipt và identity theo terminal owner session; không TTL riêng giữa active/paused. Thêm 11 integration tests; hiện có 100 test SQLite và 298 test Rust workspace đạt, fmt/Clippy sạch. Xem [03.04](../game-engine/plans/04-command-idempotency.md), [ADR 0016](../../docs/decisions/0016-durable-event-idempotency.md).
 
+Consumer 03.05 thêm RuntimeRecoveryStore adapter và migration 6 runtime_snapshots: snapshot mỗi transition cùng transaction, periodic checkpoint, causal lifecycle/round replay, diagnostic/fallback snapshot và safe continue/terminate. Authoritative journal/projection vẫn được validate để snapshot không che corruption. Không serialize raw answer/queue; retention cascade snapshot theo terminal owner session. Thêm 17 integration tests; hiện có 6 migrations, 117 test SQLite và 315 test Rust workspace đạt, fmt/Clippy sạch. Xem [03.05](../game-engine/plans/05-recovery.md), [ADR 0017](../../docs/decisions/0017-runtime-snapshot-recovery.md).
+
 ## Tài liệu liên quan
 
 - [Game Engine plan](../game-engine/PLAN.md)
