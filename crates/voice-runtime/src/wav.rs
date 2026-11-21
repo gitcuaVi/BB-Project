@@ -10,12 +10,14 @@ const HEADER_BYTES: usize = 44;
 pub enum WavError {
     Empty,
     TooLong,
+    NotCanonical,
 }
 impl std::fmt::Display for WavError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(match self {
             Self::Empty => "voice audio has no samples",
             Self::TooLong => "voice audio exceeds 30 seconds",
+            Self::NotCanonical => "WAV must be canonical PCM s16le mono 24 kHz",
         })
     }
 }
@@ -50,6 +52,24 @@ pub fn encode_wav(samples: &[i16]) -> Result<Vec<u8>, WavError> {
     Ok(wav)
 }
 
+/// Đọc lại WAV canonical (clip ghi sẵn). File có chunk phụ, stereo, tần số khác → từ chối,
+/// để clip luôn ra artifact đúng contract mà không cần resample.
+pub fn decode_wav(bytes: &[u8]) -> Result<Vec<i16>, WavError> {
+    let data = bytes.get(HEADER_BYTES..).ok_or(WavError::Empty)?;
+    if data.is_empty() || data.len() % 2 != 0 {
+        return Err(WavError::Empty);
+    }
+    let samples: Vec<i16> = data
+        .chunks_exact(2)
+        .map(|pair| i16::from_le_bytes([pair[0], pair[1]]))
+        .collect();
+    // So khớp header với bản encode chuẩn của cùng số sample.
+    if encode_wav(&samples)?.get(..HEADER_BYTES) != bytes.get(..HEADER_BYTES) {
+        return Err(WavError::NotCanonical);
+    }
+    Ok(samples)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -72,6 +92,17 @@ mod tests {
         assert_eq!(encode_wav(&vec![0; MAX_SAMPLES])?.len(), 1_440_044);
         let wav = encode_wav(&[0x1234, -2])?;
         assert_eq!(wav.get(44..), Some([0x34, 0x12, 0xFE, 0xFF].as_slice()));
+        Ok(())
+    }
+
+    #[test]
+    fn decode_round_trips_and_rejects_non_canonical_files() -> Result<(), WavError> {
+        let samples = [1, -1, 300, i16::MIN];
+        assert_eq!(decode_wav(&encode_wav(&samples)?)?, samples.to_vec());
+        let mut stereo = encode_wav(&samples)?;
+        stereo[22] = 2;
+        assert_eq!(decode_wav(&stereo), Err(WavError::NotCanonical));
+        assert_eq!(decode_wav(&[0; 10]), Err(WavError::Empty));
         Ok(())
     }
 }

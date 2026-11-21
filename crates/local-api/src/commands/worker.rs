@@ -198,6 +198,12 @@ impl<S: EngineStore> Worker<S> {
             JobStatus::Failed => VoiceCompletion::Failed,
             _ => return,
         };
+        self.finish_voice(id, completion);
+    }
+
+    /// Báo Engine voice của vòng đã kết thúc (ACK hoặc provider lỗi). Engine bỏ qua nếu vòng
+    /// đã rời announcing; deadline vẫn authoritative.
+    fn finish_voice(&mut self, id: &JobId, completion: VoiceCompletion) {
         let (Some(clock), Ok(round)) = (self.round_clock(), RoundId::new(id.as_str())) else {
             return;
         };
@@ -324,8 +330,12 @@ impl<S: EngineStore> Worker<S> {
                     let _ = reply.send(outcome);
                 }
                 Ok(Request::VoiceGenerated { id, audio }) => {
-                    if let Some(bridge) = &self.voice {
-                        bridge.generated(&id, audio);
+                    let failed = self
+                        .voice
+                        .as_ref()
+                        .and_then(|bridge| bridge.generated(&id, audio));
+                    if failed.is_some() {
+                        self.finish_voice(&id, VoiceCompletion::Failed);
                     }
                     self.publish_if_changed();
                 }

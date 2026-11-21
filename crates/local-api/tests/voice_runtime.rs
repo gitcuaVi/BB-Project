@@ -1,7 +1,7 @@
 //! 10.04b end-to-end: vòng chốt điểm → Voice Runtime tạo job/WAV → Overlay lấy artifact qua
 //! `/voice/*` → ACK → Engine kết thúc voice sớm hơn timeout; `cancel_voice` dừng giữa chừng.
 mod support;
-use live_quiz_voice_runtime::{SpeechSynthesizer, SynthesisError};
+use live_quiz_voice_runtime::{Announcement, SpeechSynthesizer, SynthesisError};
 use serde_json::{Value, json};
 use std::{sync::Arc, time::Duration};
 use support::*;
@@ -13,8 +13,12 @@ use tokio::{
 /// 10 ms im lặng: đủ để kiểm framing, không cần provider thật.
 struct Silence;
 impl SpeechSynthesizer for Silence {
-    fn synthesize(&self, text: &str) -> Result<Vec<i16>, SynthesisError> {
-        assert!(text.starts_with("Đáp án đúng là "), "{text}");
+    fn synthesize(&self, announcement: &Announcement) -> Result<Vec<i16>, SynthesisError> {
+        assert!(
+            announcement.text().starts_with("Đáp án đúng là "),
+            "{}",
+            announcement.text()
+        );
         Ok(vec![0; 240])
     }
     fn is_ai_voice(&self) -> bool {
@@ -219,6 +223,60 @@ async fn completed_ack_finishes_voice_before_timeout_and_cancel_stops_it() -> Te
         completed_session["outcome"], "accepted",
         "{completed_session}"
     );
+    harness.shutdown().await?;
+    Ok(())
+}
+
+#[tokio::test]
+async fn muted_fallback_fails_the_job_and_ends_announcing_without_waiting_for_timeout() -> TestResult
+{
+    use live_quiz_voice_runtime::{BreakerPolicy, ClipLibrary, FallbackSynthesizer};
+    let directory = tempfile::tempdir()?;
+    let fallback = Arc::new(FallbackSynthesizer::new(
+        None,
+        ClipLibrary::chimes(),
+        BreakerPolicy::default(),
+        Arc::new(|| 0),
+    ));
+    fallback.set_muted(true);
+    let harness = Harness::start_with_voice(directory.path(), fallback.clone()).await?;
+    harness.command(start_session("session-1")).await?;
+    harness
+        .command(command(
+            "round-1",
+            "prepare_round",
+            Some("session-1"),
+            json!({}),
+        ))
+        .await?;
+    let target = json!({"round_id": "round-1"});
+    harness
+        .command(command(
+            "start-1",
+            "start_round",
+            Some("session-1"),
+            target.clone(),
+        ))
+        .await?;
+    harness.clock.advance(3_100);
+    harness
+        .until_accepted("close", |id| {
+            command(id, "close_round", Some("session-1"), target.clone())
+        })
+        .await?;
+    // Không tiến clock: complete chỉ được chấp nhận khi Engine đã rời announcing nhờ job failed.
+    harness
+        .until_accepted("complete", |id| {
+            command(id, "complete_session", Some("session-1"), json!({}))
+        })
+        .await?;
+    assert_eq!(
+        get(&harness, &format!("/voice/{}/manifest", key("round-1")))
+            .await?
+            .0,
+        "410"
+    );
+    assert!(fallback.health().muted);
     harness.shutdown().await?;
     Ok(())
 }

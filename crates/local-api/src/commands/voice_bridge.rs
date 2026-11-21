@@ -11,8 +11,8 @@ use crate::voice::{
 };
 use live_quiz_domain::{RoundId, SessionId};
 use live_quiz_voice_runtime::{
-    ArtifactState, JobId, JobStatus, PlaybackObservation as QueueObservation, SpeechSynthesizer,
-    VoiceQueue, encode_wav,
+    Announcement, ArtifactState, JobId, JobStatus, PlaybackObservation as QueueObservation,
+    SpeechSynthesizer, VoiceQueue, encode_wav,
 };
 use serde_json::{Value, json};
 use std::sync::{
@@ -29,7 +29,7 @@ pub(crate) fn lock(queue: &SharedQueue) -> MutexGuard<'_, VoiceQueue> {
 /// Phần voice của worker. `None` trong worker nghĩa là voice tắt (không provider).
 pub(crate) struct VoiceBridge {
     pub(crate) queue: SharedQueue,
-    requests: Sender<(JobId, String)>,
+    requests: Sender<(JobId, Announcement)>,
     pub(crate) is_ai_voice: bool,
 }
 
@@ -40,15 +40,15 @@ impl VoiceBridge {
         results: SyncSender<Request>,
         capacity: usize,
     ) -> std::io::Result<Self> {
-        let (requests, jobs) = channel::<(JobId, String)>();
+        let (requests, jobs) = channel::<(JobId, Announcement)>();
         let is_ai_voice = synthesizer.is_ai_voice();
         std::thread::Builder::new()
             .name("voice-provider".into())
             .spawn(move || {
                 // Kết thúc khi worker (và bridge) bị drop.
-                while let Ok((id, text)) = jobs.recv() {
+                while let Ok((id, announcement)) = jobs.recv() {
                     let audio = synthesizer
-                        .synthesize(&text)
+                        .synthesize(&announcement)
                         .ok()
                         .and_then(|samples| encode_wav(&samples).ok())
                         .ok_or(());
@@ -94,9 +94,10 @@ impl VoiceBridge {
         queue.start_next();
     }
 
-    pub(crate) fn generated(&self, id: &JobId, audio: Result<Vec<u8>, ()>) {
+    /// Trả `Failed` khi provider lỗi/mute, để worker báo Engine kết thúc announcing ngay.
+    pub(crate) fn generated(&self, id: &JobId, audio: Result<Vec<u8>, ()>) -> Option<JobStatus> {
         let mut queue = lock(&self.queue);
-        let _ = queue.finish_generation(id, audio);
+        let status = queue.finish_generation(id, audio).ok();
         // Provider rảnh: lấy job kế tiếp ngay.
         if let Some((next, text)) = queue.begin_generation() {
             if self.requests.send((next.clone(), text)).is_err() {
@@ -104,6 +105,7 @@ impl VoiceBridge {
             }
         }
         queue.start_next();
+        status.filter(|status| *status == JobStatus::Failed)
     }
 
     /// Áp ACK; trả status mới khi job kết thúc để worker gọi `finish_round_voice`.

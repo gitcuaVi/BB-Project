@@ -206,7 +206,7 @@ impl VoiceQueue {
     }
 
     /// Job kế tiếp cần tạo audio (FIFO, một job generating tại một thời điểm).
-    pub fn begin_generation(&mut self) -> Option<(JobId, String)> {
+    pub fn begin_generation(&mut self) -> Option<(JobId, Announcement)> {
         if self
             .active
             .iter()
@@ -219,7 +219,7 @@ impl VoiceQueue {
             .iter_mut()
             .find(|job| job.status == JobStatus::Queued)?;
         job.status = JobStatus::Generating;
-        Some((job.id.clone(), job.announcement.text().to_owned()))
+        Some((job.id.clone(), job.announcement.clone()))
     }
 
     /// Kết quả tạo audio. Lỗi → job `failed` và bị bỏ để hàng đợi chạy tiếp.
@@ -403,7 +403,8 @@ mod tests {
         let mut queue = VoiceQueue::new(DEFAULT_CAPACITY);
         queue.enqueue(id("round-1")?, "s", "round-1", announcement()?)?;
         queue.enqueue(id("round-2")?, "s", "round-2", announcement()?)?;
-        let (first, text) = queue.begin_generation().ok_or("generate")?;
+        let (first, generated) = queue.begin_generation().ok_or("generate")?;
+        let text = generated.text();
         assert_eq!(first, id("round-1")?);
         assert!(text.starts_with("Đáp án đúng là LIGHTER"));
         // Một job generating tại một thời điểm.
