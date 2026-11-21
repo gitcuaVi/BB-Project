@@ -32,6 +32,7 @@ ADR đã chấp nhận:
 - [0022 — Ephemeral local session token theo role](./0022-local-session-auth.md)
 - [0023 — Command API qua một Engine worker thread](./0023-command-api-worker.md)
 - [0024 — WebSocket state stream do Engine worker publish](./0024-websocket-state-stream.md)
+- [0025 — Simulator gửi PlatformEvent qua Local API ingress opt-in](./0025-simulator-event-ingress.md)
 
 ## Tài liệu liên quan
 

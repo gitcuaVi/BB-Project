@@ -28,7 +28,7 @@ Tài liệu này là điểm bắt đầu cho toàn bộ quá trình code. Kiế
 | 03 `[x]` | Game Engine (03.01–03.05 hoàn tất; tiếp theo Local API 05.01) | [crates/game-engine/PLAN.md](./crates/game-engine/PLAN.md) | Domain, Persistence, Connector Core |
 | 04 `[x]` | Connector Core | [crates/connector-core/PLAN.md](./crates/connector-core/PLAN.md) | Contracts, Domain |
 | 05 `[~]` | Local API (05.01–05.04 hoàn tất; chỉ còn replay/cancel voice chờ Voice Runtime 10) | [crates/local-api/PLAN.md](./crates/local-api/PLAN.md) | Game Engine, Contracts |
-| 06 | Event Simulator | [tools/event-simulator/PLAN.md](./tools/event-simulator/PLAN.md) | Contracts, Local API |
+| 06 `[x]` | Event Simulator (06.01–06.03 hoàn tất) | [tools/event-simulator/PLAN.md](./tools/event-simulator/PLAN.md) | Contracts, Local API |
 | 07 `[~]` | OBS Overlay | [apps/overlay/PLAN.md](./apps/overlay/PLAN.md) | Contracts, Local API |
 | 08 | Studio Desktop | [apps/studio/PLAN.md](./apps/studio/PLAN.md) | Local API, Overlay |
 | 09 | YouTube Connector | [crates/connector-youtube/PLAN.md](./crates/connector-youtube/PLAN.md) | Connector Core |
@@ -46,8 +46,8 @@ Tài liệu này là điểm bắt đầu cho toàn bộ quá trình code. Kiế
 
 - [x] Contracts v1 ổn định.
 - [x] Domain chấm exact-word đúng.
-- [x] Game Engine chạy state machine và recovery core; command và state stream đã chạy end-to-end qua Local API 05.03–05.04 (comment giả chờ Simulator).
-- [ ] Simulator phát comment giả.
+- [x] Game Engine chạy state machine và recovery core; command, comment ingress và state stream đã chạy end-to-end qua Local API 05.03–05.04.
+- [x] Simulator phát comment giả (06; burst 1.000 comment vào Engine thật qua Local API).
 - [x] Overlay hiển thị câu hỏi, timer và kết quả (fixture; Local API 05.04 đã phát snapshot/delta đúng contract, chưa chạy thử Overlay với server thật).
 
 ### Milestone B — Live thật trên YouTube

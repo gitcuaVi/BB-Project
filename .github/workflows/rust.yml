@@ -2,9 +2,9 @@ name: rust
 
 on:
   push:
-    paths: ["crates/**", "contracts/validators/rust/**", "contracts/json-schema/**", "contracts/fixtures/**", "Cargo.toml", "Cargo.lock", ".gitattributes", ".github/workflows/rust.yml"]
+    paths: ["crates/**", "tools/**", "contracts/validators/rust/**", "contracts/json-schema/**", "contracts/fixtures/**", "Cargo.toml", "Cargo.lock", ".gitattributes", ".github/workflows/rust.yml"]
   pull_request:
-    paths: ["crates/**", "contracts/validators/rust/**", "contracts/json-schema/**", "contracts/fixtures/**", "Cargo.toml", "Cargo.lock", ".gitattributes", ".github/workflows/rust.yml"]
+    paths: ["crates/**", "tools/**", "contracts/validators/rust/**", "contracts/json-schema/**", "contracts/fixtures/**", "Cargo.toml", "Cargo.lock", ".gitattributes", ".github/workflows/rust.yml"]
 
 jobs:
   rust-checks:

@@ -1,0 +1,24 @@
+[package]
+name = "live-quiz-event-simulator"
+version = "0.1.0"
+description = "Dev tool: phát PlatformEvent giả (fixture JSONL hoặc kịch bản có seed) vào Local API."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+tokio = { workspace = true, features = ["io-std", "io-util"] }
+reqwest.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+rusqlite.workspace = true
+live-quiz-local-api = { path = "../../crates/local-api" }
+live-quiz-game-engine.workspace = true
+live-quiz-persistence-sqlite = { path = "../../crates/persistence-sqlite" }
+
+[lints]
+workspace = true

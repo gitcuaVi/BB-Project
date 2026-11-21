@@ -897,6 +897,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "live-quiz-event-simulator"
+version = "0.1.0"
+dependencies = [
+ "live-quiz-game-engine",
+ "live-quiz-local-api",
+ "live-quiz-persistence-sqlite",
+ "reqwest",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+]
+
+[[package]]
 name = "live-quiz-game-engine"
 version = "0.1.0"
 dependencies = [
