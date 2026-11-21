@@ -48,8 +48,7 @@ async fn start(
         lock_path: root.join("server.lock"),
         preferred_port: None,
         overlay,
-        voice: None,
-        commands: None,
+        services: Default::default(),
     })
     .await?;
     let address = server.address();
@@ -89,8 +88,7 @@ async fn health_and_readiness_are_separate_and_shutdown_releases_lock() -> TestR
         lock_path: directory.path().join("server.lock"),
         preferred_port: None,
         overlay: OverlayAssets::load(&directory.path().join("overlay"))?,
-        voice: None,
-        commands: None,
+        services: Default::default(),
     })
     .await?;
     drop(next);
@@ -169,8 +167,7 @@ async fn occupied_preferred_port_falls_back_and_second_owner_cannot_overwrite_me
         lock_path: lock.clone(),
         preferred_port: Some(port),
         overlay: overlay.clone(),
-        voice: None,
-        commands: None,
+        services: Default::default(),
     })
     .await?;
     assert_ne!(server.address().port(), port);
@@ -180,8 +177,7 @@ async fn occupied_preferred_port_falls_back_and_second_owner_cannot_overwrite_me
             lock_path: lock.clone(),
             preferred_port: None,
             overlay: overlay.clone(),
-            voice: None,
-            commands: None,
+            services: Default::default(),
         })
         .await,
         Err(BootstrapError::AlreadyRunning)
@@ -194,8 +190,7 @@ async fn occupied_preferred_port_falls_back_and_second_owner_cannot_overwrite_me
             lock_path: lock,
             preferred_port: None,
             overlay,
-            voice: None,
-            commands: None,
+            services: Default::default(),
         })
         .await
         .is_ok()

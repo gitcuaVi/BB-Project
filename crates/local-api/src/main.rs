@@ -23,9 +23,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         lock_path: PathBuf::from(&arguments[0]),
         preferred_port,
         overlay,
-        // CLI bootstrap chưa có auth/producer: voice routes fail closed (503).
-        voice: None,
-        commands: None,
+        // CLI bootstrap không có auth/Engine/voice: mọi route voice/command/WebSocket trả 503.
+        services: Default::default(),
     })
     .await?;
     // Endpoint discovery is published to the lock file; no token or raw event logging.

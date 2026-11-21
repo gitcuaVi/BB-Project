@@ -10,7 +10,30 @@
 
 - Command API `POST /control/commands` (05.03).
 
-WebSocket sync chưa triển khai.
+- WebSocket state sync `/ws/overlay`, `/ws/control` (05.04).
+
+## WebSocket state sync
+
+Embedding app truyền `RuntimeServices.state = Some(StateSyncApi::new(auth, runtime.state_stream()))`, cùng `CommandRuntime` với Command API.
+
+### Kết nối
+
+- Token qua `?token=` theo role: overlay → `/ws/overlay`, control → `/ws/control`.
+- Client gửi `hello` trong 10 giây:
+  - Có cursor còn trong history 256 delta → replay đúng phần thiếu.
+  - Ngược lại → snapshot.
+- `resync_request` → snapshot mới.
+- Message sai protocol → đóng 1008.
+
+### Nội dung message
+
+- Delta: `session_updated`, `round_updated`, `leaderboard_updated`, `effect_triggered` (`round_started`/`time_up`/`winner_revealed`), `voice_updated`.
+- Round không chứa đáp án trước khi công bố.
+- `recent_comments`/`connectors` rỗng và `voice.current_job` là `null` cho tới khi có ingestion/Voice Runtime.
+
+### Heartbeat và backpressure
+
+Ping mỗi 15 giây, idle 45 giây thì đóng. Mỗi client có queue 256 message: client chậm nhận snapshot thay vì backlog, gửi quá 5 giây thì đóng. Xem [05.04](./plans/04-websocket-sync.md), [ADR 0024](../../docs/decisions/0024-websocket-state-stream.md).
 
 ## Command API
 
@@ -146,6 +169,8 @@ Không log token, ID hoặc body. Xem [05.01c](./plans/01c-voice-artifact-servin
 05.02 thêm 5 test (4 auth unit test và 1 HTTP test với `LocalAuth` thật): Local API có 37 test, workspace 352 test đạt. Dependency mới: `getrandom` 0.3 (feature `std`), đã có trong lock.
 
 05.03 thêm 8 test (5 unit test wire/fixture/UTC và 3 HTTP test với Engine + SQLite thật): Local API có 45 test, workspace 360 test đạt. Dependency mới: `live-quiz-game-engine`; dev-dependency `live-quiz-persistence-sqlite` và `rusqlite`.
+
+05.04 thêm 6 test (4 unit test stream/effect/client message và 2 WebSocket test, mọi message được validate bằng JSON Schema contract): Local API có 51 test, workspace 366 test đạt. Dependency mới: feature `ws` của Axum; dev-dependency `tokio-tungstenite`, `futures-util` và `jsonschema`.
 
 
 21 Local API tests gồm 8 bootstrap HTTP/subprocess và 13 avatar policy/codec/cache/fixture HTTP tests. Không gọi CDN thật trong CI. Toàn Rust workspace 336 test đạt; fmt/Clippy all-targets/all-features -D warnings sạch. CI rust hiện có tự chạy crate qua workspace.

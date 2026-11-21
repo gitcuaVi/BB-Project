@@ -60,11 +60,28 @@ Phục vụ Control UI và OBS Overlay qua HTTP/WebSocket chỉ trên loopback.
 
 ### 05.04 — WebSocket sync
 
-- [ ] Snapshot handshake.
-- [ ] Sequence-numbered delta stream.
-- [ ] Resync khi mất sequence.
-- [ ] Heartbeat và reconnect policy.
-- [ ] Bounded outbound queue cho slow client.
+- [x] Snapshot handshake.
+- [x] Sequence-numbered delta stream.
+- [x] Resync khi mất sequence.
+- [x] Heartbeat và reconnect policy.
+- [x] Bounded outbound queue cho slow client.
+
+[05.04 — WebSocket state sync](./plans/04-websocket-sync.md) hoàn tất (2026-11-21).
+
+- `/ws/overlay` (role overlay) và `/ws/control` (role control) phát GameSnapshot/OverlayDelta v1 từ `StateStream` do Engine worker publish.
+- `hello` có cursor được replay từ history 256 delta, ngược lại nhận snapshot. Resync trả snapshot. Effect có ID cố định.
+- Ping 15 giây, idle 45 giây; broadcast bounded 256, client lag nhận snapshot.
+- Thêm 6 test, trong đó mọi message WebSocket được validate bằng JSON Schema contract. Local API 51 test, Rust workspace 366 test đạt. Xem [ADR 0024](../../docs/decisions/0024-websocket-state-stream.md).
+
+## Trạng thái module
+
+Mọi work package đã xong, trừ replay/cancel voice (05.03), đang bị chặn bởi Voice Runtime 10.
+
+Nghiệm thu:
+
+- LAN client không truy cập được: bind 127.0.0.1 cùng Host/Origin guard.
+- Overlay reconnect nhận snapshot hiện tại hoặc replay: có test.
+- Slow overlay không chặn Game Engine: worker chỉ publish vào broadcast bounded.
 
 ## Nghiệm thu
 

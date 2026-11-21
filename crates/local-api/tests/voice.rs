@@ -156,8 +156,10 @@ async fn start(root: &Path, voice: Option<VoicePlayback>) -> TestResult<Server> 
         lock_path: root.join("server.lock"),
         preferred_port: None,
         overlay: OverlayAssets::load(&overlay_root)?,
-        voice,
-        commands: None,
+        services: RuntimeServices {
+            voice,
+            ..Default::default()
+        },
     })
     .await?;
     let address = server.address();

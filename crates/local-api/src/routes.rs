@@ -2,6 +2,7 @@ use crate::{
     OVERLAY_CSP, OverlayAssets, Readiness,
     avatar::{AvatarError, AvatarProxy},
     commands::{self, CommandApi},
+    sync::{self, StateSyncApi},
     voice::{self, VoicePlayback},
 };
 use axum::{
@@ -18,17 +19,21 @@ struct AppState {
     readiness: Readiness,
     avatars: AvatarProxy,
 }
-/// Route tùy chọn; thiếu thì route tương ứng trả 503 (fail closed).
+/// Service tùy chọn của Local API; thiếu service nào thì route tương ứng trả 503 (fail closed).
 #[derive(Debug, Clone, Default)]
-pub(crate) struct RouteServices {
-    pub(crate) voice: Option<VoicePlayback>,
-    pub(crate) commands: Option<CommandApi>,
+pub struct RuntimeServices {
+    /// `/voice/*` (05.01c): cần auth overlay và voice producer.
+    pub voice: Option<VoicePlayback>,
+    /// `POST /control/commands` (05.03): cần auth và Engine worker.
+    pub commands: Option<CommandApi>,
+    /// `/ws/overlay`, `/ws/control` (05.04): cần auth và state stream của worker.
+    pub state: Option<StateSyncApi>,
 }
 pub(crate) fn router(
     assets: OverlayAssets,
     readiness: Readiness,
     port: u16,
-    services: RouteServices,
+    services: RuntimeServices,
 ) -> Router {
     router_with_avatar(assets, readiness, port, AvatarProxy::default(), services)
 }
@@ -37,7 +42,7 @@ pub(crate) fn router_with_avatar(
     readiness: Readiness,
     port: u16,
     avatars: AvatarProxy,
-    services: RouteServices,
+    services: RuntimeServices,
 ) -> Router {
     let state = AppState {
         assets,
@@ -60,6 +65,7 @@ pub(crate) fn router_with_avatar(
         .with_state(state)
         .merge(voice::routes(services.voice))
         .merge(commands::routes(services.commands))
+        .merge(sync::routes(services.state))
         .layer(middleware::from_fn(
             move |request: Request, next: Next| async move {
                 let local = format!("127.0.0.1:{port}");

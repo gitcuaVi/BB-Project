@@ -23,7 +23,7 @@ tempfile = "3"
 # SHA-256 integrity for local recovery envelopes; adapter-only (ADR 0011).
 sha2 = "0.10"
 # Loopback adapter only; never imported by Domain/Engine.
-axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "json", "query"] }
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "json", "query", "ws"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "sync", "time", "signal"] }
 fs2 = "0.4"
 # Avatar HTTP/image adapters only; disable implicit proxies and unneeded codecs at runtime.

@@ -5,6 +5,7 @@ use super::wire::{
     ParsedCommand, RoundAction,
 };
 use super::{CommandRuntimeConfig, RuntimeClock, StoreFailure};
+use crate::sync::{StateStream, build_view};
 use live_quiz_domain::{MonotonicMs, RoundState, ids::ClockEpochId};
 use live_quiz_game_engine::{
     EngineError, SessionCommand, SessionEngine, SessionError, SessionEvent, SessionState,
@@ -97,7 +98,12 @@ pub(crate) struct Worker<S: RoundStore> {
     pub(crate) errors: RuntimeErrorSlot,
     fallback_time: SessionTime,
     cache: ResultCache,
+    stream: StateStream,
+    /// (session, revision, round_sequence) của view đã publish; đổi thì dựng view mới.
+    published: Option<ViewMarker>,
 }
+
+type ViewMarker = Option<(String, u64, u64)>;
 
 pub(crate) struct WorkerParts<S: RoundStore> {
     pub(crate) engine: SessionEngine<S>,
@@ -106,6 +112,7 @@ pub(crate) struct WorkerParts<S: RoundStore> {
     pub(crate) epoch: ClockEpochId,
     pub(crate) errors: RuntimeErrorSlot,
     pub(crate) fallback_time: SessionTime,
+    pub(crate) stream: StateStream,
 }
 
 impl<S: RoundStore> Worker<S> {
@@ -119,6 +126,30 @@ impl<S: RoundStore> Worker<S> {
             errors: parts.errors,
             fallback_time: parts.fallback_time,
             cache: ResultCache::default(),
+            stream: parts.stream,
+            published: None,
+        }
+    }
+
+    /// Publish view khi state Engine đã đổi. Gọi trên worker thread sau command/poll.
+    fn publish_if_changed(&mut self) {
+        let marker = self.engine.snapshot().map(|snapshot| {
+            (
+                snapshot.session_id().as_str().to_owned(),
+                snapshot.revision().get(),
+                snapshot.round_sequence().get(),
+            )
+        });
+        if self.published.as_ref() == Some(&marker) {
+            return;
+        }
+        match build_view(&self.engine, self.timing.countdown_ms().get()) {
+            Ok(view) => {
+                self.stream.publish(view);
+                self.published = Some(marker);
+            }
+            // Không cập nhật marker để lần sau thử lại; lỗi hiển thị qua last_runtime_error.
+            Err(error) => self.record_error(&error),
         }
     }
 
@@ -129,11 +160,15 @@ impl<S: RoundStore> Worker<S> {
     ) -> SessionEngine<S> {
         // Instant chỉ dùng để lên lịch poll; thời gian nghiệp vụ lấy từ RuntimeClock.
         let mut last_poll = Instant::now();
+        // View ban đầu (có thể là session restore từ SQLite) trước khi nhận command.
+        self.publish_if_changed();
         loop {
             let wait = poll_interval.saturating_sub(last_poll.elapsed());
             match receiver.recv_timeout(wait) {
                 Ok(Request::Execute { command, reply }) => {
                     let outcome = self.execute(command);
+                    // Delta phát trước khi trả kết quả để UI không thấy result trước state.
+                    self.publish_if_changed();
                     // Caller đã timeout thì không còn receiver; kết quả vẫn nằm trong cache và
                     // journal, retry cùng command_id sẽ nhận `duplicate`.
                     let _ = reply.send(outcome);
@@ -143,6 +178,7 @@ impl<S: RoundStore> Worker<S> {
             }
             if last_poll.elapsed() >= poll_interval {
                 self.poll();
+                self.publish_if_changed();
                 last_poll = Instant::now();
             }
         }
@@ -375,7 +411,8 @@ impl<S: RoundStore> Worker<S> {
         };
         for _ in 0..MAX_POLL_TRANSITIONS {
             match self.engine.poll_round(clock.clone()) {
-                Ok(Some(_)) => {}
+                // Publish từng transition để client thấy mọi state trung gian (ví dụ scoring).
+                Ok(Some(_)) => self.publish_if_changed(),
                 Ok(None) => break,
                 Err(error) => {
                     self.record_error(&error);

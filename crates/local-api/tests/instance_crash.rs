@@ -15,8 +15,7 @@ async fn lock_owner_child() -> TestResult {
         lock_path: root.join("server.lock"),
         preferred_port: None,
         overlay: OverlayAssets::load(&root.join("overlay"))?,
-        voice: None,
-        commands: None,
+        services: Default::default(),
     })
     .await?;
     std::fs::write(
@@ -62,8 +61,7 @@ async fn killed_process_releases_os_lease_and_stale_metadata_can_be_replaced() -
         lock_path: root.join("server.lock"),
         preferred_port: None,
         overlay: overlay.clone(),
-        voice: None,
-        commands: None,
+        services: Default::default(),
     })
     .await;
     child.kill()?;
@@ -74,8 +72,7 @@ async fn killed_process_releases_os_lease_and_stale_metadata_can_be_replaced() -
         lock_path: root.join("server.lock"),
         preferred_port: None,
         overlay,
-        voice: None,
-        commands: None,
+        services: Default::default(),
     })
     .await?;
     let metadata: serde_json::Value =

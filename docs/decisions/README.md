@@ -31,6 +31,7 @@ ADR đã chấp nhận:
 - [0021 — Voice artifact serving qua port, fail closed](./0021-voice-artifact-serving.md)
 - [0022 — Ephemeral local session token theo role](./0022-local-session-auth.md)
 - [0023 — Command API qua một Engine worker thread](./0023-command-api-worker.md)
+- [0024 — WebSocket state stream do Engine worker publish](./0024-websocket-state-stream.md)
 
 ## Tài liệu liên quan
 

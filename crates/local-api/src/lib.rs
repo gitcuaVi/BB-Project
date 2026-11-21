@@ -1,5 +1,5 @@
-//! Loopback bootstrap, overlay assets, avatar proxy và voice playback routes.
-//! Engine commands/auth/WebSocket sync follow in 05.02–05.04.
+//! Loopback Local API: overlay assets, avatar proxy, voice playback, local auth, control commands
+//! và WebSocket state sync (05.01–05.04).
 mod assets;
 pub mod auth;
 pub mod avatar;
@@ -8,10 +8,12 @@ mod error;
 mod instance;
 mod json;
 mod routes;
+pub mod sync;
 pub mod voice;
 pub use assets::{OVERLAY_CSP, OverlayAssets};
 pub use error::BootstrapError;
 use instance::InstanceLease;
+pub use routes::RuntimeServices;
 use std::{
     future::Future,
     net::{Ipv4Addr, SocketAddr},
@@ -39,10 +41,8 @@ pub struct BootstrapConfig {
     pub lock_path: PathBuf,
     pub preferred_port: Option<u16>,
     pub overlay: OverlayAssets,
-    /// `None` (mặc định CLI) giữ mọi `/voice/*` ở 503 cho tới khi có auth 05.02 và producer 10.04.
-    pub voice: Option<voice::VoicePlayback>,
-    /// `None` (mặc định CLI) giữ `POST /control/commands` ở 503 cho tới khi app nối Engine worker.
-    pub commands: Option<commands::CommandApi>,
+    /// Mặc định (CLI) không có service nào: voice/command/WebSocket routes đều trả 503.
+    pub services: RuntimeServices,
 }
 pub struct BoundServer {
     listener: TcpListener,
@@ -80,10 +80,7 @@ impl BoundServer {
             config.overlay,
             readiness.clone(),
             address.port(),
-            routes::RouteServices {
-                voice: config.voice,
-                commands: config.commands,
-            },
+            config.services,
         );
         Ok(Self {
             listener,

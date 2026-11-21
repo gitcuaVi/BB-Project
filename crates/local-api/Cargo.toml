@@ -27,6 +27,10 @@ tempfile.workspace = true
 # Integration tests chạy Command API với SQLite thật; không phải runtime dependency.
 live-quiz-persistence-sqlite = { path = "../persistence-sqlite" }
 rusqlite.workspace = true
+# WebSocket client và schema validator chỉ cho test 05.04 (message phát ra phải đúng contract).
+tokio-tungstenite = { version = "0.29", default-features = false, features = ["connect"] }
+futures-util = { version = "0.3", default-features = false, features = ["sink"] }
+jsonschema.workspace = true
 tokio = { workspace = true, features = ["io-util", "test-util"] }
 
 [lints]

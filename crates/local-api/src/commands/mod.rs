@@ -7,6 +7,9 @@ mod wire;
 mod worker;
 
 pub(crate) use http::routes;
+pub(crate) use wire::utc_millis as utc_text;
+
+use crate::sync::StateStream;
 
 use crate::auth::LocalAuth;
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
@@ -177,6 +180,7 @@ impl EngineHandle {
 pub struct CommandRuntime<S: RoundStore> {
     handle: EngineHandle,
     thread: JoinHandle<SessionEngine<S>>,
+    stream: StateStream,
 }
 impl<S: RoundStore> fmt::Debug for CommandRuntime<S> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -205,6 +209,8 @@ where
         let fallback_time =
             SessionTime::from_unix_millis(0).map_err(|_| CommandRuntimeError::InvalidConfig)?;
         let errors = RuntimeErrorSlot::default();
+        // Stream dùng cùng clock với Engine để server_monotonic_ms khớp timer trong view.
+        let stream = StateStream::new(clock.clone()).map_err(CommandRuntimeError::Entropy)?;
         let (sender, receiver) = sync_channel(config.queue_capacity);
         let worker = Worker::new(
             WorkerParts {
@@ -214,6 +220,7 @@ where
                 epoch,
                 errors: errors.clone(),
                 fallback_time,
+                stream: stream.clone(),
             },
             &config,
         );
@@ -231,7 +238,13 @@ where
                 fallback_time,
             },
             thread,
+            stream,
         })
+    }
+
+    /// State stream do worker này publish; dùng cho `StateSyncApi`.
+    pub fn state_stream(&self) -> StateStream {
+        self.stream.clone()
     }
 
     pub fn handle(&self) -> EngineHandle {
