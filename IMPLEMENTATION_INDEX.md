@@ -32,7 +32,7 @@ Tài liệu này là điểm bắt đầu cho toàn bộ quá trình code. Kiế
 | 07 `[~]` | OBS Overlay (07.01–07.05 xong phía Overlay; còn emergency mute chờ contract, audio e2e chờ Voice 10.04) | [apps/overlay/PLAN.md](./apps/overlay/PLAN.md) | Contracts, Local API |
 | 08 | Studio Desktop | [apps/studio/PLAN.md](./apps/studio/PLAN.md) | Local API, Overlay |
 | 09 | YouTube Connector | [crates/connector-youtube/PLAN.md](./crates/connector-youtube/PLAN.md) | Connector Core |
-| 10 `[~]` | Voice Runtime (10.01–10.02 hoàn tất) | [crates/voice-runtime/PLAN.md](./crates/voice-runtime/PLAN.md) | Game Engine, Overlay |
+| 10 `[~]` | Voice Runtime (10.01–10.02, 10.04a hoàn tất; 10.03 bị chặn chờ OpenAI key; tiếp theo 10.04b) | [crates/voice-runtime/PLAN.md](./crates/voice-runtime/PLAN.md) | Game Engine, Overlay |
 | 11 | OBS Integration | [crates/obs-integration/PLAN.md](./crates/obs-integration/PLAN.md) | Studio, Voice Runtime |
 | 12 `[x]` | Cloud Core API | [services/core-api/PLAN.md](./services/core-api/PLAN.md) | Contracts |
 | 13 `[~]` | Shared UI/SDK | [packages/PLAN.md](./packages/PLAN.md) | Contracts, Overlay, Studio |

@@ -1,16 +1,58 @@
 # 10.04 — Audio queue
 
-- [ ] VoiceJob state: queued/generating/ready/playing/completed/failed/cancelled.
-- [ ] Bounded FIFO queue.
-- [ ] Implement audio framing/metadata theo [voice playback v1](../../../contracts/events/voice-playback.v1.md). Contract prerequisite 00.05 đã có schema/fixture/SDK/OpenAPI; runtime v1 publish complete bounded PCM WAV trước playing, chưa implement queue/provider.
-- [ ] Overlay acknowledgement playback started/completed.
-- [ ] Dedup theo voice_job_id.
-- [ ] Replay tạo job ID mới có liên kết job gốc.
+## 10.04a — Queue core (hoàn tất 2026-11-21)
+
+- [x] VoiceJob state: queued/generating/ready/playing/completed/failed/cancelled.
+- [x] Bounded FIFO queue.
+- [x] Implement audio framing/metadata theo [voice playback v1](../../../contracts/events/voice-playback.v1.md).
+- [x] Overlay acknowledgement playback started/completed, ở mức state machine.
+- [x] Dedup theo voice_job_id.
+- [x] Replay tạo job ID mới có liên kết job gốc.
+
+### Kết quả
+
+`VoiceQueue` (`src/queue.rs`) là pure state machine: không thread, timer hay network. Owner (Engine worker) gọi theo thứ tự; Engine deadline là authoritative.
+
+**Trạng thái và thứ tự**
+
+- Luồng state: queued → generating → ready → playing → completed | failed | cancelled | timed_out.
+- Strict FIFO: một job generating và một job playing tại một thời điểm; chỉ job đầu hàng được phát. Hàng đợi tối đa 8 job chưa kết thúc, đầy trả `Full`.
+- `ready` hiển thị là `generating` trong contract game-view, vì contract không có state ready.
+
+**Dedup và artifact**
+
+- Dedup theo ID cho cả job đang chạy và 256 ID đã kết thúc (tombstone → Local API trả 410).
+- Artifact bị bỏ khi job kết thúc. `artifact(id)` trả Ready, NotReady, Gone hoặc Unknown, map thẳng sang các port của Local API.
+
+**ACK**
+
+- Chỉ áp cho job đang phát và đúng ID. `Started` một lần.
+- `Completed` trước `Started` bị bỏ qua (reordered). `Failed` được phép trước `Started` (autoplay, decode).
+- Timeout/cancel thắng ACK đến muộn.
+
+**Replay**
+
+Replay tạo job `{root}#replay{n}` với `replay_of = root`, dùng lại announcement và không dùng lại artifact ID. 32 job gần nhất được giữ để replay.
+
+**WAV**
+
+`encode_wav` tạo WAV PCM s16le mono 24 kHz với header 44 byte canonical, 1–720000 sample. 10 ms im lặng khớp từng byte với golden `short.wav` của contract.
+
+### Validation
+
+6 test mới: FIFO không phát chồng; ACK stale/lặp/reordered/sau timeout; lỗi tạo audio và failed trước started; dedup và capacity; replay; WAV golden và giới hạn. Voice Runtime có 13 test, workspace 392 test đạt.
+
+## 10.04b — Nối Engine và Local API (chưa làm)
+
+- [ ] Engine worker tạo job khi vòng vào `announcing` (announcement từ `RoundResult`), chạy provider ngoài worker thread, publish `voice.current_job`.
+- [ ] Implement `VoiceArtifactSource`/`PlaybackAckSink` của Local API từ `VoiceQueue`; ACK completed/failed gọi `finish_round_voice`.
+- [ ] Engine command replay/cancel voice, để Local API thôi trả `voice_unavailable`.
+- [ ] Provider: 10.03 (OpenAI, đang bị chặn) hoặc fallback 10.05.
 
 ## Nghiệm thu
 
-- Hai kết quả liên tiếp không phát chồng nhau.
-- Overlay reconnect không phát lại completed job.
+- Hai kết quả liên tiếp không phát chồng nhau: có test ở queue (10.04a). End-to-end chờ 10.04b.
+- Overlay reconnect không phát lại completed job: Overlay 07.05 chỉ phát job chuyển `playing` qua delta; queue không phát lại job đã kết thúc.
 
 ## Tài liệu liên quan
 

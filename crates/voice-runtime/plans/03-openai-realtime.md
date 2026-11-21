@@ -1,5 +1,9 @@
 # 10.03 — OpenAI Realtime adapter
 
+## Trạng thái
+
+`[!]` Bị chặn (2026-11-21): cần OpenAI API key, chính sách gửi dữ liệu ra dịch vụ ngoài, và quyền chạy test với network thật. Chưa có trong môi trường phát triển hiện tại. 10.04 dùng provider port; adapter này cắm vào port đó khi được cấp quyền.
+
 ## Phạm vi
 
 Kết nối server-side, gửi announcement text và nhận audio chunks.
