@@ -31,6 +31,8 @@ reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
 # Canonical voice job key (unpadded base64url) for Local API 05.01c; đã có trong lock qua dependency khác.
 base64 = { version = "0.22", default-features = false, features = ["alloc"] }
+# OS CSPRNG cho ephemeral local session tokens (Local API 05.02); đã có trong lock qua dependency khác.
+getrandom = { version = "0.3", features = ["std"] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

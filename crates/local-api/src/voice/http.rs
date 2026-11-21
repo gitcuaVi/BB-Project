@@ -135,15 +135,7 @@ fn admit(
 }
 
 fn authenticate(voice: &VoicePlayback, headers: &HeaderMap) -> Result<OverlayClientId, StatusCode> {
-    let bearer = headers
-        .get(header::AUTHORIZATION)
-        .and_then(|value| value.to_str().ok())
-        .and_then(|value| {
-            let (scheme, token) = value.split_once(' ')?;
-            scheme.eq_ignore_ascii_case("bearer").then_some(token)
-        })
-        .filter(|token| !token.is_empty() && !token.contains(char::is_whitespace))
-        .ok_or(StatusCode::UNAUTHORIZED)?;
+    let bearer = crate::auth::bearer_from_headers(headers).ok_or(StatusCode::UNAUTHORIZED)?;
     voice
         .authenticator
         .authenticate_overlay(bearer)

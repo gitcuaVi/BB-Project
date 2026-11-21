@@ -29,6 +29,7 @@ ADR đã chấp nhận:
 - [0019 — HTTPS avatar fetch, DNS pinning và raster normalization](./0019-bounded-avatar-proxy.md)
 - [0020 — Bounded WAV artifact và playback ACK contract v1](./0020-voice-playback-contract.md)
 - [0021 — Voice artifact serving qua port, fail closed](./0021-voice-artifact-serving.md)
+- [0022 — Ephemeral local session token theo role](./0022-local-session-auth.md)
 
 ## Tài liệu liên quan
 

@@ -31,14 +31,18 @@ Phục vụ Control UI và OBS Overlay qua HTTP/WebSocket chỉ trên loopback.
 
 ### 05.02 — Authentication
 
-- [ ] Tạo ephemeral local session token.
-- [ ] Phân role control/overlay.
+- [x] Tạo ephemeral local session token.
+- [x] Phân role control/overlay.
 - [x] CORS deny-by-default.
 - [x] Reject Origin không hợp lệ.
 
-05.02 đang thực hiện. Host/Origin/Sec-Fetch-Site guard và việc không trả CORS allow headers đã có từ 05.01a/05.01b (`src/routes.rs`, test `external_origins_and_rebinding_hosts_are_rejected` trong `tests/bootstrap.rs`). Command/WebSocket route mới của 05.03/05.04 phải đi qua cùng middleware.
+[05.02 — Local auth](./plans/02-local-auth.md) hoàn tất (2026-11-21).
 
-Token và role control/overlay chưa làm. Khi làm, 05.02 implement port `voice::OverlayAuthenticator` của 05.01c: bearer chỉ nằm trong header, sai/hết hạn trả 401, sai role trả 403.
+- `LocalAuth` sinh token control cho mỗi lần chạy và token overlay theo client ID (tối đa 8, rotate/revoke), từ OS CSPRNG. Registry chỉ giữ SHA-256 digest của token.
+- `require(bearer, role)` trả 401/403. `LocalAuth` implement `voice::OverlayAuthenticator`.
+- HTTP chỉ nhận `Authorization: Bearer`. WebSocket `?token=` dành cho 05.04.
+- Host/Origin/Sec-Fetch-Site guard và việc không trả CORS allow headers giữ nguyên từ 05.01a/b. Command/WebSocket route mới của 05.03/05.04 phải đi qua cùng middleware.
+- Thêm 5 test: Local API 37 test, Rust workspace 352 test đạt. Xem [ADR 0022](../../docs/decisions/0022-local-session-auth.md).
 
 ### 05.03 — Command API
 

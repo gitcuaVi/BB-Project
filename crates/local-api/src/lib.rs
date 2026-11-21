@@ -1,6 +1,7 @@
 //! Loopback bootstrap, overlay assets, avatar proxy và voice playback routes.
 //! Engine commands/auth/WebSocket sync follow in 05.02–05.04.
 mod assets;
+pub mod auth;
 pub mod avatar;
 mod error;
 mod instance;

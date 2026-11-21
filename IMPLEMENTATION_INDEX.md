@@ -27,7 +27,7 @@ Tài liệu này là điểm bắt đầu cho toàn bộ quá trình code. Kiế
 | 02 `[x]` | SQLite Persistence (02.01–02.04 hoàn tất) | [crates/persistence-sqlite/PLAN.md](./crates/persistence-sqlite/PLAN.md) | Domain |
 | 03 `[x]` | Game Engine (03.01–03.05 hoàn tất; tiếp theo Local API 05.01) | [crates/game-engine/PLAN.md](./crates/game-engine/PLAN.md) | Domain, Persistence, Connector Core |
 | 04 `[x]` | Connector Core | [crates/connector-core/PLAN.md](./crates/connector-core/PLAN.md) | Contracts, Domain |
-| 05 `[~]` | Local API (05.01 hoàn tất; 05.02 đã có Origin/CORS guard, tiếp theo token/role) | [crates/local-api/PLAN.md](./crates/local-api/PLAN.md) | Game Engine, Contracts |
+| 05 `[~]` | Local API (05.01–05.02 hoàn tất; tiếp theo 05.03 Command API) | [crates/local-api/PLAN.md](./crates/local-api/PLAN.md) | Game Engine, Contracts |
 | 06 | Event Simulator | [tools/event-simulator/PLAN.md](./tools/event-simulator/PLAN.md) | Contracts, Local API |
 | 07 `[~]` | OBS Overlay | [apps/overlay/PLAN.md](./apps/overlay/PLAN.md) | Contracts, Local API |
 | 08 | Studio Desktop | [apps/studio/PLAN.md](./apps/studio/PLAN.md) | Local API, Overlay |

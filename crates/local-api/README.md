@@ -1,6 +1,28 @@
 # Local API
 
-05.01a–c cung cấp HTTP bootstrap chỉ trên 127.0.0.1, production overlay assets, HTTPS avatar proxy và voice playback routes (manifest/WAV/ACK) qua port. Token/role auth, command API và WebSocket sync chưa triển khai.
+05.01a–c và 05.02 cung cấp:
+
+- HTTP bootstrap chỉ trên 127.0.0.1.
+- Production overlay assets.
+- HTTPS avatar proxy.
+- Voice playback routes (manifest/WAV/ACK) qua port.
+- Ephemeral local session token theo role control/overlay.
+
+Command API và WebSocket sync chưa triển khai.
+
+## Local auth
+
+`LocalAuth::generate()` trả registry và token control của lần chạy. `issue_overlay(client_id)` cấp token cho từng Browser Source:
+
+- Tối đa 8 client.
+- Cấp lại cho cùng client sẽ rotate, token cũ hết hiệu lực.
+- `revoke_overlay` thu hồi token.
+
+Token gồm 32 byte từ OS CSPRNG, mã hóa base64url 43 ký tự. Registry chỉ giữ SHA-256. `LocalSessionToken` có `Debug` redacted; lấy giá trị qua `expose()`.
+
+`require(bearer, role)` trả 401 khi token không hợp lệ hoặc đã thu hồi, 403 khi sai role. HTTP routes chỉ đọc `Authorization: Bearer`. WebSocket overlay (05.04) sẽ nhận `?token=` vì browser không đặt được header.
+
+Token không có trong discovery file hoặc log, và CLI không tạo token. Xem [05.02](./plans/02-local-auth.md), [ADR 0022](../../docs/decisions/0022-local-session-auth.md).
 
 ## Chạy bootstrap
 
@@ -82,6 +104,8 @@ Không log token, ID hoặc body. Xem [05.01c](./plans/01c-voice-artifact-servin
 - `live-quiz-domain` và `live-quiz-connector-core` cho core ID/timestamp types.
 - `sha2` từ workspace.
 - `base64` 0.22, đã có trong lock.
+
+05.02 thêm 5 test (4 auth unit test và 1 HTTP test với `LocalAuth` thật): Local API có 37 test, workspace 352 test đạt. Dependency mới: `getrandom` 0.3 (feature `std`), đã có trong lock.
 
 
 21 Local API tests gồm 8 bootstrap HTTP/subprocess và 13 avatar policy/codec/cache/fixture HTTP tests. Không gọi CDN thật trong CI. Toàn Rust workspace 336 test đạt; fmt/Clippy all-targets/all-features -D warnings sạch. CI rust hiện có tự chạy crate qua workspace.

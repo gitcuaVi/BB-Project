@@ -359,3 +359,42 @@ async fn ack_boundary_dedups_rejects_conflicts_and_retries_after_unavailable_sin
     assert_eq!(sink.count(), 2);
     server.shutdown().await
 }
+
+#[tokio::test]
+async fn local_auth_tokens_gate_voice_by_role_rotation_and_revocation() -> TestResult {
+    use live_quiz_local_api::auth::LocalAuth;
+    let directory = tempfile::tempdir()?;
+    let (auth, control) = LocalAuth::generate()?;
+    let client = OverlayClientId::new("overlay-1")?;
+    let overlay = auth.issue_overlay(client.clone())?;
+    let artifacts = FakeArtifacts(HashMap::from([("voice-1".to_owned(), ready("voice-1")?)]));
+    let voice = VoicePlayback::new(
+        Arc::new(auth.clone()),
+        Arc::new(artifacts),
+        Arc::new(FakeSink::default()),
+    );
+    let server = start(directory.path(), Some(voice)).await?;
+    let path = format!("/voice/{}", key("voice-1")?);
+    let status = |token: String| {
+        let path = path.clone();
+        async move {
+            send(server.address, "GET", &path, &bearer(&token), b"")
+                .await
+                .map(|reply| reply.status().to_owned())
+        }
+    };
+    assert_eq!(status(overlay.expose().to_owned()).await?, "200");
+    assert_eq!(status(control.expose().to_owned()).await?, "403");
+    // Token không bao giờ được chấp nhận qua query cho HTTP media.
+    let query = format!("{path}?token={}", overlay.expose());
+    assert_eq!(
+        send(server.address, "GET", &query, "", b"").await?.status(),
+        "401"
+    );
+    let rotated = auth.issue_overlay(client.clone())?;
+    assert_eq!(status(overlay.expose().to_owned()).await?, "401");
+    assert_eq!(status(rotated.expose().to_owned()).await?, "200");
+    assert!(auth.revoke_overlay(&client));
+    assert_eq!(status(rotated.expose().to_owned()).await?, "401");
+    server.shutdown().await
+}
