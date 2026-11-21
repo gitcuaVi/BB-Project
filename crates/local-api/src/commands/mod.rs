@@ -1,21 +1,24 @@
 //! 05.03 — Command API: `POST /control/commands` nhận `game-command` v1, trả
 //! `game-command-result` v1. Chỉ control role; Engine chạy trên một worker thread duy nhất.
 mod http;
+mod ingress;
 #[cfg(test)]
 mod tests;
 mod wire;
 mod worker;
 
-pub(crate) use http::routes;
+pub(crate) use http::{event_routes, routes};
 pub(crate) use wire::utc_millis as utc_text;
 
 use crate::sync::StateStream;
 
 use crate::auth::LocalAuth;
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
+use ingress::IngestOutcome;
 use live_quiz_domain::ids::ClockEpochId;
 use live_quiz_game_engine::{
     SessionEngine, SessionTime,
+    idempotency::EventDedupStore,
     rounds::{RoundError, RoundStore, RoundTiming},
 };
 use std::{
@@ -29,6 +32,11 @@ use std::{
 };
 use wire::ParsedCommand;
 use worker::{Reply, Request, RuntimeErrorSlot, Worker, WorkerParts};
+
+/// Store mà Engine worker cần: lifecycle/round journal và durable event identity (dedup).
+/// SQLite (`LocalDatabase`) implement đủ cả hai.
+pub trait EngineStore: RoundStore + EventDedupStore {}
+impl<S: RoundStore + EventDedupStore> EngineStore for S {}
 
 /// Phân loại lỗi store cho error code. Store do embedding app cung cấp (ví dụ SQLite), nên app
 /// truyền classifier thay vì Local API phụ thuộc adapter persistence.
@@ -158,12 +166,26 @@ impl EngineHandle {
 
     pub(crate) async fn submit(&self, command: ParsedCommand) -> Result<Reply, SubmitError> {
         let (reply, receiver) = tokio::sync::oneshot::channel();
-        self.sender
-            .try_send(Request::Execute { command, reply })
-            .map_err(|error| match error {
-                TrySendError::Full(_) => SubmitError::Busy,
-                TrySendError::Disconnected(_) => SubmitError::Stopped,
-            })?;
+        self.request(Request::Execute { command, reply }, receiver)
+            .await
+    }
+
+    /// Gửi một PlatformEvent JSON (≤ 16 KiB) cho Engine ingress và chờ kết quả xử lý.
+    pub(crate) async fn ingest(&self, json: Vec<u8>) -> Result<IngestOutcome, SubmitError> {
+        let (reply, receiver) = tokio::sync::oneshot::channel();
+        self.request(Request::Ingest { json, reply }, receiver)
+            .await
+    }
+
+    async fn request<T>(
+        &self,
+        request: Request,
+        receiver: tokio::sync::oneshot::Receiver<T>,
+    ) -> Result<T, SubmitError> {
+        self.sender.try_send(request).map_err(|error| match error {
+            TrySendError::Full(_) => SubmitError::Busy,
+            TrySendError::Disconnected(_) => SubmitError::Stopped,
+        })?;
         match tokio::time::timeout(self.command_timeout, receiver).await {
             Ok(Ok(reply)) => Ok(reply),
             Ok(Err(_)) => Err(SubmitError::Stopped),
@@ -177,19 +199,19 @@ impl EngineHandle {
 }
 
 /// Worker đang chạy. `shutdown` dừng worker và trả lại Engine (để `into_store`/teardown).
-pub struct CommandRuntime<S: RoundStore> {
+pub struct CommandRuntime<S: EngineStore> {
     handle: EngineHandle,
     thread: JoinHandle<SessionEngine<S>>,
     stream: StateStream,
 }
-impl<S: RoundStore> fmt::Debug for CommandRuntime<S> {
+impl<S: EngineStore> fmt::Debug for CommandRuntime<S> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("CommandRuntime").finish_non_exhaustive()
     }
 }
 impl<S> CommandRuntime<S>
 where
-    S: RoundStore + Send + 'static,
+    S: EngineStore + Send + 'static,
 {
     /// Chuyển quyền sở hữu Engine sang worker thread riêng. Engine phải đã `open`/`restore`;
     /// worker không tự continue/terminate recovery.
@@ -271,6 +293,19 @@ pub struct CommandApi {
     engine: EngineHandle,
 }
 impl CommandApi {
+    pub fn new(auth: LocalAuth, engine: EngineHandle) -> Self {
+        Self { auth, engine }
+    }
+}
+
+/// `POST /control/events`: nạp PlatformEvent giả (simulator/dev) qua cùng Engine worker.
+/// Chỉ bật khi app chủ động cấu hình; connector production chạy in-process, không qua HTTP.
+#[derive(Debug, Clone)]
+pub struct EventIngressApi {
+    auth: LocalAuth,
+    engine: EngineHandle,
+}
+impl EventIngressApi {
     pub fn new(auth: LocalAuth, engine: EngineHandle) -> Self {
         Self { auth, engine }
     }

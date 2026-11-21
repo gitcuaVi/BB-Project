@@ -12,6 +12,32 @@
 
 - WebSocket state sync `/ws/overlay`, `/ws/control` (05.04).
 
+## Event ingress (dev/simulator)
+
+`RuntimeServices.events = Some(EventIngressApi::new(auth, runtime.handle()))` bật `POST /control/events`.
+
+### Request
+
+- Role control; body là một PlatformEvent v1 JSON, tối đa 16 KiB.
+- Engine thay `occurred_at`/`local_received_at_monotonic_ms` bằng clock của worker; timestamp từ client không được tin.
+
+### Response
+
+Response chỉ dùng cho dev, không phải contract: `{"status": ..., "code": ...}` với HTTP 200.
+
+| Status | Code |
+|---|---|
+| `accepted` | `answer_buffered`, `participant`, `gift`, `connector_status` |
+| `duplicate` | `duplicate_event`, `duplicate_answer` |
+| `rejected` | `outside_answer_window`, `no_active_session`, `source_conflict`, `invalid_event`, ... |
+| `backpressure` | — |
+
+Worker bận trả HTTP 503.
+
+### Giới hạn
+
+Mỗi session chỉ có một nguồn (platform, room). Connector production (09) sẽ dùng cùng `EngineHandle` in-process.
+
 ## WebSocket state sync
 
 Embedding app truyền `RuntimeServices.state = Some(StateSyncApi::new(auth, runtime.state_stream()))`, cùng `CommandRuntime` với Command API.

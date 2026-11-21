@@ -4,13 +4,13 @@ use super::wire::{
     CommandAction, CommandEffect, CommandOutcome, CommandResult, ErrorCode, GameState,
     ParsedCommand, RoundAction,
 };
-use super::{CommandRuntimeConfig, RuntimeClock, StoreFailure};
+use super::{CommandRuntimeConfig, EngineStore, RuntimeClock, StoreFailure};
 use crate::sync::{StateStream, build_view};
 use live_quiz_domain::{MonotonicMs, RoundState, ids::ClockEpochId};
 use live_quiz_game_engine::{
     EngineError, SessionCommand, SessionEngine, SessionError, SessionEvent, SessionState,
     SessionTime,
-    rounds::{RoundClock, RoundCommand, RoundError, RoundEvent, RoundStore, RoundTiming},
+    rounds::{RoundClock, RoundCommand, RoundError, RoundEvent, RoundTiming},
 };
 use std::{
     collections::{HashMap, VecDeque},
@@ -31,6 +31,10 @@ pub(crate) enum Request {
     Execute {
         command: ParsedCommand,
         reply: oneshot::Sender<Reply>,
+    },
+    Ingest {
+        json: Vec<u8>,
+        reply: oneshot::Sender<super::ingress::IngestOutcome>,
     },
     Shutdown,
 }
@@ -89,7 +93,7 @@ struct Accepted {
     processed_at: SessionTime,
 }
 
-pub(crate) struct Worker<S: RoundStore> {
+pub(crate) struct Worker<S: EngineStore> {
     pub(crate) engine: SessionEngine<S>,
     pub(crate) classify: fn(&S::Error) -> StoreFailure,
     pub(crate) clock: Arc<dyn RuntimeClock>,
@@ -99,13 +103,17 @@ pub(crate) struct Worker<S: RoundStore> {
     fallback_time: SessionTime,
     cache: ResultCache,
     stream: StateStream,
-    /// (session, revision, round_sequence) của view đã publish; đổi thì dựng view mới.
+    /// Dấu hiệu của view đã publish; đổi thì dựng view mới.
     published: Option<ViewMarker>,
+    /// Ingress của nguồn event hiện tại (một nguồn mỗi session).
+    pub(crate) ingress: Option<super::ingress::ActiveIngress>,
 }
 
-type ViewMarker = Option<(String, u64, u64)>;
+/// (session, revision, round_sequence, answer đã nhận, số participant). Hai field cuối đổi
+/// khi ingest mà không có transition (answer_stats, participant mới).
+type ViewMarker = Option<(String, u64, u64, usize, usize)>;
 
-pub(crate) struct WorkerParts<S: RoundStore> {
+pub(crate) struct WorkerParts<S: EngineStore> {
     pub(crate) engine: SessionEngine<S>,
     pub(crate) classify: fn(&S::Error) -> StoreFailure,
     pub(crate) clock: Arc<dyn RuntimeClock>,
@@ -115,7 +123,7 @@ pub(crate) struct WorkerParts<S: RoundStore> {
     pub(crate) stream: StateStream,
 }
 
-impl<S: RoundStore> Worker<S> {
+impl<S: EngineStore> Worker<S> {
     pub(crate) fn new(parts: WorkerParts<S>, config: &CommandRuntimeConfig) -> Self {
         Self {
             engine: parts.engine,
@@ -128,16 +136,25 @@ impl<S: RoundStore> Worker<S> {
             cache: ResultCache::default(),
             stream: parts.stream,
             published: None,
+            ingress: None,
         }
     }
 
     /// Publish view khi state Engine đã đổi. Gọi trên worker thread sau command/poll.
     fn publish_if_changed(&mut self) {
+        let buffered = self
+            .engine
+            .round_view()
+            .ok()
+            .flatten()
+            .map_or(0, |round| round.buffered_answers);
         let marker = self.engine.snapshot().map(|snapshot| {
             (
                 snapshot.session_id().as_str().to_owned(),
                 snapshot.revision().get(),
                 snapshot.round_sequence().get(),
+                buffered,
+                snapshot.leaderboard().participants.len(),
             )
         });
         if self.published.as_ref() == Some(&marker) {
@@ -171,6 +188,12 @@ impl<S: RoundStore> Worker<S> {
                     self.publish_if_changed();
                     // Caller đã timeout thì không còn receiver; kết quả vẫn nằm trong cache và
                     // journal, retry cùng command_id sẽ nhận `duplicate`.
+                    let _ = reply.send(outcome);
+                }
+                Ok(Request::Ingest { json, reply }) => {
+                    let outcome = self.ingest(&json);
+                    self.publish_if_changed();
+                    // Như command: caller timeout thì kết quả không còn người nhận.
                     let _ = reply.send(outcome);
                 }
                 Ok(Request::Shutdown) | Err(RecvTimeoutError::Disconnected) => break,
@@ -429,7 +452,7 @@ impl<S: RoundStore> Worker<S> {
         })
     }
 
-    fn round_clock(&self) -> Option<RoundClock> {
+    pub(super) fn round_clock(&self) -> Option<RoundClock> {
         let now = MonotonicMs::new(self.clock.monotonic_ms());
         match now {
             Ok(now) => Some(RoundClock {
@@ -443,11 +466,11 @@ impl<S: RoundStore> Worker<S> {
         }
     }
 
-    fn now_utc(&self) -> SessionTime {
+    pub(super) fn now_utc(&self) -> SessionTime {
         clamp_utc(self.clock.unix_millis(), self.fallback_time)
     }
 
-    fn record_error(&self, error: &dyn std::fmt::Display) {
+    pub(super) fn record_error(&self, error: &dyn std::fmt::Display) {
         let mut slot = self.errors.lock().unwrap_or_else(PoisonError::into_inner);
         *slot = Some(error.to_string());
     }

@@ -122,7 +122,8 @@ impl Harness {
             overlay: overlay_assets(root)?,
             services: RuntimeServices {
                 commands: Some(CommandApi::new(auth.clone(), runtime.handle())),
-                state: Some(StateSyncApi::new(auth, runtime.state_stream())),
+                state: Some(StateSyncApi::new(auth.clone(), runtime.state_stream())),
+                events: Some(EventIngressApi::new(auth, runtime.handle())),
                 ..Default::default()
             },
         })
@@ -149,9 +150,20 @@ impl Harness {
         content_type: &str,
         body: &[u8],
     ) -> TestResult<(String, Value)> {
+        self.post_to("/control/commands", token, content_type, body)
+            .await
+    }
+
+    pub async fn post_to(
+        &self,
+        path: &str,
+        token: &str,
+        content_type: &str,
+        body: &[u8],
+    ) -> TestResult<(String, Value)> {
         let mut stream = TcpStream::connect(self.address).await?;
         let mut request = format!(
-            "POST /control/commands HTTP/1.1\r\nHost: {}\r\nConnection: close\r\nAuthorization: Bearer {token}\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\n\r\n",
+            "POST {path} HTTP/1.1\r\nHost: {}\r\nConnection: close\r\nAuthorization: Bearer {token}\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\n\r\n",
             self.address,
             body.len()
         )

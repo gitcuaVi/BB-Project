@@ -1,7 +1,7 @@
 use crate::{
     OVERLAY_CSP, OverlayAssets, Readiness,
     avatar::{AvatarError, AvatarProxy},
-    commands::{self, CommandApi},
+    commands::{self, CommandApi, EventIngressApi},
     sync::{self, StateSyncApi},
     voice::{self, VoicePlayback},
 };
@@ -28,6 +28,8 @@ pub struct RuntimeServices {
     pub commands: Option<CommandApi>,
     /// `/ws/overlay`, `/ws/control` (05.04): cần auth và state stream của worker.
     pub state: Option<StateSyncApi>,
+    /// `POST /control/events` (06): PlatformEvent giả cho simulator/dev; mặc định tắt.
+    pub events: Option<EventIngressApi>,
 }
 pub(crate) fn router(
     assets: OverlayAssets,
@@ -66,6 +68,7 @@ pub(crate) fn router_with_avatar(
         .merge(voice::routes(services.voice))
         .merge(commands::routes(services.commands))
         .merge(sync::routes(services.state))
+        .merge(commands::event_routes(services.events))
         .layer(middleware::from_fn(
             move |request: Request, next: Next| async move {
                 let local = format!("127.0.0.1:{port}");

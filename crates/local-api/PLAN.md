@@ -73,6 +73,19 @@ Phục vụ Control UI và OBS Overlay qua HTTP/WebSocket chỉ trên loopback.
 - Ping 15 giây, idle 45 giây; broadcast bounded 256, client lag nhận snapshot.
 - Thêm 6 test, trong đó mọi message WebSocket được validate bằng JSON Schema contract. Local API 51 test, Rust workspace 366 test đạt. Xem [ADR 0024](../../docs/decisions/0024-websocket-state-stream.md).
 
+### Event ingress (điều kiện tiên quyết cho Simulator 06)
+
+- [x] Engine worker nhận PlatformEvent JSON qua `EngineHandle`. Mỗi session có một `EventIngestion` cho một nguồn (platform, room); nguồn khác trả `source_conflict`.
+- [x] Event được drain ngay (`drain_and_poll`), nên kết quả trả về là kết quả Engine thật: `answer_buffered`, `duplicate_event`, `outside_answer_window`, ...
+- [x] `POST /control/events` (role control, ≤ 16 KiB) chỉ bật khi app truyền `RuntimeServices.events`. Connector production chạy in-process, không đi qua HTTP.
+- [x] View cũng được publish khi answer đã nhận hoặc số participant đổi.
+
+Test `tests/events.rs` với Engine + SQLite thật kiểm:
+
+- Không có session; countdown; cửa sổ mở qua poll.
+- Answer đúng được buffer; gửi lại cùng `event_id` trả duplicate; sai room trả `source_conflict`; JSON sai; token overlay bị 403; comment sau khi close bị reject.
+- Sau complete, người trả lời đúng có điểm còn probe sai có 0 điểm.
+
 ## Trạng thái module
 
 Mọi work package đã xong, trừ replay/cancel voice (05.03), đang bị chặn bởi Voice Runtime 10.
