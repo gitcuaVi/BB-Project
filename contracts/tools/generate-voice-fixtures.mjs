@@ -1,0 +1,32 @@
+// Golden fixture authoring for 00.05. Review schema/fixture diffs before committing.
+import { mkdirSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { createHash } from "node:crypto";
+const root = fileURLToPath(new URL("../", import.meta.url));
+const write = (name, valid, file, message) => {
+  const directory = `${root}fixtures/${name}/${valid ? "valid" : "invalid"}`;
+  mkdirSync(directory, { recursive: true });
+  writeFileSync(`${directory}/${file}.json`, `${JSON.stringify({ fixture_version: 1, description: `${name}: ${file}`, expected_valid: valid, message }, null, 2)}\n`);
+};
+const wav = Buffer.alloc(524);
+wav.write("RIFF"); wav.writeUInt32LE(516, 4); wav.write("WAVEfmt ", 8); wav.writeUInt32LE(16, 16);
+wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22); wav.writeUInt32LE(24000, 24); wav.writeUInt32LE(48000, 28);
+wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write("data", 36); wav.writeUInt32LE(480, 40);
+mkdirSync(`${root}fixtures/scenarios/voice-playback`, { recursive: true });
+writeFileSync(`${root}fixtures/scenarios/voice-playback/short.wav`, wav);
+const manifest = { schema_version: 1, session_id: "session-1", round_id: "round-1", voice_job_id: "voice-1", format: "wav_pcm_s16le", content_type: "audio/wav", sample_rate_hz: 24000, channels: 1, bits_per_sample: 16, sample_count: 240, duration_ms: 10, byte_length: 524, audio_sha256: createHash("sha256").update(wav).digest("hex") };
+write("voice-audio-manifest", true, "short", manifest);
+const maxWav = Buffer.alloc(1440044);
+wav.copy(maxWav, 0, 0, 44); maxWav.writeUInt32LE(maxWav.length - 8, 4); maxWav.writeUInt32LE(1440000, 40);
+write("voice-audio-manifest", true, "max-duration", { ...manifest, sample_count: 720000, duration_ms: 30000, byte_length: 1440044, audio_sha256: createHash("sha256").update(maxWav).digest("hex") });
+write("voice-audio-manifest", true, "opaque-unicode-id", { ...manifest, voice_job_id: "giọng/一?job" });
+for (const [field, value] of Object.entries({ schema_version: 2, format: "mp3", content_type: "audio/mpeg", sample_rate_hz: 48000, channels: 2, bits_per_sample: 32, sample_count: 720001, duration_ms: 30001, byte_length: 1440045, audio_sha256: "G".repeat(64), audio_url: "https://example.invalid/audio", session_id: "" })) write("voice-audio-manifest", false, `bad-${field}`, { ...manifest, [field]: value });
+const missing = { ...manifest }; delete missing.voice_job_id; write("voice-audio-manifest", false, "missing-job", missing);
+const ack = { schema_version: 1, event_id: "ack-1", event_type: "playback_started", session_id: "session-1", round_id: "round-1", voice_job_id: "voice-1", client_id: "overlay-1", occurred_at: "2026-11-19T10:00:00Z", playback_elapsed_ms: 0 };
+write("voice-playback-ack", true, "started", ack);
+write("voice-playback-ack", true, "completed", { ...ack, event_id: "ack-2", event_type: "playback_completed", playback_elapsed_ms: 10 });
+for (const code of ["autoplay_blocked", "media_error", "decode_error", "timeout", "muted", "interrupted"]) write("voice-playback-ack", true, `failed-${code}`, { ...ack, event_type: "playback_failed", failure_code: code });
+for (const [name, patch] of Object.entries({ version: { schema_version: 2 }, "unknown-event": { event_type: "playback_buffering" }, "started-elapsed": { playback_elapsed_ms: 1 }, "extra-failure": { failure_code: "muted" }, "null-client": { client_id: null }, "empty-event": { event_id: "" }, "bad-date": { occurred_at: "not-a-date" }, "raw-payload": { raw_audio: "private-input-not-allowed" } })) write("voice-playback-ack", false, name, { ...ack, ...patch });
+write("voice-playback-ack", false, "missing-failure", { ...ack, event_type: "playback_failed" });
+write("voice-playback-ack", false, "unknown-failure", { ...ack, event_type: "playback_failed", failure_code: "free-form" });
+write("voice-playback-ack", false, "elapsed-limit", { ...ack, event_type: "playback_completed", playback_elapsed_ms: 30001 });

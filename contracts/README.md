@@ -264,6 +264,12 @@ Ba validator đều so mỗi fixture với `expected_valid`, nên khớp `expect
 - Thay đổi tương thích: thêm property optional, thêm giá trị enum, nới giới hạn, sửa description.
 - CI chạy gate này với base branch (pull request) hoặc commit trước (push). Thay đổi breaking phải tạo file `<name>.v<major+1>.schema.json` mới và giữ bản cũ trong migration period.
 
+## Voice audio và playback v1
+
+[Manifest](./json-schema/voice-audio-manifest.v1.schema.json), [ACK](./json-schema/voice-playback-ack.v1.schema.json), [OpenAPI](./openapi/local-voice.v1.openapi.json) và [normative framing/ownership](./events/voice-playback.v1.md) mở dependency consumer 05.01c/10.04/07.05. V1 dùng immutable complete WAV PCM16 mono 24 kHz, tối đa 30 giây; SHA-256/bytes/samples/header được binary consumer kiểm ngoài JSON Schema. ACK không chấm điểm/extend deadline, stale/duplicate không kết thúc job mới. Auth không ở query; frontend consumer sẽ dùng authenticated fetch và local Blob lifecycle.
+
+35 fixture mới và silence WAV golden; TypeScript 944 tests, SDK 89 tests và Rust validator 5 tests đạt. Ba JSON validators khớp 340 fixture/41 schemas, generated-code drift và compatibility gate đạt. Đây là contract-only: route audio vẫn 503, queue/provider/Overlay audio consumer chưa triển khai. Xem [00.05](./plans/05-voice-playback.md), [ADR 0020](../docs/decisions/0020-voice-playback-contract.md).
+
 ## Tài liệu liên quan
 
 - [Contracts plan](./PLAN.md)

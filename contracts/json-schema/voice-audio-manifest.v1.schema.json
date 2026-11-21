@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:live-quiz-studio:contracts:voice-audio-manifest:v1",
+  "title": "VoiceAudioManifest",
+  "description": "Metadata của complete immutable WAV artifact đã ready; không phải lệnh phát. HTTP job key là canonical unpadded base64url của UTF-8 voice_job_id, không nhận arbitrary URL/path. Cross-field WAV/sample/duration/hash invariants tại events/voice-playback.v1.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "session_id", "round_id", "voice_job_id", "format", "content_type", "sample_rate_hz", "channels", "bits_per_sample", "sample_count", "duration_ms", "byte_length", "audio_sha256"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "session_id": { "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id" },
+    "round_id": { "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id" },
+    "voice_job_id": { "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id" },
+    "format": { "const": "wav_pcm_s16le" },
+    "content_type": { "const": "audio/wav" },
+    "sample_rate_hz": { "const": 24000 },
+    "channels": { "const": 1 },
+    "bits_per_sample": { "const": 16 },
+    "sample_count": { "type": "integer", "minimum": 1, "maximum": 720000 },
+    "duration_ms": { "type": "integer", "minimum": 1, "maximum": 30000 },
+    "byte_length": { "type": "integer", "minimum": 46, "maximum": 1440044 },
+    "audio_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+  }
+}

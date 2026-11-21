@@ -40,6 +40,8 @@ export const SCHEMA_VERSIONS = {
   "user-login-request": 1,
   "user-token-refresh-request": 1,
   "user-token-response": 1,
+  "voice-audio-manifest": 1,
+  "voice-playback-ack": 1,
 } as const;
 
 export type ContractName = keyof typeof SCHEMA_VERSIONS;

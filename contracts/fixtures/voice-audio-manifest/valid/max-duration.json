@@ -1,0 +1,20 @@
+{
+  "fixture_version": 1,
+  "description": "voice-audio-manifest: max-duration",
+  "expected_valid": true,
+  "message": {
+    "schema_version": 1,
+    "session_id": "session-1",
+    "round_id": "round-1",
+    "voice_job_id": "voice-1",
+    "format": "wav_pcm_s16le",
+    "content_type": "audio/wav",
+    "sample_rate_hz": 24000,
+    "channels": 1,
+    "bits_per_sample": 16,
+    "sample_count": 720000,
+    "duration_ms": 30000,
+    "byte_length": 1440044,
+    "audio_sha256": "22a4da1b6841f7db580ce7f434cb659e7f7d4b0ec326c8ce3b0b8c333bc05e26"
+  }
+}

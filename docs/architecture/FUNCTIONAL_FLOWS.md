@@ -110,6 +110,8 @@ RoundResult + leaderboard + VoiceJob queued + round audit committed atomically
 
 Nếu OpenAI lỗi: local TTS → prerecorded clip → skip voice sau timeout. RoundResult không thay đổi. 03.02 đã có job/status/ack/timeout: stale/duplicate ack không chuyển lại state, ack sau deadline được normalize timed_out kể cả chưa poll. Việc tạo/phát audio và fallback thuộc module 10; UI chỉ render Engine state.
 
+Contract prerequisite 00.05 đã chốt complete WAV PCM16 mono 24 kHz ≤30 giây và manifest/started-completed-failed ACK. Producer phải ready immutable artifact trước playing delta; authenticated overlay fetch audio bằng derived job path, kiểm manifest/header/bytes/hash rồi báo ACK. Client UTC/elapsed không sửa deadline/result, stale/duplicate/terminal ACK không chuyển job lần hai. Runtime queue, auth, route 05.01c và Overlay Blob/CSP/ACK integration chưa triển khai; audio endpoint hiện vẫn 503. Xem [voice playback v1](../../contracts/events/voice-playback.v1.md), [ADR 0020](../decisions/0020-voice-playback-contract.md).
+
 ## 7. Overlay reconnect
 
 ```text

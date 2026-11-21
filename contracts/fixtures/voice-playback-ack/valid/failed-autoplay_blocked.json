@@ -1,0 +1,17 @@
+{
+  "fixture_version": 1,
+  "description": "voice-playback-ack: failed-autoplay_blocked",
+  "expected_valid": true,
+  "message": {
+    "schema_version": 1,
+    "event_id": "ack-1",
+    "event_type": "playback_failed",
+    "session_id": "session-1",
+    "round_id": "round-1",
+    "voice_job_id": "voice-1",
+    "client_id": "overlay-1",
+    "occurred_at": "2026-11-19T10:00:00Z",
+    "playback_elapsed_ms": 0,
+    "failure_code": "autoplay_blocked"
+  }
+}

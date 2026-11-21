@@ -1310,3 +1310,51 @@ export type UserTokenResponse = {
   readonly refresh_token_expires_at: UtcTimestamp;
   readonly scopes: readonly ("account.read" | "devices.manage" | "catalog.read" | "catalog.write" | "catalog.publish" | "users.manage" | "reports.read")[];
 };
+
+// ---- voice-audio-manifest.v1.schema.json
+
+/** Metadata của complete immutable WAV artifact đã ready; không phải lệnh phát. HTTP job key là canonical unpadded base64url của UTF-8 voice_job_id, không nhận arbitrary URL/path. Cross-field WAV/sample/duration/hash invariants tại events/voice-playback.v1.md. */
+export type VoiceAudioManifest = {
+  readonly schema_version: 1;
+  readonly session_id: OpaqueId;
+  readonly round_id: OpaqueId;
+  readonly voice_job_id: OpaqueId;
+  readonly format: "wav_pcm_s16le";
+  readonly content_type: "audio/wav";
+  readonly sample_rate_hz: 24000;
+  readonly channels: 1;
+  readonly bits_per_sample: 16;
+  readonly sample_count: number;
+  readonly duration_ms: number;
+  readonly byte_length: number;
+  readonly audio_sha256: string;
+};
+
+// ---- voice-playback-ack.v1.schema.json
+
+/** Observation từ authenticated overlay playback owner, không phải GameCommand và không sửa RoundResult. Engine/Voice owner kiểm current session/round/job/client và dedup event_id; occurred_at/playback_elapsed_ms chỉ audit. */
+export type VoicePlaybackAck = {
+  readonly schema_version: 1;
+  readonly event_id: OpaqueId;
+  readonly session_id: OpaqueId;
+  readonly round_id: OpaqueId;
+  readonly voice_job_id: OpaqueId;
+  readonly client_id: OpaqueId;
+  readonly occurred_at: UtcTimestamp;
+} & (
+  | {
+    readonly event_type: "playback_started";
+    readonly failure_code?: "autoplay_blocked" | "media_error" | "decode_error" | "timeout" | "muted" | "interrupted";
+    readonly playback_elapsed_ms: 0;
+    }
+  | {
+    readonly event_type: "playback_completed";
+    readonly failure_code?: "autoplay_blocked" | "media_error" | "decode_error" | "timeout" | "muted" | "interrupted";
+    readonly playback_elapsed_ms: number;
+    }
+  | {
+    readonly event_type: "playback_failed";
+    readonly failure_code?: "autoplay_blocked" | "media_error" | "decode_error" | "timeout" | "muted" | "interrupted";
+    readonly playback_elapsed_ms: number;
+    }
+);

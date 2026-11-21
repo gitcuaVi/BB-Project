@@ -27,6 +27,7 @@ ADR đã chấp nhận:
 - [0017 — Runtime snapshot, causal replay và explicit safe recovery](./0017-runtime-snapshot-recovery.md)
 - [0018 — Loopback HTTP bootstrap và readable instance discovery](./0018-loopback-bootstrap.md)
 - [0019 — HTTPS avatar fetch, DNS pinning và raster normalization](./0019-bounded-avatar-proxy.md)
+- [0020 — Bounded WAV artifact và playback ACK contract v1](./0020-voice-playback-contract.md)
 
 ## Tài liệu liên quan
 

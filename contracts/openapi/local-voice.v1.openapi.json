@@ -1,0 +1,353 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Live Quiz Studio Local Voice Playback",
+    "version": "1.0.0",
+    "description": "Contract only. Endpoints require Local API auth 05.02 and a ready Voice producer; 05.01b still responds 503. Canonical framing and ACK ownership rules: ../events/voice-playback.v1.md."
+  },
+  "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
+  "servers": [
+    {
+      "url": "http://127.0.0.1:{port}",
+      "description": "Replace port with discovery metadata; example default is not the application's selected port.",
+      "variables": {
+        "port": {
+          "default": "21337"
+        }
+      }
+    }
+  ],
+  "security": [
+    {
+      "localBearer": []
+    }
+  ],
+  "paths": {
+    "/voice/{job_key}/manifest": {
+      "get": {
+        "operationId": "getVoiceAudioManifest",
+        "parameters": [
+          {
+            "name": "job_key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 1366,
+              "pattern": "^[A-Za-z0-9_-]+$"
+            },
+            "description": "Canonical unpadded base64url of UTF-8 opaque voice_job_id. Decode, re-encode and validate ID; never a filesystem path."
+          }
+        ],
+        "x-role": "overlay",
+        "x-ready-artifact-only": true,
+        "responses": {
+          "200": {
+            "description": "Ready immutable audio descriptor",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/voice-audio-manifest.v1.schema.json"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Local bearer required"
+          },
+          "403": {
+            "description": "Wrong role or playback owner"
+          },
+          "404": {
+            "description": "Unknown job"
+          },
+          "409": {
+            "description": "Artifact not ready or ACK identity conflict"
+          },
+          "410": {
+            "description": "Artifact expired, evicted or terminal tombstone"
+          },
+          "503": {
+            "description": "Producer unavailable"
+          }
+        }
+      },
+      "head": {
+        "operationId": "headVoiceAudioManifest",
+        "parameters": [
+          {
+            "name": "job_key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 1366,
+              "pattern": "^[A-Za-z0-9_-]+$"
+            },
+            "description": "Canonical unpadded base64url of UTF-8 opaque voice_job_id. Decode, re-encode and validate ID; never a filesystem path."
+          }
+        ],
+        "x-role": "overlay",
+        "x-ready-artifact-only": true,
+        "responses": {
+          "200": {
+            "description": "Ready immutable audio descriptor",
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Local bearer required"
+          },
+          "403": {
+            "description": "Wrong role or playback owner"
+          },
+          "404": {
+            "description": "Unknown job"
+          },
+          "409": {
+            "description": "Artifact not ready or ACK identity conflict"
+          },
+          "410": {
+            "description": "Artifact expired, evicted or terminal tombstone"
+          },
+          "503": {
+            "description": "Producer unavailable"
+          }
+        }
+      }
+    },
+    "/voice/{job_key}": {
+      "get": {
+        "operationId": "getVoiceAudio",
+        "parameters": [
+          {
+            "name": "job_key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 1366,
+              "pattern": "^[A-Za-z0-9_-]+$"
+            },
+            "description": "Canonical unpadded base64url of UTF-8 opaque voice_job_id. Decode, re-encode and validate ID; never a filesystem path."
+          }
+        ],
+        "x-role": "overlay",
+        "x-ready-artifact-only": true,
+        "responses": {
+          "200": {
+            "description": "Complete canonical PCM WAV; Range may be ignored and returns 200 full file",
+            "headers": {
+              "Content-Length": {
+                "required": true,
+                "schema": {
+                  "type": "integer",
+                  "minimum": 46,
+                  "maximum": 1440044
+                }
+              },
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              },
+              "X-Content-Type-Options": {
+                "required": true,
+                "schema": {
+                  "const": "nosniff"
+                }
+              }
+            },
+            "content": {
+              "audio/wav": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Local bearer required"
+          },
+          "403": {
+            "description": "Wrong role or playback owner"
+          },
+          "404": {
+            "description": "Unknown job"
+          },
+          "409": {
+            "description": "Artifact not ready or ACK identity conflict"
+          },
+          "410": {
+            "description": "Artifact expired, evicted or terminal tombstone"
+          },
+          "503": {
+            "description": "Producer unavailable"
+          }
+        }
+      },
+      "head": {
+        "operationId": "headVoiceAudio",
+        "parameters": [
+          {
+            "name": "job_key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 1366,
+              "pattern": "^[A-Za-z0-9_-]+$"
+            },
+            "description": "Canonical unpadded base64url of UTF-8 opaque voice_job_id. Decode, re-encode and validate ID; never a filesystem path."
+          }
+        ],
+        "x-role": "overlay",
+        "x-ready-artifact-only": true,
+        "responses": {
+          "200": {
+            "description": "Complete canonical PCM WAV; Range may be ignored and returns 200 full file",
+            "headers": {
+              "Content-Length": {
+                "required": true,
+                "schema": {
+                  "type": "integer",
+                  "minimum": 46,
+                  "maximum": 1440044
+                }
+              },
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              },
+              "X-Content-Type-Options": {
+                "required": true,
+                "schema": {
+                  "const": "nosniff"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Local bearer required"
+          },
+          "403": {
+            "description": "Wrong role or playback owner"
+          },
+          "404": {
+            "description": "Unknown job"
+          },
+          "409": {
+            "description": "Artifact not ready or ACK identity conflict"
+          },
+          "410": {
+            "description": "Artifact expired, evicted or terminal tombstone"
+          },
+          "503": {
+            "description": "Producer unavailable"
+          }
+        }
+      }
+    },
+    "/voice/{job_key}/ack": {
+      "post": {
+        "operationId": "acknowledgeVoicePlayback",
+        "parameters": [
+          {
+            "name": "job_key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 1366,
+              "pattern": "^[A-Za-z0-9_-]+$"
+            },
+            "description": "Canonical unpadded base64url of UTF-8 opaque voice_job_id. Decode, re-encode and validate ID; never a filesystem path."
+          }
+        ],
+        "x-role": "overlay",
+        "x-max-body-bytes": 4096,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../json-schema/voice-playback-ack.v1.schema.json"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Accepted, duplicate, stale or late observation; no body"
+          },
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Local bearer required"
+          },
+          "403": {
+            "description": "Wrong role or authenticated client binding"
+          },
+          "409": {
+            "description": "Artifact not ready or ACK identity conflict"
+          },
+          "413": {
+            "description": "ACK body exceeds 4096 bytes"
+          },
+          "415": {
+            "description": "ACK Content-Type must be application/json"
+          },
+          "503": {
+            "description": "Producer unavailable"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "localBearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ephemeral opaque local token; never URL/query",
+        "description": "Overlay role and current playback client ownership are verified by the Local API."
+      }
+    }
+  }
+}

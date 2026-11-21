@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:live-quiz-studio:contracts:voice-playback-ack:v1",
+  "title": "VoicePlaybackAck",
+  "description": "Observation từ authenticated overlay playback owner, không phải GameCommand và không sửa RoundResult. Engine/Voice owner kiểm current session/round/job/client và dedup event_id; occurred_at/playback_elapsed_ms chỉ audit.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "event_id", "event_type", "session_id", "round_id", "voice_job_id", "client_id", "occurred_at", "playback_elapsed_ms"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "event_id": { "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id" },
+    "event_type": { "type": "string", "enum": ["playback_started", "playback_completed", "playback_failed"] },
+    "session_id": { "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id" },
+    "round_id": { "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id" },
+    "voice_job_id": { "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id" },
+    "client_id": { "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id" },
+    "occurred_at": { "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/utc_timestamp" },
+    "playback_elapsed_ms": { "type": "integer", "minimum": 0, "maximum": 30000 },
+    "failure_code": { "type": "string", "enum": ["autoplay_blocked", "media_error", "decode_error", "timeout", "muted", "interrupted"] }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "event_type": { "const": "playback_failed" } }, "required": ["event_type"] },
+      "then": { "properties": { "failure_code": { "type": "string", "enum": ["autoplay_blocked", "media_error", "decode_error", "timeout", "muted", "interrupted"] } }, "required": ["failure_code"] },
+      "else": { "properties": { "failure_code": false } }
+    },
+    {
+      "if": { "properties": { "event_type": { "const": "playback_started" } }, "required": ["event_type"] },
+      "then": { "properties": { "playback_elapsed_ms": { "const": 0 } } }
+    }
+  ]
+}

@@ -10,6 +10,7 @@
 2. [Game Command](./plans/02-game-command.md)
 3. [Game Snapshot và Overlay Delta](./plans/03-game-state.md)
 4. [Cloud Sync](./plans/04-cloud-sync.md)
+5. [x] [Voice audio và playback ACK](./plans/05-voice-playback.md) — prerequisite trích từ 10.04 để mở 05.01c/07.05.
 
 ## Cấu trúc code dự kiến
 
@@ -26,10 +27,12 @@ contracts/
 
 - [x] Tất cả schema có `schema_version`.
 - [x] Có fixture hợp lệ và không hợp lệ.
-- [x] Rust/TypeScript/PHP validate cùng kết quả: 305 fixture trên 39 schema top-level khớp `expected_valid`.
+- [x] Rust/TypeScript/PHP validate cùng kết quả: 340 fixture trên 41 schema top-level khớp `expected_valid`.
 - [x] CI phát hiện breaking change không tăng major version: `npm run check:compat` + [compat/released-schemas.json](./compat/released-schemas.json).
 
 Generated types thuộc work package [13.01 contracts-ts](../packages/PLAN.md), không thuộc điều kiện đóng module này.
+
+00.05 hoàn tất (2026-11-20): thêm bounded WAV artifact/manifest và playback ACK contract, OpenAPI local voice, 35 JSON fixtures + silence WAV golden và regenerate consumer SDK trong cùng commit. 944 TypeScript contract tests, 89 SDK tests/typecheck/drift, 5 Rust validator tests; Rust/PHP/Ajv khớp 340 fixture/41 schema, compatibility gate sạch. Không sửa schema đã phát hành hoặc triển khai Voice/Local API consumers. Xem [ADR 0020](../docs/decisions/0020-voice-playback-contract.md).
 
 ## Kết quả validator đa ngôn ngữ
 

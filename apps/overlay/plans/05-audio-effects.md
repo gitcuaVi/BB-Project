@@ -1,6 +1,6 @@
 # 07.05 — Audio và effects
 
-- [!] Audio queue nhận chunk/job từ Voice Runtime. **Bị chặn:** chưa có contract cho dữ liệu audio và acknowledgement playback (thuộc [10.04](../../../crates/voice-runtime/plans/04-audio-queue.md)). Phần quyết định phát theo `voice_job_id` đã xong.
+- [!] Audio queue nhận artifact/job từ Voice Runtime. **Còn chờ consumer:** [contract v1 đã có ở 00.05](../../../contracts/events/voice-playback.v1.md), nhưng Local API 05.01c/auth và Voice producer 10.04 chưa triển khai. Phần quyết định phát theo `voice_job_id` đã xong; authenticated fetch/Blob lifecycle/CSP và ACK integration chưa làm.
 - [x] Unlock audio theo OBS Browser Source behavior.
 - [x] Không phát trùng voice_job_id.
 - [x] Effect đúng/sai/winner/gift có cooldown.

@@ -42,6 +42,8 @@
     "token-refresh-request.v1.schema.json",
     "user-login-request.v1.schema.json",
     "user-token-refresh-request.v1.schema.json",
-    "user-token-response.v1.schema.json"
+    "user-token-response.v1.schema.json",
+    "voice-audio-manifest.v1.schema.json",
+    "voice-playback-ack.v1.schema.json"
   ]
 }

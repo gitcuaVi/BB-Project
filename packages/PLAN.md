@@ -25,6 +25,8 @@ Kết quả 13.01 (`packages/contracts-ts`):
 - **Helper:** `parseContract`, `checkSchemaVersion`, `supportedMajorVersion`, `SCHEMA_VERSIONS`.
 - **Consumer:** Overlay đã thay type viết tay và generator riêng bằng package này (import theo subpath). Bundle overlay 451 KB; nếu import file gộp là 622 KB.
 
+Consumer 00.05 (2026-11-20) đã regenerate VoiceAudioManifest/VoicePlaybackAck types + standalone validators từ schema mới; 89 SDK tests/typecheck/drift đạt trên 340 fixture/41 schema. Runtime boundary kiểm conditional required/forbidden, binary audio cross-field/header/hash kiểm riêng theo [normative contract](../contracts/events/voice-playback.v1.md). Không sửa tay generated files hoặc đổi UI behavior.
+
 ### 13.02 — UI primitives
 
 - [ ] Button, dialog, status badge, error panel.

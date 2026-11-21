@@ -14,6 +14,8 @@ Tạo một audio announcement cho mỗi kết quả vòng, phát vào OBS theo 
 
 ## Tiêu chí hoàn thành module
 
+Contract prerequisite của 10.04 đã được tách và hoàn tất tại [00.05](../../contracts/plans/05-voice-playback.md): complete WAV/manifest, playback started/completed/failed ACK, OpenAPI và generated SDK. Đây chưa phải Voice queue/provider/playback implementation; các work packages 10.01–10.05 vẫn theo thứ tự hiện có.
+
 - Một `voice_job_id` chỉ phát tối đa một lần.
 - API key không đi vào overlay/browser.
 - Audio lỗi/timeout vẫn cho phép vòng tiếp tục.

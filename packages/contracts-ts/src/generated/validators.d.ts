@@ -43,3 +43,5 @@ export { validateTokenRefreshRequest } from "./validators/token-refresh-request.
 export { validateUserLoginRequest } from "./validators/user-login-request.js";
 export { validateUserTokenRefreshRequest } from "./validators/user-token-refresh-request.js";
 export { validateUserTokenResponse } from "./validators/user-token-response.js";
+export { validateVoiceAudioManifest } from "./validators/voice-audio-manifest.js";
+export { validateVoicePlaybackAck } from "./validators/voice-playback-ack.js";

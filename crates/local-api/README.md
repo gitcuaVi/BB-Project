@@ -1,6 +1,6 @@
 # Local API
 
-05.01a–b cung cấp HTTP bootstrap chỉ trên 127.0.0.1, production overlay assets và HTTPS avatar proxy. 05.01 còn audio route chờ contract 10.04; token/role auth, command API và WebSocket sync chưa triển khai.
+05.01a–b cung cấp HTTP bootstrap chỉ trên 127.0.0.1, production overlay assets và HTTPS avatar proxy. Contract audio đã có tại00.05; route05.01c, token/role auth, command API và WebSocket sync chưa triển khai.
 
 ## Chạy bootstrap
 
@@ -23,7 +23,7 @@ CLI bắt Ctrl-C để graceful shutdown, clear metadata và thả lease. Kill p
 | GET /overlay | 308 tới /overlay/ |
 | GET /overlay/ và assets | Production build với CSP/nosniff/no-store/no-referrer |
 | GET /avatar?src=<https-url> | PNG đã kiểm tra/normalize, bounded cache và timeout |
-| GET /voice/{job} | 503; chờ contract audio 10.04 |
+| GET /voice/{job} | 503; contract00.05 đã có, còn triển khai route05.01c/auth/producer |
 
 CLI chỉ bootstrap nên giữ readiness false. Embedding app dùng BoundServer::bind, Readiness handle và serve(shutdown_future), không suy ra game ready chỉ từ socket bound. Các handler không gọi Engine hoặc tự quyết định game state.
 

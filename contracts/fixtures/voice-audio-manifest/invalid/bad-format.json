@@ -1,0 +1,20 @@
+{
+  "fixture_version": 1,
+  "description": "voice-audio-manifest: bad-format",
+  "expected_valid": false,
+  "message": {
+    "schema_version": 1,
+    "session_id": "session-1",
+    "round_id": "round-1",
+    "voice_job_id": "voice-1",
+    "format": "mp3",
+    "content_type": "audio/wav",
+    "sample_rate_hz": 24000,
+    "channels": 1,
+    "bits_per_sample": 16,
+    "sample_count": 240,
+    "duration_ms": 10,
+    "byte_length": 524,
+    "audio_sha256": "4afc69be59c1e5da4ecb345b729e7f8a0d81539738b1042f4bb1b58c2fe5b4ae"
+  }
+}
