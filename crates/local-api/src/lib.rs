@@ -1,9 +1,11 @@
-//! Read-only loopback bootstrap. Engine commands/auth/WebSocket sync follow in 05.02–05.04.
+//! Loopback bootstrap, overlay assets, avatar proxy và voice playback routes.
+//! Engine commands/auth/WebSocket sync follow in 05.02–05.04.
 mod assets;
 pub mod avatar;
 mod error;
 mod instance;
 mod routes;
+pub mod voice;
 pub use assets::{OVERLAY_CSP, OverlayAssets};
 pub use error::BootstrapError;
 use instance::InstanceLease;
@@ -34,6 +36,8 @@ pub struct BootstrapConfig {
     pub lock_path: PathBuf,
     pub preferred_port: Option<u16>,
     pub overlay: OverlayAssets,
+    /// `None` (mặc định CLI) giữ mọi `/voice/*` ở 503 cho tới khi có auth 05.02 và producer 10.04.
+    pub voice: Option<voice::VoicePlayback>,
 }
 pub struct BoundServer {
     listener: TcpListener,
@@ -67,7 +71,12 @@ impl BoundServer {
             .map_err(|e| BootstrapError::io("read loopback address", e))?;
         lease.publish(address.port())?;
         let readiness = Readiness::default();
-        let router = routes::router(config.overlay, readiness.clone(), address.port());
+        let router = routes::router(
+            config.overlay,
+            readiness.clone(),
+            address.port(),
+            config.voice,
+        );
         Ok(Self {
             listener,
             router,

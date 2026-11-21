@@ -27,7 +27,7 @@ Tài liệu này là điểm bắt đầu cho toàn bộ quá trình code. Kiế
 | 02 `[x]` | SQLite Persistence (02.01–02.04 hoàn tất) | [crates/persistence-sqlite/PLAN.md](./crates/persistence-sqlite/PLAN.md) | Domain |
 | 03 `[x]` | Game Engine (03.01–03.05 hoàn tất; tiếp theo Local API 05.01) | [crates/game-engine/PLAN.md](./crates/game-engine/PLAN.md) | Domain, Persistence, Connector Core |
 | 04 `[x]` | Connector Core | [crates/connector-core/PLAN.md](./crates/connector-core/PLAN.md) | Contracts, Domain |
-| 05 `[~]` | Local API (05.01a–b hoàn tất; audio contract 00.05 đã có, tiếp theo 05.01c) | [crates/local-api/PLAN.md](./crates/local-api/PLAN.md) | Game Engine, Contracts |
+| 05 `[~]` | Local API (05.01 hoàn tất; 05.02 đã có Origin/CORS guard, tiếp theo token/role) | [crates/local-api/PLAN.md](./crates/local-api/PLAN.md) | Game Engine, Contracts |
 | 06 | Event Simulator | [tools/event-simulator/PLAN.md](./tools/event-simulator/PLAN.md) | Contracts, Local API |
 | 07 `[~]` | OBS Overlay | [apps/overlay/PLAN.md](./apps/overlay/PLAN.md) | Contracts, Local API |
 | 08 | Studio Desktop | [apps/studio/PLAN.md](./apps/studio/PLAN.md) | Local API, Overlay |
@@ -37,8 +37,8 @@ Tài liệu này là điểm bắt đầu cho toàn bộ quá trình code. Kiế
 | 12 `[x]` | Cloud Core API | [services/core-api/PLAN.md](./services/core-api/PLAN.md) | Contracts |
 | 13 `[~]` | Shared UI/SDK | [packages/PLAN.md](./packages/PLAN.md) | Contracts, Overlay, Studio |
 | 14 | TikTok Connector | [crates/connector-tiktok/PLAN.md](./crates/connector-tiktok/PLAN.md) | Quyền nền tảng, Connector Core |
-| 15 | Kiểm thử hệ thống | [tests/PLAN.md](./tests/PLAN.md) | Tất cả module cần kiểm thử |
-| 16 | Hạ tầng và phát hành | [infrastructure/PLAN.md](./infrastructure/PLAN.md) | Build ổn định |
+| 15 `[~]` | Kiểm thử hệ thống (15.01 contract tests hoàn tất) | [tests/PLAN.md](./tests/PLAN.md) | Tất cả module cần kiểm thử |
+| 16 `[~]` | Hạ tầng và phát hành (16.01 CI còn secret scanning/dependency audit) | [infrastructure/PLAN.md](./infrastructure/PLAN.md) | Build ổn định |
 
 ## Mốc sản phẩm
 
@@ -59,8 +59,8 @@ Tài liệu này là điểm bắt đầu cho toàn bộ quá trình code. Kiế
 
 ### Milestone C — Kho nội dung cloud
 
-- [ ] Laravel quản lý category/game pack/question.
-- [ ] Publish version và signed package.
+- [x] Laravel quản lý category/game pack/question.
+- [x] Publish version và signed package.
 - [ ] Studio đồng bộ, pin version và chạy offline.
 
 ### Milestone D — Production

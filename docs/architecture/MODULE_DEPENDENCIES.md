@@ -54,6 +54,9 @@ Mũi tên thể hiện module bên trái/đầu mũi tên được module kia s�
 - Local API gọi application command của Game Engine.
 - Local API 05.01a import Axum/Tokio/fs2 cho HTTP loopback và OS lease; các dependency này không vào Domain/Engine. Bootstrap read-only chưa gọi Engine; auth/command/WebSocket integration theo 05.02–05.04. Xem [ADR 0018](../decisions/0018-loopback-bootstrap.md).
 - Local API 05.01b import Reqwest/Rustls và image cho HTTPS avatar streaming/DNS pinning/raster validation. Codec chỉ PNG/JPEG/WebP; không network/codec dependency vào core. Xem [ADR 0019](../decisions/0019-bounded-avatar-proxy.md).
+- Local API 05.01c import `live-quiz-domain`/`live-quiz-connector-core` cho ID và timestamp types, cùng `sha2`/`base64` cho WAV hash và canonical job key.
+    - Local API sở hữu các port `OverlayAuthenticator`, `VoiceArtifactSource` và `PlaybackAckSink`. 05.02 và Voice Runtime 10.04 implement các port này; Local API không import Voice Runtime.
+    - Xem [ADR 0021](../decisions/0021-voice-artifact-serving.md).
 - UI import generated contract types.
 - Voice playback contract [00.05](../../contracts/plans/05-voice-playback.md) là prerequisite dùng chung cho Local API 05.01c, Voice 10.04 và Overlay 07.05. Schema/OpenAPI/fixture/SDK hoàn tất trước consumer; không đảo dependency bằng cách đưa HTTP/audio provider vào Domain/Engine.
 - Cloud và local cùng implement contract đã version.

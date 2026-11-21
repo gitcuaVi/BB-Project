@@ -48,6 +48,7 @@ async fn start(
         lock_path: root.join("server.lock"),
         preferred_port: None,
         overlay,
+        voice: None,
     })
     .await?;
     let address = server.address();
@@ -87,6 +88,7 @@ async fn health_and_readiness_are_separate_and_shutdown_releases_lock() -> TestR
         lock_path: directory.path().join("server.lock"),
         preferred_port: None,
         overlay: OverlayAssets::load(&directory.path().join("overlay"))?,
+        voice: None,
     })
     .await?;
     drop(next);
@@ -165,6 +167,7 @@ async fn occupied_preferred_port_falls_back_and_second_owner_cannot_overwrite_me
         lock_path: lock.clone(),
         preferred_port: Some(port),
         overlay: overlay.clone(),
+        voice: None,
     })
     .await?;
     assert_ne!(server.address().port(), port);
@@ -173,7 +176,8 @@ async fn occupied_preferred_port_falls_back_and_second_owner_cannot_overwrite_me
         BoundServer::bind(BootstrapConfig {
             lock_path: lock.clone(),
             preferred_port: None,
-            overlay: overlay.clone()
+            overlay: overlay.clone(),
+            voice: None,
         })
         .await,
         Err(BootstrapError::AlreadyRunning)
@@ -185,7 +189,8 @@ async fn occupied_preferred_port_falls_back_and_second_owner_cannot_overwrite_me
         BoundServer::bind(BootstrapConfig {
             lock_path: lock,
             preferred_port: None,
-            overlay
+            overlay,
+            voice: None,
         })
         .await
         .is_ok()
@@ -196,7 +201,7 @@ async fn occupied_preferred_port_falls_back_and_second_owner_cannot_overwrite_me
 async fn audio_stays_unavailable_and_avatar_rejects_unsafe_input() -> TestResult {
     let directory = tempfile::tempdir()?;
     let (address, _, sender, serving) = start(directory.path()).await?;
-    for path in ["/voice/job-1"] {
+    for path in ["/voice/job-1", "/voice/dm9pY2UtMQ/manifest"] {
         assert!(
             request(address, path, "")
                 .await?

@@ -14,20 +14,31 @@ Phục vụ Control UI và OBS Overlay qua HTTP/WebSocket chỉ trên loopback.
 - [x] Graceful shutdown.
 - [x] Phục vụ overlay build tại `/overlay/`, kèm header CSP giống `apps/overlay/index.html`.
 - [x] Avatar proxy `GET /avatar?src=<https-url>` cho Overlay (07.04): chỉ https, giới hạn kích thước và định dạng ảnh, có cache, timeout.
-- [ ] Route audio voice `GET /voice/{job_key}` cho Overlay (07.05), theo contract00.05/10.04; job_key là canonical base64url của UTF-8 opaque voice_job_id.
+- [x] Route audio voice `GET /voice/{job_key}` cho Overlay (07.05), theo contract00.05/10.04; job_key là canonical base64url của UTF-8 opaque voice_job_id.
 
 05.01 đang thực hiện. [05.01a — Bootstrap và overlay](./plans/01a-bootstrap-overlay.md) đã hoàn tất: runnable Axum binary/library, OS guard lease và readable discovery metadata trên Windows, HTTP health/readiness, graceful shutdown và bounded overlay assets/CSP. 8 integration tests, 323 test Rust workspace đạt; fmt/Clippy sạch. Dependency mới Axum/Tokio/fs2 chỉ trong Local API; xem [ADR 0018](../../docs/decisions/0018-loopback-bootstrap.md).
 
 [05.01b — Avatar proxy](./plans/01b-avatar-proxy.md) hoàn tất: HTTPS public-address/DNS-pinning policy, no redirects/proxy/credentials, bounded raster decode/re-encode PNG, memory cache, deadline và concurrency backpressure. Thêm 13 tests; Local API 21 tests, Rust workspace 336 tests đạt, fmt/Clippy sạch. Dependency mới Reqwest/Rustls và image chỉ trong adapter; xem [ADR 0019](../../docs/decisions/0019-bounded-avatar-proxy.md).
 
-05.01 còn audio route, hiện503. Contract prerequisite đã hoàn tất tại [00.05](../../contracts/plans/05-voice-playback.md): bounded WAV/manifest và playback ACK, [OpenAPI local voice](../../contracts/openapi/local-voice.v1.openapi.json). Tiếp theo 05.01c triển khai bounded artifact serving/ACK port theo contract; auth/producer chưa configured phải fail closed. Voice queue/producer vẫn thuộc [10.04](../voice-runtime/plans/04-audio-queue.md). Chưa nối Engine, auth hoặc WebSocket; CLI readiness giữ false, toàn 05.01 chưa hoàn tất.
+[05.01c — Voice artifact serving](./plans/01c-voice-artifact-serving.md) hoàn tất (2026-11-21).
+
+- GET/HEAD `/voice/{job_key}` và `/voice/{job_key}/manifest`, POST `/voice/{job_key}/ack` theo [contract 00.05](../../contracts/plans/05-voice-playback.md) và [OpenAPI local voice](../../contracts/openapi/local-voice.v1.openapi.json).
+- Ba port non-blocking: `OverlayAuthenticator` (05.02), `VoiceArtifactSource` (10.04), `PlaybackAckSink`. Thiếu `VoicePlayback` thì mọi `/voice/*` trả 503 (fail closed).
+- WAV được kiểm canonical header trước khi serve; manifest suy ra từ bytes. ACK được kiểm boundary và dedup bounded.
+- Thêm 11 test: Local API 32 test, Rust workspace 347 test đạt; fmt/Clippy sạch. Xem [ADR 0021](../../docs/decisions/0021-voice-artifact-serving.md).
+
+05.01 hoàn tất. Chưa nối Engine, token/role thật hoặc WebSocket; CLI truyền `voice: None` và readiness giữ false.
 
 ### 05.02 — Authentication
 
 - [ ] Tạo ephemeral local session token.
 - [ ] Phân role control/overlay.
-- [ ] CORS deny-by-default.
-- [ ] Reject Origin không hợp lệ.
+- [x] CORS deny-by-default.
+- [x] Reject Origin không hợp lệ.
+
+05.02 đang thực hiện. Host/Origin/Sec-Fetch-Site guard và việc không trả CORS allow headers đã có từ 05.01a/05.01b (`src/routes.rs`, test `external_origins_and_rebinding_hosts_are_rejected` trong `tests/bootstrap.rs`). Command/WebSocket route mới của 05.03/05.04 phải đi qua cùng middleware.
+
+Token và role control/overlay chưa làm. Khi làm, 05.02 implement port `voice::OverlayAuthenticator` của 05.01c: bearer chỉ nằm trong header, sai/hết hạn trả 401, sai role trả 403.
 
 ### 05.03 — Command API
 

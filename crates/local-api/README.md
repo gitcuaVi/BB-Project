@@ -1,6 +1,6 @@
 # Local API
 
-05.01a–b cung cấp HTTP bootstrap chỉ trên 127.0.0.1, production overlay assets và HTTPS avatar proxy. Contract audio đã có tại00.05; route05.01c, token/role auth, command API và WebSocket sync chưa triển khai.
+05.01a–c cung cấp HTTP bootstrap chỉ trên 127.0.0.1, production overlay assets, HTTPS avatar proxy và voice playback routes (manifest/WAV/ACK) qua port. Token/role auth, command API và WebSocket sync chưa triển khai.
 
 ## Chạy bootstrap
 
@@ -23,7 +23,9 @@ CLI bắt Ctrl-C để graceful shutdown, clear metadata và thả lease. Kill p
 | GET /overlay | 308 tới /overlay/ |
 | GET /overlay/ và assets | Production build với CSP/nosniff/no-store/no-referrer |
 | GET /avatar?src=<https-url> | PNG đã kiểm tra/normalize, bounded cache và timeout |
-| GET /voice/{job} | 503; contract00.05 đã có, còn triển khai route05.01c/auth/producer |
+| GET/HEAD /voice/{job_key} | WAV canonical (audio/wav, Content-Length); 503 khi chưa cấu hình VoicePlayback |
+| GET/HEAD /voice/{job_key}/manifest | Manifest JSON suy ra từ WAV; 503 khi chưa cấu hình |
+| POST /voice/{job_key}/ack | 204 cho mọi ACK hợp lệ; 503 khi chưa cấu hình |
 
 CLI chỉ bootstrap nên giữ readiness false. Embedding app dùng BoundServer::bind, Readiness handle và serve(shutdown_future), không suy ra game ready chỉ từ socket bound. Các handler không gọi Engine hoặc tự quyết định game state.
 
@@ -39,7 +41,48 @@ Body tối đa 512 KiB kể cả chunked. Chỉ MIME/magic PNG/JPEG/WebP khớp 
 
 400 input sai, 403 address/fetch-site blocked, 429 busy, 504 timeout, 415 MIME/raster lỗi, 413 vượt size, 502 upstream/DNS/network. Overlay dùng chữ cái fallback khi ảnh lỗi như trước. Xem [05.01b](./plans/01b-avatar-proxy.md), [ADR 0019](../../docs/decisions/0019-bounded-avatar-proxy.md).
 
+## Voice playback
+
+Theo [contract voice playback v1](../../contracts/events/voice-playback.v1.md).
+
+### Job key
+
+`job_key` là canonical unpadded base64url của UTF-8 `voice_job_id`. Server decode, re-encode phải ra đúng key, sau đó validate opaque ID. Key không bao giờ được dùng làm file path. Path chứa `%` trả 400.
+
+### Cấu hình và ports
+
+Embedding app truyền `BootstrapConfig.voice = Some(VoicePlayback::new(auth, artifacts, acks))`. Ba port non-blocking:
+
+- `OverlayAuthenticator` (05.02): bearer → client, hoặc 401/403.
+- `VoiceArtifactSource` (10.04).
+- `PlaybackAckSink`.
+
+CLI truyền `None`: mọi `/voice/*` trả 503.
+
+### Phục vụ artifact
+
+- Thứ tự kiểm: configured → auth → key → lookup.
+- Mapping: 404 unknown, 409 chưa ready, 410 gone, 403 not owner, 503 unavailable hoặc artifact sai job.
+- `ReadyVoiceArtifact::from_wav` reject header không canonical, extra chunk, độ dài lẻ hoặc ngoài 46..=1440044 byte.
+- Range bị bỏ qua (200 toàn file). Không có Content-Encoding.
+
+### ACK
+
+- Kiểm theo thứ tự: auth → `application/json` (415) → ≤ 4 KiB (413) → schema (400) → job khớp key (400) → client khớp auth (403).
+- Dedup `(client_id, event_id)`, tối đa 1024 entry, FIFO: trùng payload trả 204, khác payload trả 409.
+- Sink unavailable trả 503 và không ghi dedup.
+- Stale/late/terminal do owner quyết định; mọi ACK sink nhận đều trả 204.
+
+Không log token, ID hoặc body. Xem [05.01c](./plans/01c-voice-artifact-serving.md), [ADR 0021](../../docs/decisions/0021-voice-artifact-serving.md).
+
 ## Kiểm thử và dependency
+
+05.01c thêm 11 test: 7 unit test (key, WAV, fixture manifest/ACK, dedup) và 4 HTTP test. Local API có 32 test, Rust workspace 347 test đạt. Dependency mới:
+
+- `live-quiz-domain` và `live-quiz-connector-core` cho core ID/timestamp types.
+- `sha2` từ workspace.
+- `base64` 0.22, đã có trong lock.
+
 
 21 Local API tests gồm 8 bootstrap HTTP/subprocess và 13 avatar policy/codec/cache/fixture HTTP tests. Không gọi CDN thật trong CI. Toàn Rust workspace 336 test đạt; fmt/Clippy all-targets/all-features -D warnings sạch. CI rust hiện có tự chạy crate qua workspace.
 
