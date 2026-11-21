@@ -57,6 +57,9 @@ Mũi tên thể hiện module bên trái/đầu mũi tên được module kia s�
 - Local API 05.01c import `live-quiz-domain`/`live-quiz-connector-core` cho ID và timestamp types, cùng `sha2`/`base64` cho WAV hash và canonical job key.
     - Local API sở hữu các port `OverlayAuthenticator`, `VoiceArtifactSource` và `PlaybackAckSink`. 05.02 và Voice Runtime 10.04 implement các port này; Local API không import Voice Runtime.
     - Xem [ADR 0021](../decisions/0021-voice-artifact-serving.md).
+- Local API 05.03 import `live-quiz-game-engine` và chạy `SessionEngine` trên một worker thread do `CommandRuntime` sở hữu.
+    - Lỗi store được phân loại qua `StoreFailure` do embedding app truyền vào, nên Local API không import `persistence-sqlite` ở runtime; crate này chỉ là dev-dependency cho integration test.
+    - Xem [ADR 0023](../decisions/0023-command-api-worker.md).
 - Local API 05.02 import `getrandom` (OS CSPRNG) cho ephemeral session token. `LocalAuth` implement `OverlayAuthenticator` ngay trong Local API; không có auth dependency nào vào Domain/Engine. Xem [ADR 0022](../decisions/0022-local-session-auth.md).
 - UI import generated contract types.
 - Voice playback contract [00.05](../../contracts/plans/05-voice-playback.md) là prerequisite dùng chung cho Local API 05.01c, Voice 10.04 và Overlay 07.05. Schema/OpenAPI/fixture/SDK hoàn tất trước consumer; không đảo dependency bằng cách đưa HTTP/audio provider vào Domain/Engine.

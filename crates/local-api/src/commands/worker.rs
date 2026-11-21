@@ -1,0 +1,514 @@
+//! Một thread duy nhất sở hữu `SessionEngine`: nhận command qua bounded queue và poll timer vòng.
+//! Engine và store blocking không bao giờ chạy trên async executor.
+use super::wire::{
+    CommandAction, CommandEffect, CommandOutcome, CommandResult, ErrorCode, GameState,
+    ParsedCommand, RoundAction,
+};
+use super::{CommandRuntimeConfig, RuntimeClock, StoreFailure};
+use live_quiz_domain::{MonotonicMs, RoundState, ids::ClockEpochId};
+use live_quiz_game_engine::{
+    EngineError, SessionCommand, SessionEngine, SessionError, SessionEvent, SessionState,
+    SessionTime,
+    rounds::{RoundClock, RoundCommand, RoundError, RoundEvent, RoundStore, RoundTiming},
+};
+use std::{
+    collections::{HashMap, VecDeque},
+    sync::{
+        Arc, Mutex, PoisonError,
+        mpsc::{Receiver, RecvTimeoutError},
+    },
+    time::{Duration, Instant},
+};
+use tokio::sync::oneshot;
+
+/// Đủ cho một phiên tối đa 500 vòng × 4 command cộng lifecycle; evict FIFO.
+pub(crate) const RESULT_CACHE_ENTRIES: usize = 4096;
+/// Giới hạn số transition tự động mỗi lần poll để không chặn command queue.
+const MAX_POLL_TRANSITIONS: usize = 8;
+
+pub(crate) enum Request {
+    Execute {
+        command: ParsedCommand,
+        reply: oneshot::Sender<Reply>,
+    },
+    Shutdown,
+}
+
+#[derive(Debug)]
+pub(crate) struct Reply {
+    pub(crate) result: CommandResult,
+    pub(crate) duplicate: bool,
+}
+
+/// Lỗi runtime gần nhất (poll/internal), để Studio hiển thị thay vì nuốt lỗi.
+pub(crate) type RuntimeErrorSlot = Arc<Mutex<Option<String>>>;
+
+#[derive(Default)]
+struct ResultCache {
+    entries: HashMap<String, (ParsedCommand, CommandResult)>,
+    order: VecDeque<String>,
+}
+impl ResultCache {
+    fn get(&self, command_id: &str) -> Option<&(ParsedCommand, CommandResult)> {
+        self.entries.get(command_id)
+    }
+    fn insert(&mut self, command: ParsedCommand, result: CommandResult) {
+        let key = command.command_id.as_str().to_owned();
+        if self
+            .entries
+            .insert(key.clone(), (command, result))
+            .is_none()
+        {
+            self.order.push_back(key);
+        }
+        while self.order.len() > RESULT_CACHE_ENTRIES {
+            if let Some(oldest) = self.order.pop_front() {
+                self.entries.remove(&oldest);
+            }
+        }
+    }
+}
+
+struct Rejection {
+    code: ErrorCode,
+    actual_state: Option<GameState>,
+}
+impl From<ErrorCode> for Rejection {
+    fn from(code: ErrorCode) -> Self {
+        Self {
+            code,
+            actual_state: None,
+        }
+    }
+}
+
+struct Accepted {
+    effect: CommandEffect,
+    replayed: bool,
+    processed_at: SessionTime,
+}
+
+pub(crate) struct Worker<S: RoundStore> {
+    pub(crate) engine: SessionEngine<S>,
+    pub(crate) classify: fn(&S::Error) -> StoreFailure,
+    pub(crate) clock: Arc<dyn RuntimeClock>,
+    pub(crate) epoch: ClockEpochId,
+    pub(crate) timing: RoundTiming,
+    pub(crate) errors: RuntimeErrorSlot,
+    fallback_time: SessionTime,
+    cache: ResultCache,
+}
+
+pub(crate) struct WorkerParts<S: RoundStore> {
+    pub(crate) engine: SessionEngine<S>,
+    pub(crate) classify: fn(&S::Error) -> StoreFailure,
+    pub(crate) clock: Arc<dyn RuntimeClock>,
+    pub(crate) epoch: ClockEpochId,
+    pub(crate) errors: RuntimeErrorSlot,
+    pub(crate) fallback_time: SessionTime,
+}
+
+impl<S: RoundStore> Worker<S> {
+    pub(crate) fn new(parts: WorkerParts<S>, config: &CommandRuntimeConfig) -> Self {
+        Self {
+            engine: parts.engine,
+            classify: parts.classify,
+            clock: parts.clock,
+            epoch: parts.epoch,
+            timing: config.timing,
+            errors: parts.errors,
+            fallback_time: parts.fallback_time,
+            cache: ResultCache::default(),
+        }
+    }
+
+    pub(crate) fn run(
+        mut self,
+        receiver: Receiver<Request>,
+        poll_interval: Duration,
+    ) -> SessionEngine<S> {
+        // Instant chỉ dùng để lên lịch poll; thời gian nghiệp vụ lấy từ RuntimeClock.
+        let mut last_poll = Instant::now();
+        loop {
+            let wait = poll_interval.saturating_sub(last_poll.elapsed());
+            match receiver.recv_timeout(wait) {
+                Ok(Request::Execute { command, reply }) => {
+                    let outcome = self.execute(command);
+                    // Caller đã timeout thì không còn receiver; kết quả vẫn nằm trong cache và
+                    // journal, retry cùng command_id sẽ nhận `duplicate`.
+                    let _ = reply.send(outcome);
+                }
+                Ok(Request::Shutdown) | Err(RecvTimeoutError::Disconnected) => break,
+                Err(RecvTimeoutError::Timeout) => {}
+            }
+            if last_poll.elapsed() >= poll_interval {
+                self.poll();
+                last_poll = Instant::now();
+            }
+        }
+        self.engine
+    }
+
+    pub(crate) fn execute(&mut self, command: ParsedCommand) -> Reply {
+        let now = self.now_utc();
+        if let Some((cached, result)) = self.cache.get(command.command_id.as_str()) {
+            if *cached == command {
+                return Reply {
+                    result: result.clone(),
+                    duplicate: true,
+                };
+            }
+            return Reply {
+                result: CommandResult::rejected(
+                    command.command_id,
+                    now,
+                    ErrorCode::CommandIdConflict,
+                ),
+                duplicate: false,
+            };
+        }
+        let (outcome, duplicate, processed_at) = match self.dispatch(&command, now) {
+            Ok(accepted) => (
+                CommandOutcome::Accepted(accepted.effect),
+                accepted.replayed,
+                accepted.processed_at,
+            ),
+            Err(rejection) => (
+                CommandOutcome::Rejected {
+                    code: rejection.code,
+                    actual_state: rejection.actual_state,
+                },
+                false,
+                now,
+            ),
+        };
+        let result = CommandResult {
+            command_id: command.command_id.clone(),
+            processed_at,
+            outcome,
+        };
+        let cacheable = match &result.outcome {
+            CommandOutcome::Accepted(_) => true,
+            CommandOutcome::Rejected { code, .. } => code.is_cacheable(),
+        };
+        if cacheable {
+            self.cache.insert(command, result.clone());
+        }
+        Reply { result, duplicate }
+    }
+
+    fn dispatch(
+        &mut self,
+        command: &ParsedCommand,
+        now: SessionTime,
+    ) -> Result<Accepted, Rejection> {
+        if matches!(command.action, CommandAction::Voice { .. }) {
+            // Engine chưa có replay/cancel command; Voice Runtime 10 chưa tồn tại.
+            return Err(ErrorCode::VoiceUnavailable.into());
+        }
+        let registered = match self.engine.registered_command(&command.command_id) {
+            Ok(receipt) => receipt.is_some(),
+            Err(error) => return Err(self.reject(error, &command.action)),
+        };
+        // Retry của command đã commit bỏ qua optimistic check: Engine trả receipt gốc.
+        if !registered {
+            if let Some(expected) = command.expected_state {
+                match self.current_state() {
+                    None => return Err(ErrorCode::SessionNotFound.into()),
+                    Some(actual) if actual != expected => {
+                        return Err(Rejection {
+                            code: ErrorCode::ExpectedStateMismatch,
+                            actual_state: Some(actual),
+                        });
+                    }
+                    Some(_) => {}
+                }
+            }
+        }
+        let expected = command.expected_state;
+        match &command.action {
+            CommandAction::StartSession {
+                game_pack_id,
+                game_pack_version,
+            } => self.session(
+                SessionCommand::Start {
+                    command_id: command.command_id.clone(),
+                    game_pack_id: game_pack_id.clone(),
+                    game_pack_version: game_pack_version.clone(),
+                },
+                &command.action,
+                now,
+            ),
+            CommandAction::Session {
+                session_id,
+                transition,
+            } => self.session(
+                SessionCommand::Transition {
+                    command_id: command.command_id.clone(),
+                    session_id: session_id.clone(),
+                    expected_state: expected.map(|state| state.session_state),
+                    transition: *transition,
+                },
+                &command.action,
+                now,
+            ),
+            CommandAction::PrepareRound {
+                session_id,
+                question_id,
+            } => self.round(
+                RoundCommand::Prepare {
+                    command_id: command.command_id.clone(),
+                    session_id: session_id.clone(),
+                    question_id: question_id.clone(),
+                },
+                expected.map(|state| state.round_state),
+                &command.action,
+                now,
+            ),
+            CommandAction::Round {
+                session_id,
+                round_id,
+                action,
+            } => {
+                let (command_id, session_id, round_id) = (
+                    command.command_id.clone(),
+                    session_id.clone(),
+                    round_id.clone(),
+                );
+                let round_command = match action {
+                    RoundAction::Start => RoundCommand::Start {
+                        command_id,
+                        session_id,
+                        round_id,
+                    },
+                    RoundAction::Close => RoundCommand::Close {
+                        command_id,
+                        session_id,
+                        round_id,
+                    },
+                    RoundAction::Skip => RoundCommand::Skip {
+                        command_id,
+                        session_id,
+                        round_id,
+                    },
+                };
+                self.round(
+                    round_command,
+                    expected.map(|state| state.round_state),
+                    &command.action,
+                    now,
+                )
+            }
+            CommandAction::Voice { .. } => Err(ErrorCode::VoiceUnavailable.into()),
+        }
+    }
+
+    fn session(
+        &mut self,
+        command: SessionCommand,
+        action: &CommandAction,
+        now: SessionTime,
+    ) -> Result<Accepted, Rejection> {
+        match self.engine.execute(command, now) {
+            Ok(outcome) => Ok(Accepted {
+                effect: session_effect(&outcome.event),
+                replayed: outcome.was_replayed,
+                processed_at: outcome.event.occurred_at(),
+            }),
+            Err(error) => Err(self.reject(error, action)),
+        }
+    }
+
+    fn round(
+        &mut self,
+        command: RoundCommand,
+        expected: Option<RoundState>,
+        action: &CommandAction,
+        now: SessionTime,
+    ) -> Result<Accepted, Rejection> {
+        let clock = self.round_clock().ok_or(ErrorCode::InternalError)?;
+        match self
+            .engine
+            .execute_round_checked(command, expected, clock, self.timing)
+        {
+            // RoundEvent không lưu UTC: replay sau restart dùng thời điểm tra cứu (xem ADR 0023).
+            Ok(outcome) => Ok(Accepted {
+                effect: round_effect(&outcome.event),
+                replayed: outcome.was_replayed,
+                processed_at: now,
+            }),
+            Err(error) => Err(self.reject(error, action)),
+        }
+    }
+
+    fn reject(&self, error: EngineError<S::Error>, action: &CommandAction) -> Rejection {
+        let code = match &error {
+            EngineError::Session(source) => session_code(source),
+            EngineError::Round(source) => round_code(source),
+            EngineError::Store(source) => store_code((self.classify)(source), action),
+        };
+        let current = self.current_state();
+        let code = if current.is_none() && code == ErrorCode::InvalidTransition {
+            ErrorCode::SessionNotFound
+        } else {
+            code
+        };
+        if code == ErrorCode::InternalError {
+            self.record_error(&error);
+        }
+        let shows_state = matches!(
+            code,
+            ErrorCode::InvalidTransition | ErrorCode::ExpectedStateMismatch
+        );
+        Rejection {
+            code,
+            actual_state: if shows_state { current } else { None },
+        }
+    }
+
+    pub(crate) fn poll(&mut self) {
+        if self.engine.needs_round_recovery() {
+            return;
+        }
+        let Some(clock) = self.round_clock() else {
+            return;
+        };
+        for _ in 0..MAX_POLL_TRANSITIONS {
+            match self.engine.poll_round(clock.clone()) {
+                Ok(Some(_)) => {}
+                Ok(None) => break,
+                Err(error) => {
+                    self.record_error(&error);
+                    break;
+                }
+            }
+        }
+    }
+
+    fn current_state(&self) -> Option<GameState> {
+        self.engine.snapshot().map(|snapshot| GameState {
+            session_state: snapshot.state(),
+            round_state: snapshot.round_state(),
+        })
+    }
+
+    fn round_clock(&self) -> Option<RoundClock> {
+        let now = MonotonicMs::new(self.clock.monotonic_ms());
+        match now {
+            Ok(now) => Some(RoundClock {
+                epoch: self.epoch.clone(),
+                now,
+            }),
+            Err(error) => {
+                self.record_error(&error);
+                None
+            }
+        }
+    }
+
+    fn now_utc(&self) -> SessionTime {
+        clamp_utc(self.clock.unix_millis(), self.fallback_time)
+    }
+
+    fn record_error(&self, error: &dyn std::fmt::Display) {
+        let mut slot = self.errors.lock().unwrap_or_else(PoisonError::into_inner);
+        *slot = Some(error.to_string());
+    }
+}
+
+/// SessionTime giới hạn tới năm 9999; clamp thay vì panic khi đồng hồ hệ thống bất thường.
+/// `fallback` là mốc đã validate lúc spawn, chỉ dùng nếu clamp vẫn bị từ chối.
+pub(crate) fn clamp_utc(unix_millis: u64, fallback: SessionTime) -> SessionTime {
+    const MAX_SESSION_MILLIS: u64 = 253_402_300_799_999;
+    SessionTime::from_unix_millis(unix_millis.min(MAX_SESSION_MILLIS)).unwrap_or(fallback)
+}
+
+fn session_effect(event: &SessionEvent) -> CommandEffect {
+    let snapshot = event.snapshot();
+    CommandEffect {
+        session_id: snapshot.session_id().clone(),
+        round_id: None,
+        resulting_state: GameState {
+            session_state: snapshot.state(),
+            round_state: snapshot.round_state(),
+        },
+    }
+}
+
+fn round_effect(event: &RoundEvent) -> CommandEffect {
+    let checkpoint = event.checkpoint();
+    CommandEffect {
+        session_id: checkpoint.session_id().clone(),
+        round_id: Some(checkpoint.round_id().clone()),
+        resulting_state: GameState {
+            // Round command chỉ được chấp nhận khi session active.
+            session_state: SessionState::Active,
+            round_state: checkpoint.state(),
+        },
+    }
+}
+
+fn session_code(error: &SessionError) -> ErrorCode {
+    match error {
+        SessionError::NoSession | SessionError::SessionMismatch => ErrorCode::SessionNotFound,
+        SessionError::SessionInUse => ErrorCode::SessionAlreadyActive,
+        SessionError::ExpectedStateMismatch => ErrorCode::ExpectedStateMismatch,
+        SessionError::InvalidTransition { .. } => ErrorCode::InvalidTransition,
+        SessionError::CommandConflict => ErrorCode::CommandIdConflict,
+        SessionError::ParticipantLimit
+        | SessionError::InvalidSnapshot
+        | SessionError::InvalidEvent
+        | SessionError::Validation(_)
+        | SessionError::Leaderboard(_) => ErrorCode::InternalError,
+    }
+}
+
+fn round_code(error: &RoundError) -> ErrorCode {
+    match error {
+        RoundError::NoRound
+        | RoundError::NotActive
+        | RoundError::InvalidState
+        | RoundError::RoundInProgress
+        | RoundError::RecoveryRequired => ErrorCode::InvalidTransition,
+        RoundError::WrongRound => ErrorCode::RoundMismatch,
+        RoundError::WrongSession => ErrorCode::SessionNotFound,
+        RoundError::ExpectedStateMismatch => ErrorCode::ExpectedStateMismatch,
+        RoundError::CommandConflict => ErrorCode::CommandIdConflict,
+        RoundError::QuestionsExhausted => ErrorCode::NoRemainingQuestions,
+        RoundError::InvalidCheckpoint
+        | RoundError::InvalidEvent
+        | RoundError::ClockEpochMismatch
+        | RoundError::ClockWentBack
+        | RoundError::BufferFull
+        | RoundError::EventConflict
+        | RoundError::OutsideWindow
+        | RoundError::InvalidTiming
+        | RoundError::Validation(_)
+        | RoundError::Scoring(_)
+        | RoundError::Leaderboard(_) => ErrorCode::InternalError,
+    }
+}
+
+/// Store không phân biệt "pack chưa ready" với "không còn câu"; ngữ cảnh command quyết định.
+fn store_code(failure: StoreFailure, action: &CommandAction) -> ErrorCode {
+    match (failure, action) {
+        (StoreFailure::ContentUnavailable, CommandAction::StartSession { .. }) => {
+            ErrorCode::GamePackUnavailable
+        }
+        (
+            StoreFailure::ContentUnavailable,
+            CommandAction::PrepareRound {
+                question_id: Some(_),
+                ..
+            },
+        ) => ErrorCode::QuestionNotFound,
+        (
+            StoreFailure::ContentUnavailable,
+            CommandAction::PrepareRound {
+                question_id: None, ..
+            },
+        ) => ErrorCode::NoRemainingQuestions,
+        (StoreFailure::SessionInUse, _) => ErrorCode::SessionAlreadyActive,
+        (StoreFailure::ContentUnavailable | StoreFailure::Other, _) => ErrorCode::InternalError,
+    }
+}

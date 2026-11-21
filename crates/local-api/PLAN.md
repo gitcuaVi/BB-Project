@@ -46,10 +46,17 @@ Phục vụ Control UI và OBS Overlay qua HTTP/WebSocket chỉ trên loopback.
 
 ### 05.03 — Command API
 
-- [ ] Start/stop session.
-- [ ] Prepare/start/close/skip round.
-- [ ] Replay/cancel voice.
-- [ ] Mapping domain error thành stable error code.
+- [x] Start/stop session.
+- [x] Prepare/start/close/skip round.
+- [!] Replay/cancel voice. Bị chặn: Engine chưa có command replay/cancel và Voice Runtime 10 chưa tồn tại; route trả `voice_unavailable`.
+- [x] Mapping domain error thành stable error code.
+
+[05.03 — Command API](./plans/03-command-api.md) hoàn tất phần không bị chặn (2026-11-21).
+
+- `POST /control/commands`, chỉ role control: nhận GameCommand v1, trả GameCommandResult v1.
+- `CommandRuntime` chuyển `SessionEngine` sang một worker thread duy nhất, với bounded queue, timeout 5 giây và poll timer vòng qua `RuntimeClock` inject.
+- Cache bounded các kết quả accepted/rejected để trả `duplicate`/`command_id_conflict`. Lỗi store được phân loại qua `StoreFailure` do app truyền vào.
+- Thêm 8 test: Local API 45 test, Rust workspace 360 test đạt. Xem [ADR 0023](../../docs/decisions/0023-command-api-worker.md).
 
 ### 05.04 — WebSocket sync
 

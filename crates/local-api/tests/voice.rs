@@ -157,6 +157,7 @@ async fn start(root: &Path, voice: Option<VoicePlayback>) -> TestResult<Server> 
         preferred_port: None,
         overlay: OverlayAssets::load(&overlay_root)?,
         voice,
+        commands: None,
     })
     .await?;
     let address = server.address();

@@ -16,6 +16,7 @@ serde.workspace = true
 reqwest.workspace = true
 image.workspace = true
 live-quiz-domain.workspace = true
+live-quiz-game-engine.workspace = true
 live-quiz-connector-core.workspace = true
 sha2.workspace = true
 base64.workspace = true
@@ -23,6 +24,9 @@ getrandom.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true
+# Integration tests chạy Command API với SQLite thật; không phải runtime dependency.
+live-quiz-persistence-sqlite = { path = "../persistence-sqlite" }
+rusqlite.workspace = true
 tokio = { workspace = true, features = ["io-util", "test-util"] }
 
 [lints]

@@ -8,7 +8,45 @@
 - Voice playback routes (manifest/WAV/ACK) qua port.
 - Ephemeral local session token theo role control/overlay.
 
-Command API và WebSocket sync chưa triển khai.
+- Command API `POST /control/commands` (05.03).
+
+WebSocket sync chưa triển khai.
+
+## Command API
+
+`POST /control/commands` nhận GameCommand v1 và trả GameCommandResult v1 với HTTP 200, kể cả khi command bị rejected.
+
+HTTP status chỉ dùng cho lỗi transport/auth:
+
+| Status | Trường hợp |
+|---|---|
+| 503 | Chưa cấu hình, hoặc queue đầy |
+| 401 | Token sai |
+| 403 | Không phải role control |
+| 415 | Không phải JSON |
+| 413 | Body > 16 KiB |
+| 400 | Không đọc được JSON hoặc `command_id` |
+
+### Nối vào app
+
+Embedding app:
+
+1. Mở Engine (`SessionEngine::open`/`restore`).
+2. Gọi `CommandRuntime::spawn(engine, classify, Arc::new(SystemClock::default()), CommandRuntimeConfig::standard()?)`.
+3. Truyền `BootstrapConfig.commands = Some(CommandApi::new(auth, runtime.handle()))`.
+4. Khi tắt: gọi `runtime.shutdown()` ngoài async executor để lấy lại Engine.
+
+### Worker
+
+- Worker là owner duy nhất của Engine.
+- Queue bounded 64; HTTP chờ tối đa 5 giây, quá hạn trả `command_timeout`.
+- Poll timer vòng mỗi 50 ms. `EngineHandle::last_runtime_error()` báo lỗi poll/internal gần nhất.
+
+### Idempotency
+
+Cache 4096 kết quả theo `command_id`: cùng nội dung → `duplicate`, khác nội dung → `command_id_conflict`. Lỗi internal, timeout và validation không cache.
+
+`replay_voice`/`cancel_voice` trả `voice_unavailable` cho tới khi có Voice Runtime. Xem [05.03](./plans/03-command-api.md), [ADR 0023](../../docs/decisions/0023-command-api-worker.md).
 
 ## Local auth
 
@@ -106,6 +144,8 @@ Không log token, ID hoặc body. Xem [05.01c](./plans/01c-voice-artifact-servin
 - `base64` 0.22, đã có trong lock.
 
 05.02 thêm 5 test (4 auth unit test và 1 HTTP test với `LocalAuth` thật): Local API có 37 test, workspace 352 test đạt. Dependency mới: `getrandom` 0.3 (feature `std`), đã có trong lock.
+
+05.03 thêm 8 test (5 unit test wire/fixture/UTC và 3 HTTP test với Engine + SQLite thật): Local API có 45 test, workspace 360 test đạt. Dependency mới: `live-quiz-game-engine`; dev-dependency `live-quiz-persistence-sqlite` và `rusqlite`.
 
 
 21 Local API tests gồm 8 bootstrap HTTP/subprocess và 13 avatar policy/codec/cache/fixture HTTP tests. Không gọi CDN thật trong CI. Toàn Rust workspace 336 test đạt; fmt/Clippy all-targets/all-features -D warnings sạch. CI rust hiện có tự chạy crate qua workspace.

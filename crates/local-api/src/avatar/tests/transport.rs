@@ -116,7 +116,7 @@ async fn avatar_route_returns_sanitized_png_and_cache_preserves_success() -> Tes
         crate::Readiness::default(),
         address.port(),
         proxy,
-        None,
+        Default::default(),
     );
     let (sender, receiver) = tokio::sync::oneshot::channel();
     let server = tokio::spawn(async move {

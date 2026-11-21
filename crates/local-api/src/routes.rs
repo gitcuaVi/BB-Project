@@ -1,6 +1,7 @@
 use crate::{
     OVERLAY_CSP, OverlayAssets, Readiness,
     avatar::{AvatarError, AvatarProxy},
+    commands::{self, CommandApi},
     voice::{self, VoicePlayback},
 };
 use axum::{
@@ -17,20 +18,26 @@ struct AppState {
     readiness: Readiness,
     avatars: AvatarProxy,
 }
+/// Route tùy chọn; thiếu thì route tương ứng trả 503 (fail closed).
+#[derive(Debug, Clone, Default)]
+pub(crate) struct RouteServices {
+    pub(crate) voice: Option<VoicePlayback>,
+    pub(crate) commands: Option<CommandApi>,
+}
 pub(crate) fn router(
     assets: OverlayAssets,
     readiness: Readiness,
     port: u16,
-    voice: Option<VoicePlayback>,
+    services: RouteServices,
 ) -> Router {
-    router_with_avatar(assets, readiness, port, AvatarProxy::default(), voice)
+    router_with_avatar(assets, readiness, port, AvatarProxy::default(), services)
 }
 pub(crate) fn router_with_avatar(
     assets: OverlayAssets,
     readiness: Readiness,
     port: u16,
     avatars: AvatarProxy,
-    voice: Option<VoicePlayback>,
+    services: RouteServices,
 ) -> Router {
     let state = AppState {
         assets,
@@ -51,7 +58,8 @@ pub(crate) fn router_with_avatar(
         .route("/overlay/{*path}", get(asset))
         .route("/avatar", get(avatar))
         .with_state(state)
-        .merge(voice::routes(voice))
+        .merge(voice::routes(services.voice))
+        .merge(commands::routes(services.commands))
         .layer(middleware::from_fn(
             move |request: Request, next: Next| async move {
                 let local = format!("127.0.0.1:{port}");

@@ -2,7 +2,7 @@
 use super::{OverlayClientId, VoiceJobId};
 use live_quiz_connector_core::UtcTimestamp;
 use live_quiz_domain::{EventId, RoundId, SessionId};
-use serde::{Deserialize, Deserializer};
+use serde::Deserialize;
 use std::{
     collections::{HashMap, VecDeque},
     fmt,
@@ -85,11 +85,8 @@ struct WireAck {
     occurred_at: String,
     playback_elapsed_ms: u64,
     // Có mặt với giá trị null vẫn là lỗi: FailureCode không deserialize từ null.
-    #[serde(default, deserialize_with = "present")]
+    #[serde(default, deserialize_with = "crate::json::present")]
     failure_code: Option<PlaybackFailureCode>,
-}
-fn present<'de, D: Deserializer<'de>, T: Deserialize<'de>>(d: D) -> Result<Option<T>, D::Error> {
-    T::deserialize(d).map(Some)
 }
 
 /// Body không khớp schema v1 (400). Không giữ nội dung body để tránh log raw payload.

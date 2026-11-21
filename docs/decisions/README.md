@@ -30,6 +30,7 @@ ADR đã chấp nhận:
 - [0020 — Bounded WAV artifact và playback ACK contract v1](./0020-voice-playback-contract.md)
 - [0021 — Voice artifact serving qua port, fail closed](./0021-voice-artifact-serving.md)
 - [0022 — Ephemeral local session token theo role](./0022-local-session-auth.md)
+- [0023 — Command API qua một Engine worker thread](./0023-command-api-worker.md)
 
 ## Tài liệu liên quan
 

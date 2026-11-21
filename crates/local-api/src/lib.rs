@@ -3,8 +3,10 @@
 mod assets;
 pub mod auth;
 pub mod avatar;
+pub mod commands;
 mod error;
 mod instance;
+mod json;
 mod routes;
 pub mod voice;
 pub use assets::{OVERLAY_CSP, OverlayAssets};
@@ -39,6 +41,8 @@ pub struct BootstrapConfig {
     pub overlay: OverlayAssets,
     /// `None` (mặc định CLI) giữ mọi `/voice/*` ở 503 cho tới khi có auth 05.02 và producer 10.04.
     pub voice: Option<voice::VoicePlayback>,
+    /// `None` (mặc định CLI) giữ `POST /control/commands` ở 503 cho tới khi app nối Engine worker.
+    pub commands: Option<commands::CommandApi>,
 }
 pub struct BoundServer {
     listener: TcpListener,
@@ -76,7 +80,10 @@ impl BoundServer {
             config.overlay,
             readiness.clone(),
             address.port(),
-            config.voice,
+            routes::RouteServices {
+                voice: config.voice,
+                commands: config.commands,
+            },
         );
         Ok(Self {
             listener,

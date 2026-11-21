@@ -25,6 +25,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         overlay,
         // CLI bootstrap chưa có auth/producer: voice routes fail closed (503).
         voice: None,
+        commands: None,
     })
     .await?;
     // Endpoint discovery is published to the lock file; no token or raw event logging.

@@ -81,15 +81,9 @@ async fn acknowledge(
         Ok(admitted) => admitted,
         Err(status) => return status,
     };
-    if !is_json(request.headers()) {
-        return StatusCode::UNSUPPORTED_MEDIA_TYPE;
-    }
-    if declared_length(request.headers()).is_some_and(|length| length > MAX_ACK_BYTES) {
-        return StatusCode::PAYLOAD_TOO_LARGE;
-    }
-    // Chunked body vượt giới hạn cũng dừng đọc tại 4 KiB.
-    let Ok(body) = axum::body::to_bytes(request.into_body(), MAX_ACK_BYTES).await else {
-        return StatusCode::PAYLOAD_TOO_LARGE;
+    let body = match crate::json::read_json_body(request, MAX_ACK_BYTES).await {
+        Ok(body) => body,
+        Err(status) => return status,
     };
     let Ok(ack) = ack::parse_ack(&body) else {
         return StatusCode::BAD_REQUEST;
@@ -143,21 +137,6 @@ fn authenticate(voice: &VoicePlayback, headers: &HeaderMap) -> Result<OverlayCli
             OverlayAuthRejection::Unauthenticated => StatusCode::UNAUTHORIZED,
             OverlayAuthRejection::WrongRole => StatusCode::FORBIDDEN,
         })
-}
-
-fn is_json(headers: &HeaderMap) -> bool {
-    headers
-        .get(header::CONTENT_TYPE)
-        .and_then(|value| value.to_str().ok())
-        .and_then(|value| value.split(';').next())
-        .is_some_and(|essence| essence.trim().eq_ignore_ascii_case("application/json"))
-}
-
-fn declared_length(headers: &HeaderMap) -> Option<usize> {
-    headers
-        .get(header::CONTENT_LENGTH)
-        .and_then(|value| value.to_str().ok())
-        .and_then(|value| value.parse().ok())
 }
 
 fn body_response(bytes: Arc<[u8]>, content_type: &'static str) -> Response {
