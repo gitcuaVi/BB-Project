@@ -151,6 +151,16 @@ impl VoiceQueue {
             .filter(|job| job.status == JobStatus::Playing)
     }
 
+    /// ID các job chưa kết thúc, theo thứ tự FIFO.
+    pub fn open_jobs(&self) -> Vec<JobId> {
+        self.active.iter().map(|job| job.id.clone()).collect()
+    }
+
+    /// Job kết thúc gần nhất (để publish status cuối cho Overlay dừng phát).
+    pub fn last_finished(&self) -> Option<&VoiceJob> {
+        self.replayable.back()
+    }
+
     pub fn len(&self) -> usize {
         self.active.len()
     }

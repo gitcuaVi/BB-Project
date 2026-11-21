@@ -48,7 +48,9 @@ Phục vụ Control UI và OBS Overlay qua HTTP/WebSocket chỉ trên loopback.
 
 - [x] Start/stop session.
 - [x] Prepare/start/close/skip round.
-- [!] Replay/cancel voice. Bị chặn: Engine chưa có command replay/cancel và Voice Runtime 10 chưa tồn tại; route trả `voice_unavailable`.
+- [~] Replay/cancel voice.
+  - `cancel_voice` đã có từ 10.04b qua `finish_round_voice(Cancelled)`.
+  - `replay_voice` bị chặn, cần Engine hỗ trợ nhiều voice job mỗi vòng; vẫn trả `voice_unavailable`.
 - [x] Mapping domain error thành stable error code.
 
 [05.03 — Command API](./plans/03-command-api.md) hoàn tất phần không bị chặn (2026-11-21).

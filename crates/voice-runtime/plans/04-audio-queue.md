@@ -42,12 +42,50 @@ Replay tạo job `{root}#replay{n}` với `replay_of = root`, dùng lại announ
 
 6 test mới: FIFO không phát chồng; ACK stale/lặp/reordered/sau timeout; lỗi tạo audio và failed trước started; dedup và capacity; replay; WAV golden và giới hạn. Voice Runtime có 13 test, workspace 392 test đạt.
 
-## 10.04b — Nối Engine và Local API (chưa làm)
+## 10.04b — Nối Engine và Local API (hoàn tất 2026-11-21, trừ replay)
 
-- [ ] Engine worker tạo job khi vòng vào `announcing` (announcement từ `RoundResult`), chạy provider ngoài worker thread, publish `voice.current_job`.
-- [ ] Implement `VoiceArtifactSource`/`PlaybackAckSink` của Local API từ `VoiceQueue`; ACK completed/failed gọi `finish_round_voice`.
-- [ ] Engine command replay/cancel voice, để Local API thôi trả `voice_unavailable`.
-- [ ] Provider: 10.03 (OpenAI, đang bị chặn) hoặc fallback 10.05.
+- [x] Engine worker tạo job khi vòng vào `announcing` (announcement từ `RoundResult`), chạy provider ngoài worker thread, publish `voice.current_job`.
+- [x] Implement `VoiceArtifactSource`/`PlaybackAckSink` của Local API từ `VoiceQueue`; ACK completed/failed gọi `finish_round_voice`.
+- [x] `cancel_voice`: announcing → showing_result qua `finish_round_voice(Cancelled)`.
+- [!] `replay_voice`: bị chặn vì Engine gắn đúng một voice job với mỗi vòng (`voice_job_id = round_id`) và không có transition showing_result → announcing. Cần work package Engine riêng; queue đã có replay (10.04a). Local API vẫn trả `voice_unavailable`.
+- [ ] Provider thật: 10.03 (OpenAI, đang bị chặn) hoặc fallback 10.05. Hiện chỉ có provider do embedding app/test cung cấp.
+
+### Kết quả 10.04b
+
+**Bật voice**
+
+`CommandRuntime::spawn_with_voice(..., Arc<dyn SpeechSynthesizer>)` bật voice; `runtime.voice_playback(auth)` trả `VoicePlayback` cho `RuntimeServices.voice`. `spawn` thường giữ voice tắt như trước (route `/voice/*` 503, Engine timeout).
+
+**Luồng trong worker**
+
+- Sau mỗi command, poll hoặc ingest, worker so state vòng của Engine với queue:
+  - Vòng đang `announcing` và có result → enqueue job `round_id` với `announce(result)`.
+  - Job còn mở nhưng Engine đã rời announcing (timeout/cancel/abort) → `time_out`.
+- Provider chạy trên thread `voice-provider` và trả WAV về worker qua cùng bounded request queue. Worker không bao giờ chờ provider.
+- `voice` entity của view lấy từ queue:
+  - `is_ai_voice_enabled` theo provider.
+  - `current_job` là job mở đầu hàng hoặc job vừa kết thúc, để Overlay thấy status terminal và dừng phát.
+
+**ACK và artifact**
+
+- ACK qua `PlaybackAckSink` được `try_send` vào worker; queue đầy → 503 để Overlay retry.
+- ACK completed/failed của job đang phát → `finish_round_voice(Completed|Failed)`: Engine sang showing_result sớm hơn timeout. Timeout vẫn là authoritative.
+- Artifact được dựng thành `ReadyVoiceArtifact` (kiểm lại header/hash) ngay lúc lookup.
+- Chưa kiểm playback owner theo client: mọi overlay token hợp lệ đều được lấy artifact.
+
+**Hạn chế đã biết**
+
+`cancel_voice` không có durable receipt trong Engine. Retry trong cùng process nhận duplicate nhờ result cache; sau restart thì nhận `invalid_transition`.
+
+**Validation**
+
+Test `tests/voice_runtime.rs` dùng Engine + SQLite thật và provider im lặng:
+
+- Manifest/WAV 200, đúng 524 byte.
+- ACK started/completed → manifest 410 (Engine đã kết thúc voice) mà không cần tiến clock 15 giây.
+- `cancel_voice` → showing_result và 410; ACK muộn 204 nhưng không đổi gì; cancel lần hai bị `invalid_transition`; `replay_voice` trả `voice_unavailable`; complete session được.
+
+Workspace 393 test đạt.
 
 ## Nghiệm thu
 

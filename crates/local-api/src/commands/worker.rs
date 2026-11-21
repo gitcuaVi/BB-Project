@@ -1,17 +1,23 @@
 //! Một thread duy nhất sở hữu `SessionEngine`: nhận command qua bounded queue và poll timer vòng.
 //! Engine và store blocking không bao giờ chạy trên async executor.
+use super::voice_bridge::VoiceBridge;
+use super::wire::VoiceAction;
 use super::wire::{
     CommandAction, CommandEffect, CommandOutcome, CommandResult, ErrorCode, GameState,
     ParsedCommand, RoundAction,
 };
 use super::{CommandRuntimeConfig, EngineStore, RuntimeClock, StoreFailure};
 use crate::sync::{StateStream, build_view};
+use live_quiz_domain::RoundId;
 use live_quiz_domain::{MonotonicMs, RoundState, ids::ClockEpochId};
+use live_quiz_game_engine::rounds::VoiceCompletion;
 use live_quiz_game_engine::{
     EngineError, SessionCommand, SessionEngine, SessionError, SessionEvent, SessionState,
     SessionTime,
     rounds::{RoundClock, RoundCommand, RoundError, RoundEvent, RoundTiming},
 };
+use live_quiz_voice_runtime::{JobId, JobStatus, PlaybackObservation as QueueObservation};
+use serde_json::Value;
 use std::{
     collections::{HashMap, VecDeque},
     sync::{
@@ -35,6 +41,16 @@ pub(crate) enum Request {
     Ingest {
         json: Vec<u8>,
         reply: oneshot::Sender<super::ingress::IngestOutcome>,
+    },
+    /// Provider thread trả audio (WAV) hoặc lỗi cho job đang generating.
+    VoiceGenerated {
+        id: JobId,
+        audio: Result<Vec<u8>, ()>,
+    },
+    /// ACK từ Overlay qua `PlaybackAckSink` của Local API.
+    VoiceAck {
+        id: JobId,
+        observation: QueueObservation,
     },
     Shutdown,
 }
@@ -107,11 +123,13 @@ pub(crate) struct Worker<S: EngineStore> {
     published: Option<ViewMarker>,
     /// Ingress của nguồn event hiện tại (một nguồn mỗi session).
     pub(crate) ingress: Option<super::ingress::ActiveIngress>,
+    /// Voice runtime (10.04b); `None` khi không cấu hình provider.
+    pub(crate) voice: Option<VoiceBridge>,
 }
 
-/// (session, revision, round_sequence, answer đã nhận, số participant). Hai field cuối đổi
-/// khi ingest mà không có transition (answer_stats, participant mới).
-type ViewMarker = Option<(String, u64, u64, usize, usize)>;
+/// (session, revision, round_sequence, answer đã nhận, số participant) và voice view. Answer,
+/// participant và voice đổi mà không cần transition của Engine.
+type ViewMarker = (Option<(String, u64, u64, usize, usize)>, Option<Value>);
 
 pub(crate) struct WorkerParts<S: EngineStore> {
     pub(crate) engine: SessionEngine<S>,
@@ -121,6 +139,7 @@ pub(crate) struct WorkerParts<S: EngineStore> {
     pub(crate) errors: RuntimeErrorSlot,
     pub(crate) fallback_time: SessionTime,
     pub(crate) stream: StateStream,
+    pub(crate) voice: Option<VoiceBridge>,
 }
 
 impl<S: EngineStore> Worker<S> {
@@ -137,18 +156,125 @@ impl<S: EngineStore> Worker<S> {
             stream: parts.stream,
             published: None,
             ingress: None,
+            voice: parts.voice,
+        }
+    }
+
+    /// Đồng bộ voice queue với vòng đang công bố (10.04b). Không có provider → không làm gì;
+    /// Engine kết thúc announcing bằng timeout như trước.
+    fn sync_voice(&mut self) {
+        let Some(bridge) = &self.voice else {
+            return;
+        };
+        let announcing = match (self.engine.snapshot(), self.engine.round_view()) {
+            (Some(session), Ok(Some(round)))
+                if !session.state().is_terminal()
+                    && round.round_state == RoundState::Announcing =>
+            {
+                round.result.as_ref().map(|result| {
+                    (
+                        round.round_id.as_str().to_owned(),
+                        session.session_id().as_str().to_owned(),
+                        live_quiz_voice_runtime::announce(result),
+                    )
+                })
+            }
+            _ => None,
+        };
+        bridge.sync(announcing);
+    }
+
+    /// ACK từ Overlay: queue quyết định có kết thúc job không; nếu có, báo Engine.
+    fn voice_ack(&mut self, id: &JobId, observation: QueueObservation) {
+        let Some(status) = self
+            .voice
+            .as_ref()
+            .and_then(|bridge| bridge.observe(id, observation))
+        else {
+            return;
+        };
+        let completion = match status {
+            JobStatus::Completed => VoiceCompletion::Completed,
+            JobStatus::Failed => VoiceCompletion::Failed,
+            _ => return,
+        };
+        let (Some(clock), Ok(round)) = (self.round_clock(), RoundId::new(id.as_str())) else {
+            return;
+        };
+        if let Err(error) = self.engine.finish_round_voice(&round, completion, clock) {
+            self.record_error(&error);
+        }
+    }
+
+    /// `cancel_voice`: announcing → showing_result qua `finish_round_voice(Cancelled)`.
+    fn cancel_voice(
+        &mut self,
+        session_id: &str,
+        round_id: &RoundId,
+    ) -> Result<Accepted, Rejection> {
+        let state = |code| Rejection {
+            code,
+            actual_state: self.current_state(),
+        };
+        let snapshot = self.engine.snapshot().ok_or(ErrorCode::SessionNotFound)?;
+        if snapshot.session_id().as_str() != session_id {
+            return Err(ErrorCode::SessionNotFound.into());
+        }
+        let round = self.engine.round_view().ok().flatten();
+        if round.as_ref().map(|round| &round.round_id) != Some(round_id) {
+            return Err(if round.is_none() {
+                state(ErrorCode::InvalidTransition)
+            } else {
+                ErrorCode::RoundMismatch.into()
+            });
+        }
+        if snapshot.state() != SessionState::Active
+            || round.as_ref().map(|round| round.round_state) != Some(RoundState::Announcing)
+        {
+            return Err(state(ErrorCode::InvalidTransition));
+        }
+        let clock = self.round_clock().ok_or(ErrorCode::InternalError)?;
+        let now = self.now_utc();
+        match self
+            .engine
+            .finish_round_voice(round_id, VoiceCompletion::Cancelled, clock)
+        {
+            Ok(Some(outcome)) => {
+                if let (Some(bridge), Ok(job)) = (&self.voice, JobId::new(round_id.as_str())) {
+                    bridge.cancel(&job);
+                }
+                Ok(Accepted {
+                    effect: round_effect(&outcome.event),
+                    replayed: false,
+                    processed_at: now,
+                })
+            }
+            Ok(None) => Err(Rejection {
+                code: ErrorCode::InvalidTransition,
+                actual_state: self.current_state(),
+            }),
+            Err(error) => Err(self.reject(
+                error,
+                &CommandAction::Voice {
+                    session_id: snapshot.session_id().clone(),
+                    round_id: round_id.clone(),
+                    action: VoiceAction::Cancel,
+                },
+            )),
         }
     }
 
     /// Publish view khi state Engine đã đổi. Gọi trên worker thread sau command/poll.
     fn publish_if_changed(&mut self) {
+        self.sync_voice();
+        let voice = self.voice.as_ref().map(VoiceBridge::view);
         let buffered = self
             .engine
             .round_view()
             .ok()
             .flatten()
             .map_or(0, |round| round.buffered_answers);
-        let marker = self.engine.snapshot().map(|snapshot| {
+        let engine_marker = self.engine.snapshot().map(|snapshot| {
             (
                 snapshot.session_id().as_str().to_owned(),
                 snapshot.revision().get(),
@@ -157,10 +283,11 @@ impl<S: EngineStore> Worker<S> {
                 snapshot.leaderboard().participants.len(),
             )
         });
+        let marker = (engine_marker, voice.clone());
         if self.published.as_ref() == Some(&marker) {
             return;
         }
-        match build_view(&self.engine, self.timing.countdown_ms().get()) {
+        match build_view(&self.engine, self.timing.countdown_ms().get(), voice) {
             Ok(view) => {
                 self.stream.publish(view);
                 self.published = Some(marker);
@@ -195,6 +322,16 @@ impl<S: EngineStore> Worker<S> {
                     self.publish_if_changed();
                     // Như command: caller timeout thì kết quả không còn người nhận.
                     let _ = reply.send(outcome);
+                }
+                Ok(Request::VoiceGenerated { id, audio }) => {
+                    if let Some(bridge) = &self.voice {
+                        bridge.generated(&id, audio);
+                    }
+                    self.publish_if_changed();
+                }
+                Ok(Request::VoiceAck { id, observation }) => {
+                    self.voice_ack(&id, observation);
+                    self.publish_if_changed();
                 }
                 Ok(Request::Shutdown) | Err(RecvTimeoutError::Disconnected) => break,
                 Err(RecvTimeoutError::Timeout) => {}
@@ -261,9 +398,11 @@ impl<S: EngineStore> Worker<S> {
         command: &ParsedCommand,
         now: SessionTime,
     ) -> Result<Accepted, Rejection> {
-        if matches!(command.action, CommandAction::Voice { .. }) {
-            // Engine chưa có replay/cancel command; Voice Runtime 10 chưa tồn tại.
-            return Err(ErrorCode::VoiceUnavailable.into());
+        if let CommandAction::Voice { action, .. } = &command.action {
+            // Replay cần Engine mô hình nhiều voice job/vòng (voice_job_id = round_id hiện nay).
+            if *action == VoiceAction::Replay {
+                return Err(ErrorCode::VoiceUnavailable.into());
+            }
         }
         let registered = match self.engine.registered_command(&command.command_id) {
             Ok(receipt) => receipt.is_some(),
@@ -358,6 +497,11 @@ impl<S: EngineStore> Worker<S> {
                     now,
                 )
             }
+            CommandAction::Voice {
+                session_id,
+                round_id,
+                action: VoiceAction::Cancel,
+            } => self.cancel_voice(session_id.as_str(), round_id),
             CommandAction::Voice { .. } => Err(ErrorCode::VoiceUnavailable.into()),
         }
     }

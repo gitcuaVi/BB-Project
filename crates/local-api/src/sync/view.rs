@@ -46,12 +46,18 @@ impl From<serde_json::Error> for ViewError {
     }
 }
 
+/// `voice`: entity do Voice Runtime dựng (10.04b); `None` khi voice tắt.
 pub(crate) fn build_view<S: SessionStore>(
     engine: &SessionEngine<S>,
     countdown_ms: u64,
+    voice: Option<Value>,
 ) -> Result<GameView, ViewError> {
+    let voice = voice.unwrap_or_else(voice_json);
     let Some(snapshot) = engine.snapshot() else {
-        return Ok(GameView::empty());
+        return Ok(GameView {
+            voice,
+            ..GameView::empty()
+        });
     };
     let board = Leaderboard::restore(snapshot.leaderboard().clone())
         .map_err(|error| ViewError::Leaderboard(error.to_string()))?;
@@ -80,11 +86,11 @@ pub(crate) fn build_view<S: SessionStore>(
         session,
         round,
         leaderboard: serde_json::to_value(top)?,
-        voice: voice_json(),
+        voice,
     })
 }
 
-/// Voice Runtime (10) chưa tồn tại: chưa có job thật để hiển thị.
+/// Voice tắt: không có job và không có nhãn giọng AI.
 fn voice_json() -> Value {
     json!({"is_ai_voice_enabled": false, "current_job": null})
 }

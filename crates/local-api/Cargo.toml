@@ -17,6 +17,7 @@ reqwest.workspace = true
 image.workspace = true
 live-quiz-domain.workspace = true
 live-quiz-game-engine.workspace = true
+live-quiz-voice-runtime = { path = "../voice-runtime" }
 live-quiz-connector-core.workspace = true
 sha2.workspace = true
 base64.workspace = true

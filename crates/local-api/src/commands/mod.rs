@@ -4,6 +4,7 @@ mod http;
 mod ingress;
 #[cfg(test)]
 mod tests;
+mod voice_bridge;
 mod wire;
 mod worker;
 
@@ -11,6 +12,12 @@ pub(crate) use http::{event_routes, routes};
 pub(crate) use wire::utc_millis as utc_text;
 
 use crate::sync::StateStream;
+use crate::voice::VoicePlayback;
+use live_quiz_voice_runtime::SpeechSynthesizer;
+use voice_bridge::VoiceBridge;
+
+/// Voice job chưa kết thúc tối đa (một job mỗi vòng; vài vòng chờ khi provider chậm).
+const VOICE_QUEUE_CAPACITY: usize = 8;
 
 use crate::auth::LocalAuth;
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
@@ -203,6 +210,7 @@ pub struct CommandRuntime<S: EngineStore> {
     handle: EngineHandle,
     thread: JoinHandle<SessionEngine<S>>,
     stream: StateStream,
+    voice_queue: Option<voice_bridge::SharedQueue>,
 }
 impl<S: EngineStore> fmt::Debug for CommandRuntime<S> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -221,6 +229,28 @@ where
         clock: Arc<dyn RuntimeClock>,
         config: CommandRuntimeConfig,
     ) -> Result<Self, CommandRuntimeError> {
+        Self::spawn_inner(engine, classify, clock, config, None)
+    }
+
+    /// Như `spawn` và bật Voice Runtime (10.04b): tạo job khi vòng vào announcing, provider
+    /// chạy trên thread riêng, `voice_playback` cấp port cho route `/voice/*`.
+    pub fn spawn_with_voice(
+        engine: SessionEngine<S>,
+        classify: fn(&S::Error) -> StoreFailure,
+        clock: Arc<dyn RuntimeClock>,
+        config: CommandRuntimeConfig,
+        synthesizer: Arc<dyn SpeechSynthesizer>,
+    ) -> Result<Self, CommandRuntimeError> {
+        Self::spawn_inner(engine, classify, clock, config, Some(synthesizer))
+    }
+
+    fn spawn_inner(
+        engine: SessionEngine<S>,
+        classify: fn(&S::Error) -> StoreFailure,
+        clock: Arc<dyn RuntimeClock>,
+        config: CommandRuntimeConfig,
+        synthesizer: Option<Arc<dyn SpeechSynthesizer>>,
+    ) -> Result<Self, CommandRuntimeError> {
         if config.queue_capacity == 0 || config.poll_interval.is_zero() {
             return Err(CommandRuntimeError::InvalidConfig);
         }
@@ -234,6 +264,13 @@ where
         // Stream dùng cùng clock với Engine để server_monotonic_ms khớp timer trong view.
         let stream = StateStream::new(clock.clone()).map_err(CommandRuntimeError::Entropy)?;
         let (sender, receiver) = sync_channel(config.queue_capacity);
+        let voice = synthesizer
+            .map(|synthesizer| {
+                VoiceBridge::spawn(synthesizer, sender.clone(), VOICE_QUEUE_CAPACITY)
+            })
+            .transpose()
+            .map_err(CommandRuntimeError::Spawn)?;
+        let voice_queue = voice.as_ref().map(|bridge| bridge.queue.clone());
         let worker = Worker::new(
             WorkerParts {
                 engine,
@@ -243,6 +280,7 @@ where
                 errors: errors.clone(),
                 fallback_time,
                 stream: stream.clone(),
+                voice,
             },
             &config,
         );
@@ -261,7 +299,20 @@ where
             },
             thread,
             stream,
+            voice_queue,
         })
+    }
+
+    /// Port voice cho `RuntimeServices.voice`; `None` khi runtime không bật voice.
+    pub fn voice_playback(&self, auth: LocalAuth) -> Option<VoicePlayback> {
+        let queue = self.voice_queue.clone()?;
+        Some(VoicePlayback::new(
+            Arc::new(auth),
+            Arc::new(voice_bridge::QueueArtifacts { queue }),
+            Arc::new(voice_bridge::WorkerAcks {
+                sender: self.handle.sender.clone(),
+            }),
+        ))
     }
 
     /// State stream do worker này publish; dùng cho `StateSyncApi`.

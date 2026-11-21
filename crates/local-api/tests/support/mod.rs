@@ -107,13 +107,37 @@ pub struct Harness {
 }
 impl Harness {
     pub async fn start(root: &Path) -> TestResult<Self> {
+        Self::start_inner(root, None).await
+    }
+
+    /// Harness có Voice Runtime với provider do test cung cấp.
+    pub async fn start_with_voice(
+        root: &Path,
+        synthesizer: Arc<dyn live_quiz_voice_runtime::SpeechSynthesizer>,
+    ) -> TestResult<Self> {
+        Self::start_inner(root, Some(synthesizer)).await
+    }
+
+    async fn start_inner(
+        root: &Path,
+        synthesizer: Option<Arc<dyn live_quiz_voice_runtime::SpeechSynthesizer>>,
+    ) -> TestResult<Self> {
         let engine = SessionEngine::open(seeded_database(root)?)?;
         let clock = Arc::new(ManualClock::default());
         let config = CommandRuntimeConfig {
             poll_interval: Duration::from_millis(5),
             ..CommandRuntimeConfig::standard()?
         };
-        let runtime = CommandRuntime::spawn(engine, classify, clock.clone(), config)?;
+        let runtime = match synthesizer {
+            Some(synthesizer) => CommandRuntime::spawn_with_voice(
+                engine,
+                classify,
+                clock.clone(),
+                config,
+                synthesizer,
+            )?,
+            None => CommandRuntime::spawn(engine, classify, clock.clone(), config)?,
+        };
         let (auth, control) = LocalAuth::generate()?;
         let overlay = auth.issue_overlay(voice::OverlayClientId::new("overlay-1")?)?;
         let server = BoundServer::bind(BootstrapConfig {
@@ -123,8 +147,8 @@ impl Harness {
             services: RuntimeServices {
                 commands: Some(CommandApi::new(auth.clone(), runtime.handle())),
                 state: Some(StateSyncApi::new(auth.clone(), runtime.state_stream())),
+                voice: runtime.voice_playback(auth.clone()),
                 events: Some(EventIngressApi::new(auth, runtime.handle())),
-                ..Default::default()
             },
         })
         .await?;
