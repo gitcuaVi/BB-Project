@@ -4,9 +4,11 @@
 
 ### 15.01 — Contract tests
 
-- [ ] Rust/TS/PHP cùng validate fixtures.
-- [ ] Backward compatibility tests.
-- [ ] Connector conformance suite.
+- [x] Rust/TS/PHP cùng validate fixtures.
+- [x] Backward compatibility tests.
+- [x] Connector conformance suite.
+
+15.01 hoàn tất (rà soát 2026-11-21): fixture được validate bởi Ajv trong `contracts/tests`, `contracts/validators/php` và `contracts/validators/rust` (CI `contracts`/`rust`); `contracts/tools/check-breaking-changes.ts` chặn breaking change của schema đã phát hành; conformance suite nằm tại `crates/connector-core/src/conformance.rs` (connector-core 04).
 
 ### 15.02 — Integration tests
 

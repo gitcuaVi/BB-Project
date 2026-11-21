@@ -4,11 +4,19 @@
 
 ### 16.01 — CI
 
-- [ ] Rust fmt/clippy/test.
-- [ ] TypeScript lint/type-check/test/build.
-- [ ] PHP lint/static analysis/test.
-- [ ] Schema và generated-code drift checks.
+- [x] Rust fmt/clippy/test.
+- [x] TypeScript lint/type-check/test/build.
+- [x] PHP lint/static analysis/test.
+- [x] Schema và generated-code drift checks.
 - [ ] Secret scanning và dependency audit.
+
+16.01 đang thực hiện (rà soát 2026-11-21):
+
+- `.github/workflows/rust.yml`: `cargo fmt --check`, `clippy -D warnings`, `cargo test --workspace --locked` và Rust contract validator.
+- `.github/workflows/overlay.yml`: `npm run check` (typecheck, ESLint, Vitest, Vite build); `contracts-ts.yml` chạy typecheck/test/drift.
+- `.github/workflows/core-api.yml`: `composer check` (Pint, PHPStan level 8, feature tests).
+- Drift: `contracts-ts` `check:generated` và breaking-change gate `check:compat` trong `contracts.yml`.
+- Còn thiếu: secret scanning (ví dụ gitleaks) và dependency audit (`cargo audit`/`npm audit`/`composer audit`).
 
 ### 16.02 — Windows release
 
