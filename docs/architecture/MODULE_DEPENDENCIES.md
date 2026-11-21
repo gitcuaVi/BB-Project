@@ -57,6 +57,7 @@ Mũi tên thể hiện module bên trái/đầu mũi tên được module kia s�
 - Local API 05.01c import `live-quiz-domain`/`live-quiz-connector-core` cho ID và timestamp types, cùng `sha2`/`base64` cho WAV hash và canonical job key.
     - Local API sở hữu các port `OverlayAuthenticator`, `VoiceArtifactSource` và `PlaybackAckSink`. 05.02 và Voice Runtime 10.04 implement các port này; Local API không import Voice Runtime.
     - Xem [ADR 0021](../decisions/0021-voice-artifact-serving.md).
+- Voice Runtime 10.01–10.02 chỉ dùng Domain (`RoundResult`, `Participant`) và crate thuần tính toán `unicode-normalization`/`unicode-segmentation`. Không có network hay OpenAI ở hai work package này; Domain không phụ thuộc ngược.
 - Event Simulator 06 chỉ gọi Local API qua HTTP (`POST /control/events`, opt-in); runtime chỉ dùng reqwest/serde/tokio. Local API, Engine và SQLite chỉ là dev-dependency cho test end-to-end. Local API ingress giữ một nguồn (platform, room) mỗi session trên Engine worker. Xem [ADR 0025](../decisions/0025-simulator-event-ingress.md).
 - Local API 05.04 bật feature `ws` của Axum. Engine worker publish view vào `StateStream`; WebSocket handler chỉ đọc stream, không import Engine state. Xem [ADR 0024](../decisions/0024-websocket-state-stream.md).
 - Local API 05.03 import `live-quiz-game-engine` và chạy `SessionEngine` trên một worker thread do `CommandRuntime` sở hữu.

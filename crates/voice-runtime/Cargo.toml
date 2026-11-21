@@ -1,0 +1,17 @@
+[package]
+name = "live-quiz-voice-runtime"
+version = "0.1.0"
+description = "Voice announcement: tên đọc an toàn, template công bố, audio queue và fallback. Không chấm điểm, không xác định người thắng."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+live-quiz-domain.workspace = true
+unicode-normalization.workspace = true
+# Giới hạn độ dài tên theo grapheme (ký tự người đọc thấy), không theo byte/code point.
+unicode-segmentation = "1"
+
+[lints]
+workspace = true
