@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { type AudioOutput, createAudioElementOutput } from "./audio/audioOutput.ts";
+import { PlaybackAckSender } from "./audio/playbackAck.ts";
+import { fetchVoiceArtifact, webCryptoSha256 } from "./audio/voiceArtifact.ts";
 import { type PlaybackCommand, type PlaybackState, initialPlaybackState, observeVoiceJob, playbackEnded } from "./audio/voicePlayback.ts";
 import { OverlayRoot } from "./components/OverlayRoot.tsx";
 import type { EffectView } from "./contract/types.ts";
@@ -31,16 +33,48 @@ function useEffectSchedule(): [EffectSchedule, (effects: readonly EffectView[]) 
   return [schedule, admit];
 }
 
-/** Voice job: quyết định ở voicePlayback.ts, phát qua HTMLAudioElement. */
-function useVoicePlayback(): (observation: VoiceObservation) => void {
+/** Token/client của Browser Source do Studio cấp trong URL; token chỉ dùng trong header/WebSocket. */
+function overlayCredentials(search: string): { readonly token: string | null; readonly clientId: string | null } {
+  const params = new URLSearchParams(search);
+  const read = (name: string) => {
+    const value = params.get(name);
+    return value === null || value.length === 0 ? null : value;
+  };
+  return { token: read("token"), clientId: read("client") };
+}
+
+function createOutput(onEnded: (jobId: string) => void): AudioOutput | null {
+  const { token, clientId } = overlayCredentials(window.location.search);
+  if (token === null) return null;
+  const fetcher = (url: string, init: RequestInit) => window.fetch(url, init);
+  return createAudioElementOutput(onEnded, {
+    loadArtifact: (jobId) => fetchVoiceArtifact(jobId, { fetch: fetcher, token, sha256: webCryptoSha256 }),
+    // Không có client_id thì vẫn phát nhưng không ACK; Engine kết thúc job bằng timeout.
+    acks: clientId === null ? null : new PlaybackAckSender({ fetch: fetcher, token, clientId, newEventId: () => crypto.randomUUID(), now: () => new Date() }),
+    createObjectUrl: (blob) => URL.createObjectURL(blob),
+    revokeObjectUrl: (url) => URL.revokeObjectURL(url),
+    createAudio: () => new Audio(),
+    target: window,
+  });
+}
+
+/** Voice job: quyết định ở voicePlayback.ts, tải/kiểm/phát/ACK ở audioOutput.ts. */
+function useVoicePlayback(currentSessionId: () => string | null): (observation: VoiceObservation) => void {
   const playback = useRef<PlaybackState>(initialPlaybackState);
   const output = useRef<AudioOutput | null>(null);
+  const roundOfJob = useRef(new Map<string, string>());
 
   const apply = (transition: { readonly state: PlaybackState; readonly commands: readonly PlaybackCommand[] }) => {
     playback.current = transition.state;
     for (const command of transition.commands) {
-      if (command.kind === "start") output.current?.start(command.jobId);
-      else output.current?.stop(command.jobId);
+      if (command.kind === "stop") {
+        output.current?.stop(command.jobId);
+        continue;
+      }
+      const sessionId = currentSessionId();
+      const roundId = roundOfJob.current.get(command.jobId);
+      const ack = sessionId === null || roundId === undefined ? null : { sessionId, roundId, voiceJobId: command.jobId };
+      output.current?.start({ voiceJobId: command.jobId, ack });
     }
   };
   const applyRef = useRef(apply);
@@ -49,14 +83,26 @@ function useVoicePlayback(): (observation: VoiceObservation) => void {
   });
 
   useEffect(() => {
-    output.current = createAudioElementOutput((jobId) => applyRef.current(playbackEnded(playback.current, jobId)));
+    output.current = createOutput((jobId) => applyRef.current(playbackEnded(playback.current, jobId)));
     return () => {
       output.current?.dispose();
       output.current = null;
     };
   }, []);
 
-  return (observation) => apply(observeVoiceJob(playback.current, observation.job, observation.source));
+  return (observation) => {
+    const job = observation.job;
+    if (job !== null) {
+      const rounds = roundOfJob.current;
+      rounds.set(job.voice_job_id, job.round_id);
+      // Giữ map nhỏ: chỉ cần job gần đây đang chờ/đang phát.
+      if (rounds.size > 100) {
+        const oldest = rounds.keys().next().value;
+        if (oldest !== undefined) rounds.delete(oldest);
+      }
+    }
+    apply(observeVoiceJob(playback.current, job, observation.source));
+  };
 }
 
 export function App() {
@@ -64,7 +110,11 @@ export function App() {
   const [view, setView] = useState<GameView | null>(null);
   const [connection, setConnection] = useState<ConnectionStatus>("connecting");
   const [effects, admitNewEffects] = useEffectSchedule();
-  const observeVoice = useVoicePlayback();
+  const viewRef = useRef<GameView | null>(null);
+  useLayoutEffect(() => {
+    viewRef.current = view;
+  });
+  const observeVoice = useVoicePlayback(() => viewRef.current?.session?.session_id ?? null);
   const handlers = useRef({ admitNewEffects, observeVoice });
   useLayoutEffect(() => {
     handlers.current = { admitNewEffects, observeVoice };

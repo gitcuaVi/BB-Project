@@ -1,6 +1,11 @@
 # 07.05 — Audio và effects
 
-- [!] Audio queue nhận artifact/job từ Voice Runtime. **Còn chờ consumer:** [contract v1 đã có ở 00.05](../../../contracts/events/voice-playback.v1.md), Local API 05.01c đã có route manifest/WAV/ACK (fail closed 503) và 05.02 đã có token/role overlay, nhưng Voice producer 10.04 chưa triển khai. Phần quyết định phát theo `voice_job_id` đã xong; authenticated fetch/Blob lifecycle/CSP và ACK integration chưa làm.
+- [x] Audio queue nhận artifact/job từ Voice Runtime. Phía Overlay đã xong theo [contract v1](../../../contracts/events/voice-playback.v1.md) (2026-11-21):
+    - Authenticated fetch manifest/WAV và kiểm WAV.
+    - Phát qua Blob URL, CSP `media-src 'self' blob:`.
+    - ACK started/completed/failed.
+    
+    Chạy end-to-end với audio thật còn chờ Voice producer 10.04 (Local API trả 503 cho tới khi có producer).
 - [x] Unlock audio theo OBS Browser Source behavior.
 - [x] Không phát trùng voice_job_id.
 - [x] Effect đúng/sai/winner/gift có cooldown.
@@ -23,11 +28,22 @@
     - Job mới xếp hàng FIFO, không phát chồng.
     - `completed`/`failed`/`cancelled`/`timed_out` dừng job hoặc bỏ khỏi hàng đợi.
     - `setMuted(true)` dừng job đang phát, xoá hàng đợi và bỏ qua job mới.
+- **`audio/voiceArtifact.ts`:**
+    - `job_key` là base64url không padding của UTF-8 `voice_job_id`, giống `VoiceJobId::job_key` của Local API.
+    - Tải `../voice/{job_key}/manifest` và `../voice/{job_key}` bằng `fetch` với header `Authorization: Bearer` (token không nằm trong URL), `cache: no-store`, `credentials: omit`.
+    - Manifest phải qua validator sinh từ schema và khớp `voice_job_id`. WAV được kiểm canonical header, `byte_length`, `sample_count`, `duration_ms` và SHA-256.
+    - Lỗi mạng/HTTP → `media_error`; sai dữ liệu → `decode_error`.
+- **`audio/playbackAck.ts`:**
+    - ACK qua validator. `playback_started` luôn có elapsed 0; elapsed bị chặn ở 30 giây.
+    - Mỗi (job, event_type) có một `event_id` (UUID) cố định, nên retry gửi đúng payload cũ.
+    - Lỗi mạng/5xx retry 2 lần; 4xx không retry. ACK lỗi không throw, vì Engine có timeout.
 - **`audio/audioOutput.ts`:**
-    - Phát qua `HTMLAudioElement` từ `../voice/<voice_job_id>`. Đây là quy ước tạm, chờ contract 10.04; route đã ghi vào plan Local API.
-    - Nếu autoplay bị chặn (trình duyệt thường), output thử lại ở tương tác đầu tiên. OBS Browser Source cho phép autoplay.
-    - Lỗi phát được coi là job kết thúc để hàng đợi chạy tiếp; Engine có timeout.
-- **Nghiệm thu:** "phát đúng thứ tự" và "reconnect không phát lại completed" có test ở mức quyết định. Phát audio thật cần Voice Runtime và Local API.
+    - Artifact hợp lệ được phát qua Blob/object URL; URL bị revoke khi job kết thúc, dừng hoặc unmount.
+    - ACK `playback_started` ở event `playing` đầu tiên, `playback_completed` khi `ended`, `playback_failed` với `decode_error`/`media_error` khi tải/kiểm/phát lỗi.
+    - Autoplay bị chặn: báo `autoplay_blocked` một lần (Engine kết thúc job), vẫn thử phát lại ở tương tác đầu tiên cho preview trình duyệt mà không ACK thêm. OBS Browser Source cho phép autoplay.
+    - `stop` do Engine (job kết thúc) hoặc mute chỉ dừng và revoke, không ACK.
+- **URL Browser Source:** Studio cấp `?token=<overlay token>&client=<client_id>`. `client_id` phải khớp client đã cấp token. Thiếu `client` thì vẫn phát nhưng không ACK.
+- **Nghiệm thu:** "phát đúng thứ tự" và "reconnect không phát lại completed" có test ở mức quyết định. Fetch/kiểm WAV golden/ACK/vòng đời Blob có 9 test (126 test Overlay). Phát audio thật end-to-end cần Voice producer 10.04.
 
 ## Tài liệu liên quan
 
