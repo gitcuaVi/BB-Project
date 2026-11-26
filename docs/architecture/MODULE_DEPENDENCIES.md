@@ -59,7 +59,7 @@ Mũi tên thể hiện module bên trái/đầu mũi tên được module kia s�
     - Xem [ADR 0021](../decisions/0021-voice-artifact-serving.md).
 - Local API 10.04b import `live-quiz-voice-runtime`.
     - Engine worker sở hữu `VoiceQueue` (chia sẻ với HTTP lookup qua mutex ngắn) và gọi `finish_round_voice` khi ACK kết thúc job.
-    - Provider (`SpeechSynthesizer`) chạy trên thread riêng.
+    - Provider (`SpeechSynthesizer`) chạy trên thread riêng. Channel gửi job bounded tối đa 8; đầy báo failed cho Engine, bỏ request đã cancel/timeout trước tổng hợp (10.04b).
     - Voice Runtime không import Engine hay Local API.
 - Voice Runtime 10.01–10.02 chỉ dùng Domain (`RoundResult`, `Participant`) và crate thuần tính toán `unicode-normalization`/`unicode-segmentation`. Không có network hay OpenAI ở hai work package này; Domain không phụ thuộc ngược.
 - Event Simulator 06 chỉ gọi Local API qua HTTP (`POST /control/events`, opt-in); runtime chỉ dùng reqwest/serde/tokio. Local API, Engine và SQLite chỉ là dev-dependency cho test end-to-end. Local API ingress giữ một nguồn (platform, room) mỗi session trên Engine worker. Xem [ADR 0025](../decisions/0025-simulator-event-ingress.md).

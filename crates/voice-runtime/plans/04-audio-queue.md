@@ -92,6 +92,17 @@ Workspace 393 test đạt.
 - Hai kết quả liên tiếp không phát chồng nhau: có test ở queue (10.04a). End-to-end chờ 10.04b.
 - Overlay reconnect không phát lại completed job: Overlay 07.05 chỉ phát job chuyển `playing` qua delta; queue không phát lại job đã kết thúc.
 
+## Bổ sung backpressure provider (2026-11-25)
+
+- Channel worker → provider đổi từ unbounded sang bounded, tối đa 8 request; gửi bằng `try_send`, không chặn Engine worker.
+- Channel đầy hoặc provider ngắt kết nối: job chuyển failed; worker gọi `finish_round_voice(Failed)` để Engine rời announcing ngay, không chờ voice timeout. Notification được thử lại nếu store lỗi.
+- Provider bỏ qua request đã bị cancel/timeout trước lúc bắt đầu tổng hợp. Audio đang tổng hợp vẫn có thể hoàn tất muộn; queue tiếp tục từ chối kết quả stale như trước.
+- Regression test với provider treo tái hiện backlog không giới hạn trước sửa; sau sửa có failed khi đầy và chỉ tổng hợp job đầu tiên, bỏ các job đã hủy.
+- Integration test qua Local API + SQLite thật chạy 10 session liên tiếp khi provider treo: command vẫn phản hồi; session cuối hoàn tất bằng failed do backpressure mà không tiến clock tới voice deadline.
+
+
+408 test Rust workspace pass tại mốc này; regression và integration backpressure đạt.
+
 ## Tài liệu liên quan
 
 - [Voice Runtime plan](../PLAN.md)

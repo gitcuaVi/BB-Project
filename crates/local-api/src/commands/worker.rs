@@ -181,7 +181,9 @@ impl<S: EngineStore> Worker<S> {
             }
             _ => None,
         };
-        bridge.sync(announcing);
+        if let Some(id) = bridge.sync(announcing) {
+            self.finish_voice(&id, VoiceCompletion::Failed);
+        }
     }
 
     /// ACK từ Overlay: queue quyết định có kết thúc job không; nếu có, báo Engine.

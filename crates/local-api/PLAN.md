@@ -104,6 +104,8 @@ Nghiệm thu:
 - Overlay reconnect nhận snapshot hiện tại.
 - Slow overlay không chặn Game Engine.
 
+Provider voice treo không tích lũy backlog vô hạn: channel bounded 8, job stale bị bỏ; đầy báo failed cho Engine. Regression và integration qua 10 session đạt (10.04b).
+
 ## Tài liệu liên quan
 
 - [Game Engine plan](../game-engine/PLAN.md)

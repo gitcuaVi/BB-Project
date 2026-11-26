@@ -17,7 +17,7 @@ use live_quiz_voice_runtime::{
 use serde_json::{Value, json};
 use std::sync::{
     Arc, Mutex, MutexGuard, PoisonError,
-    mpsc::{Sender, SyncSender, TrySendError, channel},
+    mpsc::{SyncSender, TrySendError, sync_channel},
 };
 
 pub(crate) type SharedQueue = Arc<Mutex<VoiceQueue>>;
@@ -29,7 +29,7 @@ pub(crate) fn lock(queue: &SharedQueue) -> MutexGuard<'_, VoiceQueue> {
 /// Phần voice của worker. `None` trong worker nghĩa là voice tắt (không provider).
 pub(crate) struct VoiceBridge {
     pub(crate) queue: SharedQueue,
-    requests: Sender<(JobId, Announcement)>,
+    requests: SyncSender<(JobId, Announcement)>,
     pub(crate) is_ai_voice: bool,
 }
 
@@ -40,13 +40,22 @@ impl VoiceBridge {
         results: SyncSender<Request>,
         capacity: usize,
     ) -> std::io::Result<Self> {
-        let (requests, jobs) = channel::<(JobId, Announcement)>();
+        let capacity = capacity.clamp(1, live_quiz_voice_runtime::queue::DEFAULT_CAPACITY);
+        let (requests, jobs) = sync_channel::<(JobId, Announcement)>(capacity);
+        let queue = Arc::new(Mutex::new(VoiceQueue::new(capacity)));
+        let provider_queue = queue.clone();
         let is_ai_voice = synthesizer.is_ai_voice();
         std::thread::Builder::new()
             .name("voice-provider".into())
             .spawn(move || {
                 // Kết thúc khi worker (và bridge) bị drop.
                 while let Ok((id, announcement)) = jobs.recv() {
+                    if !lock(&provider_queue)
+                        .job(&id)
+                        .is_some_and(|job| job.status == JobStatus::Generating)
+                    {
+                        continue;
+                    }
                     let audio = synthesizer
                         .synthesize(&announcement)
                         .ok()
@@ -58,7 +67,7 @@ impl VoiceBridge {
                 }
             })?;
         Ok(Self {
-            queue: Arc::new(Mutex::new(VoiceQueue::new(capacity))),
+            queue,
             requests,
             is_ai_voice,
         })
@@ -69,7 +78,7 @@ impl VoiceBridge {
     pub(crate) fn sync(
         &self,
         announcing: Option<(String, String, live_quiz_voice_runtime::Announcement)>,
-    ) {
+    ) -> Option<JobId> {
         let mut queue = lock(&self.queue);
         let current = announcing.as_ref().map(|(round, _, _)| round.clone());
         // Engine đã rời announcing (timeout/cancel/abort): owner xử lý trước ACK đến muộn.
@@ -87,11 +96,17 @@ impl VoiceBridge {
             }
         }
         if let Some((id, text)) = queue.begin_generation() {
-            if self.requests.send((id.clone(), text)).is_err() {
+            if self.requests.try_send((id.clone(), text)).is_err() {
                 let _ = queue.finish_generation(&id, Err(()));
             }
         }
         queue.start_next();
+        queue
+            .last_finished()
+            .filter(|job| {
+                Some(job.id.as_str()) == current.as_deref() && job.status == JobStatus::Failed
+            })
+            .map(|job| job.id.clone())
     }
 
     /// Trả `Failed` khi provider lỗi/mute, để worker báo Engine kết thúc announcing ngay.
@@ -100,7 +115,7 @@ impl VoiceBridge {
         let status = queue.finish_generation(id, audio).ok();
         // Provider rảnh: lấy job kế tiếp ngay.
         if let Some((next, text)) = queue.begin_generation() {
-            if self.requests.send((next.clone(), text)).is_err() {
+            if self.requests.try_send((next.clone(), text)).is_err() {
                 let _ = queue.finish_generation(&next, Err(()));
             }
         }
@@ -188,5 +203,91 @@ impl PlaybackAckSink for WorkerAcks {
             .map_err(|error| match error {
                 TrySendError::Full(_) | TrySendError::Disconnected(_) => AckSinkUnavailable,
             })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use live_quiz_domain::{Count, RoundCounts, RoundResult};
+    use live_quiz_voice_runtime::{SynthesisError, announce};
+    use std::sync::{
+        Condvar,
+        atomic::{AtomicUsize, Ordering},
+        mpsc::sync_channel,
+    };
+    use std::time::Duration;
+
+    struct Stalled {
+        started: SyncSender<()>,
+        release: Arc<(Mutex<bool>, Condvar)>,
+        calls: AtomicUsize,
+    }
+    impl SpeechSynthesizer for Stalled {
+        fn synthesize(&self, _: &Announcement) -> Result<Vec<i16>, SynthesisError> {
+            self.calls.fetch_add(1, Ordering::SeqCst);
+            let _ = self.started.try_send(());
+            let (released, wake) = &*self.release;
+            let released = released.lock().unwrap_or_else(PoisonError::into_inner);
+            let _released = wake
+                .wait_while(released, |released| !*released)
+                .unwrap_or_else(PoisonError::into_inner);
+            Ok(vec![1; 240])
+        }
+        fn is_ai_voice(&self) -> bool {
+            true
+        }
+    }
+
+    #[test]
+    fn stalled_provider_has_bounded_backlog_and_discards_cancelled_jobs()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let text = announce(&RoundResult::new(
+            "LIGHTER".into(),
+            None,
+            None,
+            RoundCounts {
+                correct_users_count: Count::new(0)?,
+                unique_participants_count: Count::new(0)?,
+                accepted_comment_count: Count::new(0)?,
+            },
+        )?);
+        let (started, entered) = sync_channel(4);
+        let release = Arc::new((Mutex::new(false), Condvar::new()));
+        let provider = Arc::new(Stalled {
+            started,
+            release: release.clone(),
+            calls: AtomicUsize::new(0),
+        });
+        let (results, generated) = sync_channel(8);
+        let bridge = VoiceBridge::spawn(provider.clone(), results, 2)?;
+        let _ = bridge.sync(Some(("round-0".into(), "session".into(), text.clone())));
+        entered.recv_timeout(Duration::from_secs(2))?;
+        for round in 1..=3 {
+            let _ = bridge.sync(None);
+            let failed = bridge.sync(Some((
+                format!("round-{round}"),
+                "session".into(),
+                text.clone(),
+            )));
+            assert_eq!(failed.is_some(), round == 3);
+        }
+        let saturated_status = bridge.view()["current_job"]["status"].clone();
+        let _ = bridge.sync(None);
+        drop(bridge);
+        *release.0.lock().unwrap_or_else(PoisonError::into_inner) = true;
+        release.1.notify_all();
+        // Bridge drop closes the job channel; wait for its sender to close so this assertion
+        // covers all queued jobs, without sleeps or racing the provider thread.
+        loop {
+            match generated.recv_timeout(Duration::from_secs(2)) {
+                Ok(_) => {}
+                Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => break,
+                Err(error) => return Err(error.into()),
+            }
+        }
+        assert_eq!(saturated_status, "failed");
+        assert_eq!(provider.calls.load(Ordering::SeqCst), 1);
+        Ok(())
     }
 }
