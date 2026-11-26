@@ -22,23 +22,40 @@ final class PackageDownloadTest extends StudioSyncTestCase
         $this->assertSame('activate', $this->studio()->verify($change, $download['manifest'], $download['files']));
     }
 
-    public function test_interrupted_download_is_not_activated_and_resumes_with_range(): void
+    public function test_partial_new_version_keeps_the_previous_package_downloadable_and_resumes_with_range(): void
     {
-        $version = $this->publishNew($this->publishablePack());
-        $change = self::publishedChange($this->syncAll()['changes'], $version['package_id']);
-        $download = $this->downloadOverHttp($version['package_id']);
+        $packId = $this->publishablePack();
+        $old = $this->publishNew($packId);
+        $oldDownload = $this->downloadOverHttp($old['package_id']);
+        $this->postQuestion($packId, self::exactWord([
+            'prompt' => 'Cái bàn?',
+            'answer' => 'TABLE',
+            'display_pattern' => 'T____',
+        ]))->assertCreated();
+        $new = $this->publishNew($packId);
+        $this->assertNotSame($old['package_id'], $new['package_id']);
+        $changes = $this->syncAll()['changes'];
+        $newChange = self::publishedChange($changes, $new['package_id']);
+        $download = $this->downloadOverHttp($new['package_id']);
         $questions = $download['files']['questions.json'];
         $sha = hash('sha256', $questions);
 
-        // Mạng đứt giữa chừng: file tạm thiếu byte, Studio không activate.
         $partial = substr($questions, 0, 100);
-        $this->assertSame('file_size_mismatch', $this->studio()->verify($change, $download['manifest'], ['questions.json' => $partial] + $download['files']));
+        $this->assertSame('file_size_mismatch', $this->studio()->verify($newChange, $download['manifest'], ['questions.json' => $partial] + $download['files']));
 
-        // Resume phần còn lại bằng Range + If-Range.
-        $rest = $this->deviceGet("/v1/packages/{$version['package_id']}/files/{$sha}", ['Range' => 'bytes=100-', 'If-Range' => "\"{$sha}\""]);
+        $oldDuringUpdate = $this->downloadOverHttp($old['package_id']);
+        $this->assertSame($oldDownload, $oldDuringUpdate);
+        $this->assertSame('activate', $this->studio()->verify(
+            self::publishedChange($changes, $old['package_id']),
+            $oldDuringUpdate['manifest'],
+            $oldDuringUpdate['files'],
+        ));
+
+        $rest = $this->deviceGet("/v1/packages/{$new['package_id']}/files/{$sha}", ['Range' => 'bytes=100-', 'If-Range' => "\"{$sha}\""]);
         $rest->assertStatus(206)->assertHeader('Content-Range', 'bytes 100-'.(strlen($questions) - 1).'/'.strlen($questions));
         $resumed = $partial.$rest->getContent();
-        $this->assertSame('activate', $this->studio()->verify($change, $download['manifest'], ['questions.json' => $resumed] + $download['files']));
+        $this->assertSame($questions, $resumed);
+        $this->assertSame('activate', $this->studio()->verify($newChange, $download['manifest'], ['questions.json' => $resumed] + $download['files']));
     }
 
     public function test_range_edge_cases(): void

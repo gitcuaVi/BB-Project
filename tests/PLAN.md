@@ -16,7 +16,7 @@
 - [x] Engine → Voice → Overlay audio ACK trên Chromium headless, gồm replay và tải lại trang. [15.02a](./plans/02-browser-voice.md)
 - [x] OBS Browser Source nhận hình và audio trên mixer, Engine nhận ACK cho clip đầu và replay. [15.02b](./plans/03-obs-browser-source.md)
 - [x] Connector reconnect phát lại lô chưa commit cursor, không tính trùng điểm. [15.02d](./plans/07-connector-reconnect.md)
-- [ ] Cloud sync interrupted → old package preserved.
+- [ ] Cloud sync interrupted → old package preserved. Đã kiểm phía Core API và verifier tham chiếu. Còn lượt Studio với cache local và phiên đã pin. [15.02e](./plans/09-cloud-interruption.md)
 
 ### 15.03 — Load/endurance tests
 

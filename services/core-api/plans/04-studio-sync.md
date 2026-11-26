@@ -44,6 +44,7 @@
         - File thiếu byte bị bộ kiểm Studio (`tests/Support/StudioPackageVerifier`) từ chối với `file_size_mismatch`.
         - Resume bằng Range + If-Range ghép đúng file và activate.
     - "Version cũ tiếp tục chạy được": sau khi publish version mới và deprecate bản cũ, bản cũ vẫn tải qua HTTP với đúng byte như trước và activate. Revoke bản mới không ảnh hưởng bản cũ.
+    - [15.02e](../../../tests/plans/09-cloud-interruption.md) kiểm bản cũ bằng đúng byte trong cùng kịch bản bản mới tải dở và resume qua Range.
     - Replay feed hai lần theo quy tắc chỉ tiến cho ra đúng trạng thái server.
 - **Chưa làm (ghi để sau):**
     - Dọn feed cũ theo retention (khi đó cursor cũ hơn mốc dọn sẽ trả 410). Sẽ làm cùng retention ở 12.05.
