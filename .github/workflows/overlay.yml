@@ -2,9 +2,9 @@ name: overlay
 
 on:
   push:
-    paths: ["apps/overlay/**", "packages/contracts-ts/**", "contracts/json-schema/**", "contracts/fixtures/**", "crates/**", "Cargo.toml", "Cargo.lock", ".github/workflows/overlay.yml"]
+    paths: ["apps/overlay/**", "packages/contracts-ts/**", "contracts/json-schema/**", "contracts/fixtures/**", "crates/**", "tools/event-simulator/**", "Cargo.toml", "Cargo.lock", ".github/workflows/overlay.yml"]
   pull_request:
-    paths: ["apps/overlay/**", "packages/contracts-ts/**", "contracts/json-schema/**", "contracts/fixtures/**", "crates/**", "Cargo.toml", "Cargo.lock", ".github/workflows/overlay.yml"]
+    paths: ["apps/overlay/**", "packages/contracts-ts/**", "contracts/json-schema/**", "contracts/fixtures/**", "crates/**", "tools/event-simulator/**", "Cargo.toml", "Cargo.lock", ".github/workflows/overlay.yml"]
 
 jobs:
   overlay-checks:
@@ -24,8 +24,10 @@ jobs:
       - run: npm run check
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - name: Exercise Overlay audio in Chrome
+      - name: Exercise the Simulator and Overlay audio in Chrome
         working-directory: .
         run: |
           export LQS_TEST_CHROMIUM="$(command -v google-chrome)"
+          cargo build -p live-quiz-event-simulator --locked
+          export LQS_TEST_SIMULATOR="$PWD/target/debug/live-quiz-event-simulator"
           cargo test -p live-quiz-local-api --test browser_voice --locked -- --ignored

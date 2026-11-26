@@ -6,7 +6,7 @@
 
 Chromium headless kiểm luồng trình duyệt với autoplay được bật như môi trường Browser Source. Nghiệm thu thiết bị âm thanh và soak bốn giờ trong OBS thuộc tiêu chí riêng.
 
-Bài test chạy trong workflow Overlay sau khi build frontend. Để chạy tại máy phát triển, build bằng `npm run build` trong `apps/overlay`, đặt `LQS_TEST_CHROMIUM` thành đường dẫn executable Chrome hoặc Chromium, rồi chạy từ repo root.
+Bài test chạy trong workflow Overlay sau khi build frontend và Simulator. Để chạy tại máy phát triển, build bằng `npm run build` trong `apps/overlay` và làm theo [15.02c](./06-simulator-overlay.md) để chuẩn bị hai executable.
 
 ```text
 cargo test -p live-quiz-local-api --test browser_voice --locked -- --ignored

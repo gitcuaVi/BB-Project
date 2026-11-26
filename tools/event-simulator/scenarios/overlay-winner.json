@@ -1,0 +1,8 @@
+{
+  "seed": 2026,
+  "users": 1,
+  "comments": 1,
+  "duration_ms": 1000,
+  "correct_answers": ["LIGHTER"],
+  "correct_permille": 1000
+}

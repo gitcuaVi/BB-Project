@@ -1,4 +1,4 @@
-//! 15.02a exercises the actual Overlay bundle. Run explicitly with a Chromium executable.
+//! 15.02a/c exercises the actual Overlay bundle with Chromium and the Simulator CLI.
 mod support;
 
 use futures_util::{SinkExt, StreamExt};
@@ -170,12 +170,52 @@ async fn wait_for_completion(database: &rusqlite::Connection, job_id: &str) -> T
     .map_err(|_| format!("No playback completion ACK for {job_id}"))?
 }
 
+async fn send_simulated_answer(harness: &Harness, simulator: PathBuf) -> TestResult {
+    let scenario = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../tools/event-simulator/scenarios/overlay-winner.json");
+    let base_url = format!("http://{}", harness.address);
+    let control = harness.control.clone();
+    let output = tokio::task::spawn_blocking(move || {
+        Command::new(simulator)
+            .args(["send", &base_url])
+            .arg(scenario)
+            .arg("fast")
+            .env("LQS_CONTROL_TOKEN", control)
+            .stdin(Stdio::null())
+            .output()
+    })
+    .await??;
+    assert!(
+        output.status.success(),
+        "Simulator exited with {}",
+        output.status
+    );
+    let summary = String::from_utf8(output.stdout)?;
+    assert!(
+        summary
+            .lines()
+            .any(|line| line.trim() == "accepted/answer_buffered: 1"),
+        "{summary}"
+    );
+    Ok(())
+}
+
+const WINNER_RENDERED: &str = concat!(
+    "document.querySelector('.result__winner-name')?.textContent === 'Viewer 0' && ",
+    "document.querySelector('.leaderboard__name')?.textContent === 'Viewer 0' && ",
+    "Number(document.querySelector('.leaderboard__score')?.textContent.replaceAll('.', '')) > 0",
+);
+
 #[tokio::test]
-#[ignore = "Requires a Chromium executable and the built Overlay bundle"]
-async fn production_overlay_plays_and_acknowledges_original_and_replay() -> TestResult {
+#[ignore = "Requires Chromium, the Simulator CLI and the built Overlay bundle"]
+async fn production_overlay_renders_simulated_winner_and_acknowledges_voice() -> TestResult {
     let executable = PathBuf::from(
         std::env::var_os("LQS_TEST_CHROMIUM")
             .ok_or("Set LQS_TEST_CHROMIUM to the Chromium executable")?,
+    );
+    let simulator = PathBuf::from(
+        std::env::var_os("LQS_TEST_SIMULATOR")
+            .ok_or("Set LQS_TEST_SIMULATOR to the Simulator executable")?,
     );
     let bundle = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../apps/overlay/dist");
     let directory = tempfile::tempdir()?;
@@ -217,6 +257,7 @@ async fn production_overlay_plays_and_acknowledges_original_and_replay() -> Test
         .await?;
     page.wait_for("document.querySelector('h1, h2')?.textContent?.length > 0 && !!document.querySelector('[role=timer]')", "the question and timer").await?;
     harness.clock.advance(3100);
+    send_simulated_answer(&harness, simulator).await?;
     harness
         .until_accepted("close", |id| {
             command(id, "close_round", Some("session-1"), round.clone())
@@ -224,6 +265,11 @@ async fn production_overlay_plays_and_acknowledges_original_and_replay() -> Test
         .await?;
     let database = rusqlite::Connection::open(directory.path().join("local.sqlite"))?;
     wait_for_completion(&database, "round-1").await?;
+    page.wait_for(
+        WINNER_RENDERED,
+        "the simulated winner and leaderboard score",
+    )
+    .await?;
     let replay = harness
         .command(command(
             "replay-1",
@@ -236,7 +282,7 @@ async fn production_overlay_plays_and_acknowledges_original_and_replay() -> Test
     wait_for_completion(&database, "replay-1").await?;
     page.call("Page.reload", json!({})).await?;
     page.wait_for(
-        "performance.getEntriesByType('navigation')[0]?.type === 'reload' && document.querySelector('.result__answer')?.textContent === 'LIGHTER'",
+        &format!("performance.getEntriesByType('navigation')[0]?.type === 'reload' && document.querySelector('.result__answer')?.textContent === 'LIGHTER' && ({WINNER_RENDERED})"),
         "the result after reload",
     )
     .await?;
