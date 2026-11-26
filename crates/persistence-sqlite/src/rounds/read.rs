@@ -194,10 +194,10 @@ fn validate_board(
             return Err(PersistenceError::SessionConflict);
         }
     }
-    if let Some(result) = round.result() {
-        if recovered.state.results().get(round.round_id()) != Some(result) {
-            return Err(PersistenceError::SessionConflict);
-        }
+    if let Some(result) = round.result()
+        && recovered.state.results().get(round.round_id()) != Some(result)
+    {
+        return Err(PersistenceError::SessionConflict);
     }
     Ok(())
 }

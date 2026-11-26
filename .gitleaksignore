@@ -1,0 +1,12 @@
+# Ed25519 public keys in package-verification contract fixtures (16.01a).
+cfda1271021f232a82bb36484b1341b90adbb1fd:contracts/fixtures/scenarios/package-verification/forged-manifest-signature-rejected.json:generic-api-key:6
+cfda1271021f232a82bb36484b1341b90adbb1fd:contracts/fixtures/scenarios/package-verification/inconsistent-total-size-rejected.json:generic-api-key:6
+cfda1271021f232a82bb36484b1341b90adbb1fd:contracts/fixtures/scenarios/package-verification/interrupted-download-rejected.json:generic-api-key:6
+cfda1271021f232a82bb36484b1341b90adbb1fd:contracts/fixtures/scenarios/package-verification/manifest-modified-after-sync-rejected.json:generic-api-key:6
+cfda1271021f232a82bb36484b1341b90adbb1fd:contracts/fixtures/scenarios/package-verification/missing-file-rejected.json:generic-api-key:6
+cfda1271021f232a82bb36484b1341b90adbb1fd:contracts/fixtures/scenarios/package-verification/package-identity-mismatch-rejected.json:generic-api-key:6
+cfda1271021f232a82bb36484b1341b90adbb1fd:contracts/fixtures/scenarios/package-verification/question-count-mismatch-rejected.json:generic-api-key:6
+cfda1271021f232a82bb36484b1341b90adbb1fd:contracts/fixtures/scenarios/package-verification/studio-version-too-old-rejected.json:generic-api-key:6
+cfda1271021f232a82bb36484b1341b90adbb1fd:contracts/fixtures/scenarios/package-verification/tampered-file-rejected.json:generic-api-key:6
+cfda1271021f232a82bb36484b1341b90adbb1fd:contracts/fixtures/scenarios/package-verification/unknown-signing-key-rejected.json:generic-api-key:6
+cfda1271021f232a82bb36484b1341b90adbb1fd:contracts/fixtures/scenarios/package-verification/valid-package-activates.json:generic-api-key:6

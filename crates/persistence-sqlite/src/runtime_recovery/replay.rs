@@ -96,10 +96,10 @@ pub(super) fn replay(
     state
         .validate()
         .map_err(|source| PersistenceError::RoundLifecycle { source })?;
-    if let Some((rev, seq)) = limit {
-        if state.session.revision().get() != rev || state.session.round_sequence().get() != seq {
-            return Err(integrity("runtime checkpoint cursor"));
-        }
+    if let Some((rev, seq)) = limit
+        && (state.session.revision().get() != rev || state.session.round_sequence().get() != seq)
+    {
+        return Err(integrity("runtime checkpoint cursor"));
     }
     Ok((state, count))
 }

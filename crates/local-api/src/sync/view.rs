@@ -182,18 +182,18 @@ pub(crate) fn derive_effects(before: &GameView, after: &GameView) -> Vec<Value> 
     if previous.as_deref() == Some("accepting_answers") && current != "accepting_answers" {
         effects.push(effect(round_id, "time_up", None));
     }
-    if revealed(&current) && !previous.as_deref().is_some_and(revealed) {
-        if let Some(participant) = after
+    if revealed(&current)
+        && !previous.as_deref().is_some_and(revealed)
+        && let Some(participant) = after
             .round
             .pointer("/result/winner/participant")
             .filter(|winner| !winner.is_null())
-        {
-            effects.push(effect(
-                round_id,
-                "winner_revealed",
-                Some(participant.clone()),
-            ));
-        }
+    {
+        effects.push(effect(
+            round_id,
+            "winner_revealed",
+            Some(participant.clone()),
+        ));
     }
     effects
 }

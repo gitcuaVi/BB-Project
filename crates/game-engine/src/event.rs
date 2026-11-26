@@ -171,8 +171,8 @@ impl SessionEvent {
             _ => return Err(SessionError::InvalidEvent),
         }
         let ended = after.state().is_terminal().then_some(self.occurred_at);
-        if let Some(stop) = &self.round_stop {
-            if !matches!(
+        if let Some(stop) = &self.round_stop
+            && (!matches!(
                 self.command,
                 SessionCommand::Transition {
                     transition: SessionTransition::Abort { .. },
@@ -180,10 +180,9 @@ impl SessionEvent {
                 }
             ) || stop.checkpoint().session_id() != after.session_id()
                 || stop.checkpoint().sequence() != after.round_sequence
-                || !matches!(stop.cause(),crate::rounds::RoundCause::SessionAborted{command_id} if command_id==self.command.command_id())
-            {
-                return Err(SessionError::InvalidEvent);
-            }
+                || !matches!(stop.cause(),crate::rounds::RoundCause::SessionAborted{command_id} if command_id==self.command.command_id()))
+        {
+            return Err(SessionError::InvalidEvent);
         }
         if after.ended_at != ended {
             return Err(SessionError::InvalidEvent);

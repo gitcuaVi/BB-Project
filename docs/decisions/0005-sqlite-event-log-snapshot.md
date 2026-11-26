@@ -6,7 +6,7 @@ Runtime cần dữ liệu local bền vững để chạy khi mất cloud và ph
 
 ## Decision
 
-- `persistence-sqlite` sở hữu SQLite, dùng `rusqlite` 0.40.2 với SQLite bundled 3.53.2 (lock hiện tại). Giữ dependency tương thích Rust 1.85 của workspace; C compiler cần khi build bundled SQLite. Không thêm SQL dependency vào domain.
+- `persistence-sqlite` sở hữu SQLite và build bản bundled bằng C compiler. Phiên bản SQLite và Rust tối thiểu hiện hành ghi tại [ADR 0030](./0030-patched-bundled-sqlite.md).
 - Giữ SQLite ở minimum 3.51.3 trên nhánh version này: các bản trước đó có lỗi WAL-reset khi nhiều connection ghi/checkpoint đồng thời. Xem [SQLite WAL-reset bug](https://sqlite.org/wal.html#walresetbug). Test durability chặn dependency downgrade xuống dải này.
 - Connection bật foreign keys, WAL cho file database, synchronous FULL và busy timeout hữu hạn. Blocking I/O phải chạy ngoài async executor khi Engine tích hợp ở 02.02/03.
 - Migration SQL đánh số liên tục, có up/down. Mỗi lần chuyển version chạy trong một transaction IMMEDIATE, gồm cả schema và journal. Journal giữ tên và nguyên văn up/down SQL để phát hiện drift, không dùng hash không bảo mật để nhận diện migration.

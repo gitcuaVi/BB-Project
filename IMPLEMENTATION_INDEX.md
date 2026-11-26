@@ -38,7 +38,7 @@ Tài liệu này là điểm bắt đầu cho toàn bộ quá trình code. Kiế
 | 13 `[~]` | Shared UI/SDK | [packages/PLAN.md](./packages/PLAN.md) | Contracts, Overlay, Studio |
 | 14 | TikTok Connector | [crates/connector-tiktok/PLAN.md](./crates/connector-tiktok/PLAN.md) | Quyền nền tảng, Connector Core |
 | 15 `[~]` | Kiểm thử hệ thống (15.01 contract tests, 15.02a–b audio E2E trên Chromium/OBS và 15.02c Simulator → Overlay hoàn tất) | [tests/PLAN.md](./tests/PLAN.md) | Tất cả module cần kiểm thử |
-| 16 `[~]` | Hạ tầng và phát hành (16.01 CI còn secret scanning/dependency audit) | [infrastructure/PLAN.md](./infrastructure/PLAN.md) | Build ổn định |
+| 16 `[~]` | Hạ tầng và phát hành (16.01 CI đã có secret scanning và dependency audit) | [infrastructure/PLAN.md](./infrastructure/PLAN.md) | Build ổn định |
 
 ## Mốc sản phẩm
 

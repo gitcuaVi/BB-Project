@@ -97,25 +97,24 @@ impl VoiceBridge {
                 queue.time_out(&job);
             }
         }
-        if let Some(voice) = announcing {
-            if let (Ok(id), Ok(root)) = (JobId::new(voice.job_id), JobId::new(&voice.round_id)) {
-                if matches!(queue.artifact(&id), ArtifactState::Unknown) {
-                    // Full chỉ xảy ra khi provider kẹt; Engine timeout vẫn kết thúc vòng.
-                    let replay_of = (id != root).then_some(root);
-                    let _ = queue.enqueue_job(VoiceJobRequest {
-                        id,
-                        session_id: voice.session_id,
-                        round_id: voice.round_id,
-                        announcement: voice.announcement,
-                        replay_of,
-                    });
-                }
-            }
+        if let Some(voice) = announcing
+            && let (Ok(id), Ok(root)) = (JobId::new(voice.job_id), JobId::new(&voice.round_id))
+            && matches!(queue.artifact(&id), ArtifactState::Unknown)
+        {
+            // Full chỉ xảy ra khi provider kẹt; Engine timeout vẫn kết thúc vòng.
+            let replay_of = (id != root).then_some(root);
+            let _ = queue.enqueue_job(VoiceJobRequest {
+                id,
+                session_id: voice.session_id,
+                round_id: voice.round_id,
+                announcement: voice.announcement,
+                replay_of,
+            });
         }
-        if let Some((id, text)) = queue.begin_generation() {
-            if self.requests.try_send((id.clone(), text)).is_err() {
-                let _ = queue.finish_generation(&id, Err(()));
-            }
+        if let Some((id, text)) = queue.begin_generation()
+            && self.requests.try_send((id.clone(), text)).is_err()
+        {
+            let _ = queue.finish_generation(&id, Err(()));
         }
         queue.start_next();
         // Retry notification after a store error, only for the current announcing job.
@@ -132,10 +131,10 @@ impl VoiceBridge {
         let mut queue = lock(&self.queue);
         let status = queue.finish_generation(id, audio).ok();
         // Provider rảnh: lấy job kế tiếp ngay.
-        if let Some((next, text)) = queue.begin_generation() {
-            if self.requests.try_send((next.clone(), text)).is_err() {
-                let _ = queue.finish_generation(&next, Err(()));
-            }
+        if let Some((next, text)) = queue.begin_generation()
+            && self.requests.try_send((next.clone(), text)).is_err()
+        {
+            let _ = queue.finish_generation(&next, Err(()));
         }
         queue.start_next();
         status.filter(|status| *status == JobStatus::Failed)

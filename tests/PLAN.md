@@ -30,7 +30,7 @@
 - [x] HTML/script trong username/comment hiển thị dưới dạng text. [15.04](./plans/08-security-recovery.md)
 - [x] Invalid token/origin/schema bị từ chối. [15.04](./plans/08-security-recovery.md)
 - [x] Crash giữa transaction/voice/round được kiểm qua subprocess và reopen. [15.04](./plans/08-security-recovery.md)
-- [ ] Secret scanning và log redaction.
+- [x] Secret scanning và log redaction ở Local API và Engine ingestion. [15.04](./plans/08-security-recovery.md)
 
 ## Nghiệm thu
 

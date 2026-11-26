@@ -48,23 +48,21 @@ impl EventIngestion {
                     && front.round_id.as_ref() == Some(r.round_id())
                     && r.accept_from()
                         .is_some_and(|from| front.event.local_received_at() >= from)
-            }) {
-                if let Some(transition) = engine.poll_round(RoundClock {
-                    epoch: self.binding.epoch.clone(),
-                    now: front.event.local_received_at(),
-                })? {
-                    batch.round_transitions.push(transition);
-                }
+            }) && let Some(transition) = engine.poll_round(RoundClock {
+                epoch: self.binding.epoch.clone(),
+                now: front.event.local_received_at(),
+            })? {
+                batch.round_transitions.push(transition);
             }
             if let Some(routed) = self.process_next(engine)? {
                 batch.events.push(routed);
             }
         }
         batch.has_pending = !self.queue.is_empty();
-        if !batch.has_pending {
-            if let Some(transition) = engine.poll_round(clock)? {
-                batch.round_transitions.push(transition);
-            }
+        if !batch.has_pending
+            && let Some(transition) = engine.poll_round(clock)?
+        {
+            batch.round_transitions.push(transition);
         }
         Ok(batch)
     }

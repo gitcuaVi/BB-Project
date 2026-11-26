@@ -177,15 +177,13 @@ impl<S: EngineStore> Worker<S> {
             if let Some(bridge) = &self.voice {
                 bridge.cancel_all();
             }
-            if let Ok(Some(round)) = self.engine.round_view() {
-                if round.round_state == RoundState::Announcing {
-                    if let Some(job) = round
-                        .voice_job_id
-                        .and_then(|id| JobId::new(id.as_str()).ok())
-                    {
-                        self.finish_voice(&job, VoiceCompletion::Cancelled);
-                    }
-                }
+            if let Ok(Some(round)) = self.engine.round_view()
+                && round.round_state == RoundState::Announcing
+                && let Some(job) = round
+                    .voice_job_id
+                    .and_then(|id| JobId::new(id.as_str()).ok())
+            {
+                self.finish_voice(&job, VoiceCompletion::Cancelled);
             }
             return;
         }
@@ -261,10 +259,10 @@ impl<S: EngineStore> Worker<S> {
             &command.action,
             now,
         )?;
-        if !accepted.replayed {
-            if let Some(bridge) = &self.voice {
-                bridge.cancel_round(round_id);
-            }
+        if !accepted.replayed
+            && let Some(bridge) = &self.voice
+        {
+            bridge.cancel_round(round_id);
         }
         Ok(accepted)
     }
@@ -421,18 +419,16 @@ impl<S: EngineStore> Worker<S> {
             Err(error) => return Err(self.reject(error, &command.action)),
         };
         // Retry của command đã commit bỏ qua optimistic check: Engine trả receipt gốc.
-        if !registered {
-            if let Some(expected) = command.expected_state {
-                match self.current_state() {
-                    None => return Err(ErrorCode::SessionNotFound.into()),
-                    Some(actual) if actual != expected => {
-                        return Err(Rejection {
-                            code: ErrorCode::ExpectedStateMismatch,
-                            actual_state: Some(actual),
-                        });
-                    }
-                    Some(_) => {}
+        if !registered && let Some(expected) = command.expected_state {
+            match self.current_state() {
+                None => return Err(ErrorCode::SessionNotFound.into()),
+                Some(actual) if actual != expected => {
+                    return Err(Rejection {
+                        code: ErrorCode::ExpectedStateMismatch,
+                        actual_state: Some(actual),
+                    });
                 }
+                Some(_) => {}
             }
         }
         let expected = command.expected_state;

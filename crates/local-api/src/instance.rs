@@ -17,10 +17,10 @@ impl InstanceLease {
         guard_path.push(".guard");
         let guard_path = std::path::PathBuf::from(guard_path);
         for checked in [path, guard_path.as_path()] {
-            if let Ok(metadata) = std::fs::symlink_metadata(checked) {
-                if metadata.file_type().is_symlink() || !metadata.is_file() {
-                    return Err(BootstrapError::UnsafeLockPath);
-                }
+            if let Ok(metadata) = std::fs::symlink_metadata(checked)
+                && (metadata.file_type().is_symlink() || !metadata.is_file())
+            {
+                return Err(BootstrapError::UnsafeLockPath);
             }
         }
         let guard = OpenOptions::new()

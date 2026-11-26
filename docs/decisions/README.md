@@ -37,6 +37,7 @@ ADR đã chấp nhận:
 - [0027 — Durable voice cancellation trong round journal](./0027-durable-voice-cancel-command.md)
 - [0028 — Durable voice replay với job identity do Engine cấp](./0028-durable-voice-replay.md)
 - [0029 — Runtime voice mute qua control endpoint độc lập](./0029-runtime-voice-mute-control.md)
+- [0030 — SQLite bundled có bản vá và Rust tối thiểu 1.89](./0030-patched-bundled-sqlite.md)
 
 ## Tài liệu liên quan
 

@@ -4,7 +4,7 @@ Validator Draft 2020-12 dùng chính `contracts/json-schema` và `contracts/fixt
 
 ## Chạy
 
-Từ repository root, với Rust 1.85 trở lên:
+Từ repository root, với Rust 1.89 trở lên:
 
 ```sh
 cargo run -p live-quiz-contract-validator --locked

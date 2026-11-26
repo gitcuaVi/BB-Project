@@ -176,10 +176,9 @@ impl RoundEvent {
             expected_state: Some(expected),
             ..
         } = &self.cause
+            && *expected != previous.map(|r| r.state()).unwrap_or(RoundState::Idle)
         {
-            if *expected != previous.map(|r| r.state()).unwrap_or(RoundState::Idle) {
-                return Err(RoundError::ExpectedStateMismatch);
-            }
+            return Err(RoundError::ExpectedStateMismatch);
         }
         if self.schema_version != 1 {
             return Err(RoundError::InvalidEvent);
@@ -191,13 +190,12 @@ impl RoundEvent {
         if after.sequence != next {
             return Err(RoundError::InvalidEvent);
         }
-        if let Some(before) = previous {
-            if after.session_id != before.session_id
+        if let Some(before) = previous
+            && (after.session_id != before.session_id
                 || after.package_id != before.package_id
-                || after.session_revision < before.session_revision
-            {
-                return Err(RoundError::InvalidEvent);
-            }
+                || after.session_revision < before.session_revision)
+        {
+            return Err(RoundError::InvalidEvent);
         }
         if self.kind == K::RoundPrepared {
             let RoundCause::Command {
@@ -404,12 +402,11 @@ impl RoundEvent {
             {
                 return Err(RoundError::InvalidEvent);
             }
-            if let RoundCause::Command { command, .. } = &self.cause {
-                if command.session_id() != &after.session_id
-                    || command.round_id() != Some(&after.round_id)
-                {
-                    return Err(RoundError::InvalidEvent);
-                }
+            if let RoundCause::Command { command, .. } = &self.cause
+                && (command.session_id() != &after.session_id
+                    || command.round_id() != Some(&after.round_id))
+            {
+                return Err(RoundError::InvalidEvent);
             }
         }
         if let Some(before) = previous {

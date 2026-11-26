@@ -171,10 +171,10 @@ mod tests {
     impl Write for ResetDuringExport {
         fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
             // The second write occurs after read_policy established the export read view.
-            if self.writes == 1 {
-                if let Some(mut database) = self.reset_connection.take() {
-                    database.delete_all_local_data().map_err(io::Error::other)?;
-                }
+            if self.writes == 1
+                && let Some(mut database) = self.reset_connection.take()
+            {
+                database.delete_all_local_data().map_err(io::Error::other)?;
             }
             self.writes += 1;
             self.bytes.extend_from_slice(bytes);

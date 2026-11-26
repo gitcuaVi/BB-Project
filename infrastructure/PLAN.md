@@ -8,16 +8,16 @@
 - [x] TypeScript lint/type-check/test/build.
 - [x] PHP lint/static analysis/test.
 - [x] Schema và generated-code drift checks.
-- [ ] Secret scanning và dependency audit.
+- [x] Secret scanning và dependency audit. [16.01a](./plans/01-ci-security.md)
 
-16.01 đang thực hiện (rà soát 2026-11-21):
+16.01 đã triển khai workflow (rà soát 2026-11-26):
 
 - `.github/workflows/rust.yml`: `cargo fmt --check`, `clippy -D warnings`, `cargo test --workspace --locked` và Rust contract validator.
 - Bổ sung job `windows-voice` (10.05, 2026-11-25): Clippy và Voice Runtime tests trên Windows, gồm System.Speech thật, UTF-8 stdin, giới hạn PCM và hủy child khi timeout.
 - `.github/workflows/overlay.yml`: `npm run check` (typecheck, ESLint, Vitest, Vite build); `contracts-ts.yml` chạy typecheck/test/drift.
 - `.github/workflows/core-api.yml`: `composer check` (Pint, PHPStan level 8, feature tests).
 - Drift: `contracts-ts` `check:generated` và breaking-change gate `check:compat` trong `contracts.yml`.
-- Còn thiếu: secret scanning (ví dụ gitleaks) và dependency audit (`cargo audit`/`npm audit`/`composer audit`).
+- `.github/workflows/security.yml`: Gitleaks quét lịch sử Git với redaction và audit sáu lockfile Rust, npm, Composer. [Baseline 16.01a](./plans/01-ci-security.md)
 
 ### 16.02 — Windows release
 

@@ -34,12 +34,12 @@ impl SessionRecoveryRepository for LocalDatabase {
             .transaction_with_behavior(TransactionBehavior::Immediate)
             .map_err(|source| PersistenceError::sql("begin recovery checkpoint", source))?;
         let report = recover(&transaction, session_id)?;
-        if report.rejected_snapshots.is_empty() {
-            if let Some(snapshot) = &report.snapshot {
-                if snapshot.state == report.state && &snapshot.clock_epoch_id == clock_epoch_id {
-                    return Ok(CheckpointWrite::AlreadyStored(snapshot.snapshot_version));
-                }
-            }
+        if report.rejected_snapshots.is_empty()
+            && let Some(snapshot) = &report.snapshot
+            && snapshot.state == report.state
+            && &snapshot.clock_epoch_id == clock_epoch_id
+        {
+            return Ok(CheckpointWrite::AlreadyStored(snapshot.snapshot_version));
         }
         let version: i64 = transaction
             .query_row(
