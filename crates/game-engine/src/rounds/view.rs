@@ -61,7 +61,7 @@ impl RoundCheckpoint {
             } else {
                 None
             },
-            voice_job_id: self.voice_status.map(|_| self.round_id.clone()),
+            voice_job_id: self.voice_job_id().cloned(),
             buffered_answers,
         }))
     }

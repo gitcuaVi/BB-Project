@@ -5,9 +5,10 @@
     - Phát qua Blob URL, CSP `media-src 'self' blob:`.
     - ACK started/completed/failed.
     
-    Chạy end-to-end với audio thật còn chờ Voice producer 10.04 (Local API trả 503 cho tới khi có producer).
+    Voice producer 10.04b đã có và Local API có integration tests với Engine/SQLite/ACK thật. Chạy browser/OBS end-to-end với audio thật vẫn chưa nghiệm thu; CLI mặc định chưa cắm provider.
 - [x] Unlock audio theo OBS Browser Source behavior.
 - [x] Không phát trùng voice_job_id.
+- [x] Replay 03.07: job ID mới trong cùng round phát một lần qua playing delta; status cũ không dừng replay, snapshot không tự phát; showing_result → announcing giữ result và không mở timer. 128 Overlay test pass, typecheck/lint/build sạch (2026-11-25).
 - [x] Effect đúng/sai/winner/gift có cooldown.
 - [!] Emergency mute. Logic dừng/xoá hàng đợi đã xong. **Bị chặn:** chưa có field/command nào trong contract để Studio bật mute tới Overlay.
 
@@ -43,7 +44,7 @@
     - Autoplay bị chặn: báo `autoplay_blocked` một lần (Engine kết thúc job), vẫn thử phát lại ở tương tác đầu tiên cho preview trình duyệt mà không ACK thêm. OBS Browser Source cho phép autoplay.
     - `stop` do Engine (job kết thúc) hoặc mute chỉ dừng và revoke, không ACK.
 - **URL Browser Source:** Studio cấp `?token=<overlay token>&client=<client_id>`. `client_id` phải khớp client đã cấp token. Thiếu `client` thì vẫn phát nhưng không ACK.
-- **Nghiệm thu:** "phát đúng thứ tự" và "reconnect không phát lại completed" có test ở mức quyết định. Fetch/kiểm WAV golden/ACK/vòng đời Blob có 9 test (126 test Overlay). Phát audio thật end-to-end cần Voice producer 10.04.
+- **Nghiệm thu:** "phát đúng thứ tự" và "reconnect không phát lại completed" có test ở mức quyết định. Fetch/kiểm WAV golden/ACK/vòng đời Blob có 9 test (126 test Overlay). Voice producer 10.04b và Windows TTS 10.05 đã có; phát audio thật end-to-end trong browser/OBS vẫn cần nghiệm thu.
 
 ## Tài liệu liên quan
 

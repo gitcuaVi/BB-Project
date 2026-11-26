@@ -67,6 +67,8 @@ pub struct RoundCheckpoint {
     pub(crate) closed_at: Option<MonotonicMs>,
     pub(crate) voice_deadline: Option<MonotonicMs>,
     pub(crate) voice_status: Option<super::VoiceCompletion>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) replay_voice_job_id: Option<RoundId>,
     pub(crate) result: Option<RoundResult>,
     pub(crate) leaderboard: LeaderboardSnapshot,
     pub(crate) skipped: bool,
@@ -116,6 +118,10 @@ impl RoundCheckpoint {
     pub fn voice_status(&self) -> Option<super::VoiceCompletion> {
         self.voice_status
     }
+    pub fn voice_job_id(&self) -> Option<&RoundId> {
+        self.voice_status
+            .map(|_| self.replay_voice_job_id.as_ref().unwrap_or(&self.round_id))
+    }
     pub fn is_finished(&self) -> bool {
         matches!(self.state, RoundState::Idle | RoundState::ShowingResult)
     }
@@ -146,6 +152,8 @@ impl RoundCheckpoint {
             RoundState::Announcing | RoundState::ShowingResult
         );
         if scored != self.result.is_some()
+            || (self.replay_voice_job_id.is_some() && !scored)
+            || self.replay_voice_job_id.as_ref() == Some(&self.round_id)
             || scored != self.leaderboard.applied_round_ids.contains(&self.round_id)
             || (self.state == RoundState::Idle) != self.skipped
         {
@@ -234,6 +242,8 @@ struct CheckpointRecord {
     closed_at: Option<MonotonicMs>,
     voice_deadline: Option<MonotonicMs>,
     voice_status: Option<super::VoiceCompletion>,
+    #[serde(default)]
+    replay_voice_job_id: Option<RoundId>,
     result: Option<RoundResult>,
     leaderboard: LeaderboardSnapshot,
     skipped: bool,
@@ -259,6 +269,7 @@ impl TryFrom<CheckpointRecord> for RoundCheckpoint {
             closed_at: v.closed_at,
             voice_deadline: v.voice_deadline,
             voice_status: v.voice_status,
+            replay_voice_job_id: v.replay_voice_job_id,
             result: v.result,
             leaderboard: v.leaderboard,
             skipped: v.skipped,

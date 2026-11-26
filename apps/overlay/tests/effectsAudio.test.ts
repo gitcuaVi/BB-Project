@@ -42,6 +42,17 @@ describe("effect scheduler", () => {
 });
 
 describe("voice playback decisions", () => {
+  it("plays a new replay ID for the same round once and ignores late terminal updates", () => {
+    let transition = observeVoiceJob(initialPlaybackState, job("round-1", "playing"), "delta");
+    transition = observeVoiceJob(transition.state, job("round-1", "completed"), "delta");
+    transition = observeVoiceJob(transition.state, job("replay-1", "playing"), "delta");
+    expect(transition.commands).toEqual([{ kind: "start", jobId: "replay-1" }]);
+    transition = observeVoiceJob(transition.state, job("round-1", "completed"), "delta");
+    expect(transition.commands).toEqual([]);
+    expect(transition.state.playingJobId).toBe("replay-1");
+    expect(observeVoiceJob(transition.state, job("replay-1", "playing"), "delta").commands).toEqual([]);
+    expect(observeVoiceJob(initialPlaybackState, job("replay-1", "playing"), "snapshot").commands).toEqual([]);
+  });
   it("starts a job once when the engine reports it playing", () => {
     let transition = observeVoiceJob(initialPlaybackState, job("v1", "playing"), "delta");
     expect(transition.commands).toEqual([{ kind: "start", jobId: "v1" }]);

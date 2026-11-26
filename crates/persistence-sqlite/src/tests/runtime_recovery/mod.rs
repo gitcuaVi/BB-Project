@@ -1,5 +1,6 @@
 mod durability;
 mod integrity;
+mod voice_replay;
 use super::{
     TestResult,
     sessions::{abort, count, seed_pack, start, time},

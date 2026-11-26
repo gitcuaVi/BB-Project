@@ -1,6 +1,6 @@
 //! Một thread duy nhất sở hữu `SessionEngine`: nhận command qua bounded queue và poll timer vòng.
 //! Engine và store blocking không bao giờ chạy trên async executor.
-use super::voice_bridge::VoiceBridge;
+use super::voice_bridge::{AnnouncingVoice, VoiceBridge};
 use super::wire::VoiceAction;
 use super::wire::{
     CommandAction, CommandEffect, CommandOutcome, CommandResult, ErrorCode, GameState,
@@ -171,13 +171,16 @@ impl<S: EngineStore> Worker<S> {
                 if !session.state().is_terminal()
                     && round.round_state == RoundState::Announcing =>
             {
-                round.result.as_ref().map(|result| {
-                    (
-                        round.round_id.as_str().to_owned(),
-                        session.session_id().as_str().to_owned(),
-                        live_quiz_voice_runtime::announce(result),
-                    )
-                })
+                round
+                    .result
+                    .as_ref()
+                    .zip(round.voice_job_id.as_ref())
+                    .map(|(result, job)| AnnouncingVoice {
+                        job_id: job.as_str().to_owned(),
+                        round_id: round.round_id.as_str().to_owned(),
+                        session_id: session.session_id().as_str().to_owned(),
+                        announcement: live_quiz_voice_runtime::announce(result),
+                    })
             }
             _ => None,
         };
@@ -233,8 +236,8 @@ impl<S: EngineStore> Worker<S> {
             now,
         )?;
         if !accepted.replayed {
-            if let (Some(bridge), Ok(job)) = (&self.voice, JobId::new(round_id.as_str())) {
-                bridge.cancel(&job);
+            if let Some(bridge) = &self.voice {
+                bridge.cancel_round(round_id);
             }
         }
         Ok(accepted)
@@ -378,12 +381,6 @@ impl<S: EngineStore> Worker<S> {
         command: &ParsedCommand,
         now: SessionTime,
     ) -> Result<Accepted, Rejection> {
-        if let CommandAction::Voice { action, .. } = &command.action {
-            // Replay cần Engine mô hình nhiều voice job/vòng (voice_job_id = round_id hiện nay).
-            if *action == VoiceAction::Replay {
-                return Err(ErrorCode::VoiceUnavailable.into());
-            }
-        }
         let registered = match self.engine.registered_command(&command.command_id) {
             Ok(receipt) => receipt.is_some(),
             Err(error) => return Err(self.reject(error, &command.action)),
@@ -482,7 +479,25 @@ impl<S: EngineStore> Worker<S> {
                 round_id,
                 action: VoiceAction::Cancel,
             } => self.cancel_voice(command, session_id, round_id, now),
-            CommandAction::Voice { .. } => Err(ErrorCode::VoiceUnavailable.into()),
+            CommandAction::Voice {
+                session_id,
+                round_id,
+                action: VoiceAction::Replay,
+            } => {
+                if self.voice.is_none() && !registered {
+                    return Err(ErrorCode::VoiceUnavailable.into());
+                }
+                self.round(
+                    RoundCommand::ReplayVoice {
+                        command_id: command.command_id.clone(),
+                        session_id: session_id.clone(),
+                        round_id: round_id.clone(),
+                    },
+                    expected.map(|state| state.round_state),
+                    &command.action,
+                    now,
+                )
+            }
         }
     }
 

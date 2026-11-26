@@ -14,7 +14,10 @@ Tạo một audio announcement cho mỗi kết quả vòng, phát vào OBS theo 
 
 ## Trạng thái (2026-11-25)
 
-10.01–10.02 và 10.05 hoàn tất, gồm Windows TTS offline và giới hạn một primary call còn sống. 10.04 còn replay; 10.03 chờ OpenAI key. Xem [ADR 0026](../../docs/decisions/0026-offline-windows-tts.md).
+- 10.01–10.02 hoàn tất: template và tên đọc an toàn.
+- 10.03 bị chặn: chưa có OpenAI key/quyền chạy integration thật.
+- 10.04 hoàn tất queue/Engine/Local API, gồm replay durable 03.07: ID/root do Engine cấp, không phụ thuộc volatile history; ACK stale không kết thúc job mới. 420 Rust workspace test và 128 Overlay test pass.
+- 10.05 hoàn tất adapter Windows TTS, clip fallback, deadline, circuit breaker và giới hạn một primary call còn sống sau timeout/reset. Studio 08 sẽ sở hữu composition/settings. Audio thật trong OBS và chất lượng giọng tiếng Việt vẫn cần nghiệm thu trên máy có installed voice phù hợp.
 
 ## Tiêu chí hoàn thành module
 

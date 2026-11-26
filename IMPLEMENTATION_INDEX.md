@@ -25,14 +25,14 @@ Tài liệu này là điểm bắt đầu cho toàn bộ quá trình code. Kiế
 | 00 `[x]` | Contracts (00.05 audio/ACK prerequisite hoàn tất) | [contracts/PLAN.md](./contracts/PLAN.md) | Không |
 | 01 `[x]` | Rust Domain | [crates/domain/PLAN.md](./crates/domain/PLAN.md) | Contracts |
 | 02 `[x]` | SQLite Persistence (02.01–02.04 hoàn tất) | [crates/persistence-sqlite/PLAN.md](./crates/persistence-sqlite/PLAN.md) | Domain |
-| 03 `[x]` | Game Engine (03.01–03.06 hoàn tất; durable cancel đã có, replay còn chờ) | [crates/game-engine/PLAN.md](./crates/game-engine/PLAN.md) | Domain, Persistence, Connector Core |
+| 03 `[x]` | Game Engine (03.01–03.07 hoàn tất; durable cancel/replay và nhiều voice job mỗi round) | [crates/game-engine/PLAN.md](./crates/game-engine/PLAN.md) | Domain, Persistence, Connector Core |
 | 04 `[x]` | Connector Core | [crates/connector-core/PLAN.md](./crates/connector-core/PLAN.md) | Contracts, Domain |
-| 05 `[~]` | Local API (05.01–05.04 hoàn tất; chỉ còn replay/cancel voice chờ Voice Runtime 10) | [crates/local-api/PLAN.md](./crates/local-api/PLAN.md) | Game Engine, Contracts |
+| 05 `[x]` | Local API (05.01–05.04, ingress và durable replay/cancel voice hoàn tất) | [crates/local-api/PLAN.md](./crates/local-api/PLAN.md) | Game Engine, Contracts |
 | 06 `[x]` | Event Simulator (06.01–06.03 hoàn tất) | [tools/event-simulator/PLAN.md](./tools/event-simulator/PLAN.md) | Contracts, Local API |
-| 07 `[~]` | OBS Overlay (07.01–07.05 xong phía Overlay; còn emergency mute chờ contract, audio e2e chờ Voice 10.04) | [apps/overlay/PLAN.md](./apps/overlay/PLAN.md) | Contracts, Local API |
+| 07 `[~]` | OBS Overlay (07.01–07.05 xong phía Overlay; emergency mute chờ contract, browser/OBS audio e2e chưa nghiệm thu) | [apps/overlay/PLAN.md](./apps/overlay/PLAN.md) | Contracts, Local API |
 | 08 | Studio Desktop | [apps/studio/PLAN.md](./apps/studio/PLAN.md) | Local API, Overlay |
 | 09 | YouTube Connector | [crates/connector-youtube/PLAN.md](./crates/connector-youtube/PLAN.md) | Connector Core |
-| 10 `[~]` | Voice Runtime (10.01–10.02, 10.04 trừ replay, 10.05 Windows TTS hoàn tất; 10.03 bị chặn chờ OpenAI key) | [crates/voice-runtime/PLAN.md](./crates/voice-runtime/PLAN.md) | Game Engine, Overlay |
+| 10 `[~]` | Voice Runtime (10.01–10.02, 10.04 gồm replay, 10.05 Windows TTS hoàn tất; 10.03 bị chặn chờ OpenAI key) | [crates/voice-runtime/PLAN.md](./crates/voice-runtime/PLAN.md) | Game Engine, Overlay |
 | 11 | OBS Integration | [crates/obs-integration/PLAN.md](./crates/obs-integration/PLAN.md) | Studio, Voice Runtime |
 | 12 `[x]` | Cloud Core API | [services/core-api/PLAN.md](./services/core-api/PLAN.md) | Contracts |
 | 13 `[~]` | Shared UI/SDK | [packages/PLAN.md](./packages/PLAN.md) | Contracts, Overlay, Studio |

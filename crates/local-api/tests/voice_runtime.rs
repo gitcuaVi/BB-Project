@@ -1,5 +1,7 @@
 //! 10.04b end-to-end: vòng chốt điểm → Voice Runtime tạo job/WAV → Overlay lấy artifact qua
 //! `/voice/*` → ACK → Engine kết thúc voice sớm hơn timeout; `cancel_voice` dừng giữa chừng.
+#[path = "voice_runtime/replay.rs"]
+mod replay;
 mod support;
 use live_quiz_voice_runtime::{Announcement, SpeechSynthesizer, SynthesisError};
 use serde_json::{Value, json};
@@ -209,7 +211,23 @@ async fn completed_ack_finishes_voice_before_timeout_and_cancel_stops_it() -> Te
             json!({"round_id": "round-2"}),
         ))
         .await?;
-    assert_eq!(replay["error"]["code"], "voice_unavailable");
+    assert_eq!(replay["outcome"], "accepted", "{replay}");
+    assert_eq!(
+        replay["effect"]["resulting_state"],
+        state("active", "announcing")
+    );
+    let cancelled_replay = harness
+        .command(command(
+            "cancel-replay-2",
+            "cancel_voice",
+            Some("session-1"),
+            json!({"round_id": "round-2"}),
+        ))
+        .await?;
+    assert_eq!(
+        cancelled_replay["outcome"], "accepted",
+        "{cancelled_replay}"
+    );
 
     let completed_session = harness
         .command(command(

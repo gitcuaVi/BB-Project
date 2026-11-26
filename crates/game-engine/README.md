@@ -20,13 +20,13 @@ Command retry dùng cùng command_id/nội dung. `SessionOutcome.was_replayed` b
 
 ## Round runtime
 
-`execute_round(command, clock, timing)` nhận Prepare/Start/Close/Skip có command_id/session_id và target round. Prepare chọn câu enabled chưa dùng của pinned package; round ID lấy từ Prepare command_id. Skip tiêu thụ câu/round number nhưng không tạo result/award; không skip vòng đã chốt. Tối đa 500 vòng, hết câu trả lỗi thay vì tự kết thúc phiên.
+`execute_round(command, clock, timing)` nhận Prepare/Start/Close/Skip/CancelVoice/ReplayVoice có command_id/session_id và target round. Prepare chọn câu enabled chưa dùng của pinned package; round ID lấy từ Prepare command_id. Skip tiêu thụ câu/round number nhưng không tạo result/award; không skip vòng đã chốt. Tối đa 500 vòng, hết câu trả lỗi thay vì tự kết thúc phiên.
 
 `RoundClock` do worker inject với clock epoch và monotonic milliseconds; không dùng UTC/client time cho xếp hạng. `RoundTiming::standard()` cung cấp countdown 3000 ms và voice timeout 15000 ms qua validation. `poll_round(clock)` tối đa một transition: countdown → accepting_answers → scoring → announcing → showing_result. Worker gọi lại khi cần, core không tạo thread/timer nền. Poll trễ không kéo dài cửa sổ; auto-close chỉ khi now > accept_until vì Domain chấp nhận answer tại đúng deadline. Manual close không đổi duration dùng tính speed bonus. Chặn clock chạy lùi và epoch khác giữa vòng; epoch mới chỉ sau khi vòng kết thúc.
 
 `admit_answer(answer, epoch)` là primitive typed/volatile cho trusted owner, active/accepting-only, kiểm round/epoch/window, buffer tối đa 10000 và dedup platform/event ID trong vòng. Network event phải qua ingestion/durable claim. Raw text chỉ giữ trong memory; không ghi SQLite. Domain `score_round` quyết định đúng/sai/nhanh nhất. Commit lỗi giữ state/buffer để retry; chỉ publish result sau khi settlement/leaderboard/receipt/voice job/audit cùng commit.
 
-`finish_round_voice(job, status, clock)` nhận completed/failed/cancelled; job stale hoặc callback trùng không đổi state/result. Timeout do Engine poll quyết định; ack đến sau deadline cũng thành timed_out. Voice chỉ job/status, chưa gọi TTS/audio (module 10).
+`finish_round_voice(job, status, clock)` nhận completed/failed/cancelled; job stale hoặc callback trùng không đổi state/result. Timeout do Engine poll quyết định; ack đến sau deadline cũng thành timed_out. ReplayVoice chỉ từ showing_result, tạo job ID bằng command ID với deadline mới, giữ nguyên result/score; retry durable không enqueue thêm. Job đầu vẫn dùng round ID, callback phải dùng current voice_job_id. Voice core chỉ quản lý job/status, TTS/audio thuộc module 10. Xem [03.07](./plans/07-voice-replay.md).
 
 Mở lại vòng unfinished đánh dấu `needs_round_recovery()`: không tự resume timer/audio hoặc chấm từ buffer rỗng. `round_view()`/poll bị chặn cho đến Continue hoặc safely terminate; Skip/Abort vẫn là primitive an toàn. Idle/showing_result đọc lại được. Xem [transition table và overlay behavior](./plans/02-round-state.md), [ADR 0014](../../docs/decisions/0014-round-runtime-monotonic.md).
 

@@ -113,6 +113,16 @@ pub struct VoiceJob {
     pub playback_started: bool,
 }
 
+/// An Engine-owned identity can enqueue a replay even after volatile history was lost.
+#[derive(Debug, Clone)]
+pub struct VoiceJobRequest {
+    pub id: JobId,
+    pub session_id: String,
+    pub round_id: String,
+    pub announcement: Announcement,
+    pub replay_of: Option<JobId>,
+}
+
 /// Kết quả tra artifact cho Local API.
 #[derive(Debug, Clone)]
 pub enum ArtifactState {
@@ -131,6 +141,18 @@ pub struct VoiceQueue {
 }
 
 impl VoiceQueue {
+    pub fn enqueue_job(&mut self, request: VoiceJobRequest) -> Result<EnqueueOutcome, QueueError> {
+        if request.replay_of.as_ref() == Some(&request.id) {
+            return Err(QueueError::InvalidId);
+        }
+        self.push(
+            request.id,
+            request.session_id,
+            request.round_id,
+            request.announcement,
+            request.replay_of,
+        )
+    }
     pub fn new(capacity: usize) -> Self {
         Self {
             capacity: capacity.max(1),

@@ -11,7 +11,7 @@ pub mod windows_tts;
 pub use fallback::{BreakerPolicy, BreakerState, ClipLibrary, FallbackSynthesizer, VoiceHealth};
 pub use queue::{
     ArtifactState, EnqueueOutcome, JobId, JobStatus, PlaybackObservation, QueueError, VoiceJob,
-    VoiceQueue,
+    VoiceJobRequest, VoiceQueue,
 };
 pub use synth::{SpeechSynthesizer, SynthesisError};
 pub use wav::{WavError, decode_wav, encode_wav};

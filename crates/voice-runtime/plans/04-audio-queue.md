@@ -32,7 +32,7 @@
 
 **Replay**
 
-Replay tạo job `{root}#replay{n}` với `replay_of = root`, dùng lại announcement và không dùng lại artifact ID. 32 job gần nhất được giữ để replay.
+Helper thuần memory `replay` tạo `{root}#replay{n}` từ 32 job gần nhất. Integration 03.07 dùng `enqueue_job(VoiceJobRequest)` với job ID bằng command ID do Engine cấp và `replay_of = root round ID`; có thể tạo lại announcement từ committed result sau mất volatile history. Không dùng lại artifact ID.
 
 **WAV**
 
@@ -42,13 +42,13 @@ Replay tạo job `{root}#replay{n}` với `replay_of = root`, dùng lại announ
 
 6 test mới: FIFO không phát chồng; ACK stale/lặp/reordered/sau timeout; lỗi tạo audio và failed trước started; dedup và capacity; replay; WAV golden và giới hạn. Voice Runtime có 13 test, workspace 392 test đạt.
 
-## 10.04b — Nối Engine và Local API (hoàn tất 2026-11-21, trừ replay)
+## 10.04b — Nối Engine và Local API (hoàn tất, gồm replay 03.07 ngày 2026-11-25)
 
 - [x] Engine worker tạo job khi vòng vào `announcing` (announcement từ `RoundResult`), chạy provider ngoài worker thread, publish `voice.current_job`.
 - [x] Implement `VoiceArtifactSource`/`PlaybackAckSink` của Local API từ `VoiceQueue`; ACK completed/failed gọi `finish_round_voice`.
-- [x] `cancel_voice`: announcing → showing_result qua `finish_round_voice(Cancelled)`.
-- [!] `replay_voice`: bị chặn vì Engine gắn đúng một voice job với mỗi vòng (`voice_job_id = round_id`) và không có transition showing_result → announcing. Cần work package Engine riêng; queue đã có replay (10.04a). Local API vẫn trả `voice_unavailable`.
-- [ ] Provider thật: 10.03 (OpenAI, đang bị chặn) hoặc fallback 10.05. Hiện chỉ có provider do embedding app/test cung cấp.
+- [x] `cancel_voice`: announcing → showing_result; từ 03.06 đi qua durable `RoundCommand::CancelVoice`, queue chỉ cancel sau Engine commit mới.
+- [x] `replay_voice`: Engine ReplayVoice/VoiceReplayed có durable receipt, chuyển showing_result → announcing với job/deadline mới và giữ result/score. Queue nhận ID/root do Engine cấp; manifest/ACK tách round/job identity. Retry/restart không tạo thêm job; thiếu provider chỉ chặn command mới.
+- [x] Provider offline: Windows TTS + fallback clip 10.05 đã có (2026-11-25), embedding app cắm qua `SpeechSynthesizer`. OpenAI 10.03 vẫn bị chặn; composition/settings Studio và nghiệm thu OBS thật chưa xong.
 
 ### Kết quả 10.04b
 
@@ -59,7 +59,7 @@ Replay tạo job `{root}#replay{n}` với `replay_of = root`, dùng lại announ
 **Luồng trong worker**
 
 - Sau mỗi command, poll hoặc ingest, worker so state vòng của Engine với queue:
-  - Vòng đang `announcing` và có result → enqueue job `round_id` với `announce(result)`.
+  - Vòng đang `announcing` và có result → enqueue current voice_job_id với `announce(result)`; job đầu dùng round ID, replay dùng command ID và giữ root round ID.
   - Job còn mở nhưng Engine đã rời announcing (timeout/cancel/abort) → `time_out`.
 - Provider chạy trên thread `voice-provider` và trả WAV về worker qua cùng bounded request queue. Worker không bao giờ chờ provider.
 - `voice` entity của view lấy từ queue:
@@ -75,7 +75,7 @@ Replay tạo job `{root}#replay{n}` với `replay_of = root`, dùng lại announ
 
 **Hạn chế đã biết**
 
-Hạn chế durable cancel đã sửa tại [03.06](../../game-engine/plans/06-durable-voice-cancel.md): retry sau restart trả duplicate, không ảnh hưởng job của vòng mới.
+Hạn chế durable receipt của `cancel_voice` đã được sửa ở [03.06](../../game-engine/plans/06-durable-voice-cancel.md) (2026-11-25): retry sau restart trả duplicate từ round journal, không tạo transition hoặc cancel voice của vòng kế tiếp.
 
 **Validation**
 
@@ -83,14 +83,9 @@ Test `tests/voice_runtime.rs` dùng Engine + SQLite thật và provider im lặn
 
 - Manifest/WAV 200, đúng 524 byte.
 - ACK started/completed → manifest 410 (Engine đã kết thúc voice) mà không cần tiến clock 15 giây.
-- `cancel_voice` → showing_result và 410; ACK muộn 204 nhưng không đổi gì; cancel lần hai bị `invalid_transition`; `replay_voice` trả `voice_unavailable`; complete session được.
+- `cancel_voice` → showing_result và 410; ACK muộn 204 nhưng không đổi gì; cancel lần hai bằng ID mới bị `invalid_transition`; replay được accepted, cancel replay rồi complete session được.
 
 Workspace 393 test đạt.
-
-## Nghiệm thu
-
-- Hai kết quả liên tiếp không phát chồng nhau: có test ở queue (10.04a). End-to-end chờ 10.04b.
-- Overlay reconnect không phát lại completed job: Overlay 07.05 chỉ phát job chuyển `playing` qua delta; queue không phát lại job đã kết thúc.
 
 ## Bổ sung backpressure provider (2026-11-25)
 
@@ -99,9 +94,13 @@ Workspace 393 test đạt.
 - Provider bỏ qua request đã bị cancel/timeout trước lúc bắt đầu tổng hợp. Audio đang tổng hợp vẫn có thể hoàn tất muộn; queue tiếp tục từ chối kết quả stale như trước.
 - Regression test với provider treo tái hiện backlog không giới hạn trước sửa; sau sửa có failed khi đầy và chỉ tổng hợp job đầu tiên, bỏ các job đã hủy.
 - Integration test qua Local API + SQLite thật chạy 10 session liên tiếp khi provider treo: command vẫn phản hồi; session cuối hoàn tất bằng failed do backpressure mà không tiến clock tới voice deadline.
+- Nghiệm thu sau bổ sung durable cancel 03.06: 411 test Rust workspace pass, fmt/Clippy sạch (2026-11-25).
+- 03.07 hoàn tất replay: tổng 420 Rust test và 128 Overlay test pass. Có rollback 4 điểm, reopen/restore/explicit recovery, callback stale, manifest đúng root/job, receipt không provider, clock epoch mới, schema-valid WebSocket và rendering/playback regressions. Xem [03.07](../../game-engine/plans/07-voice-replay.md).
 
+## Nghiệm thu
 
-408 test Rust workspace pass tại mốc này; regression và integration backpressure đạt.
+- Hai kết quả liên tiếp không phát chồng nhau: có test ở queue (10.04a). Bridge Engine/Local API đã được kiểm ở 10.04b; nghiệm thu phát thật trong OBS vẫn chưa xong.
+- Overlay reconnect không phát lại completed job: Overlay 07.05 chỉ phát job chuyển `playing` qua delta; queue không phát lại job đã kết thúc.
 
 ## Tài liệu liên quan
 

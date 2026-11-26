@@ -82,6 +82,17 @@ describe("overlay rendering", () => {
     expect(screen.getByText(`${result.correct_users_count} / ${result.unique_participants_count} người trả lời đúng`)).toBeTruthy();
   });
 
+  it("keeps the result visible when showing_result returns to announcing for replay", () => {
+    const announced = viewOf("round-announcing");
+    const finished = withRound(announced, (round) => ({ ...round, round_state: "showing_result" }));
+    const { container, rerender } = render(<OverlayRoot view={finished} connection="connected" />);
+    const originalResult = container.querySelector(".result")?.textContent;
+    const replay = { ...announced, voice: { ...announced.voice, current_job: { voice_job_id: "replay-1", round_id: announced.round?.round_id ?? "round-1", status: "playing" as const } } };
+    rerender(<OverlayRoot view={replay} connection="connected" />);
+    expect(container.querySelector(".result")?.textContent).toBe(originalResult);
+    expect(screen.queryByRole("timer")).toBeNull();
+  });
+
   it("renders platform text containing HTML as plain text", () => {
     const view = viewOf("round-announcing");
     const hostile = withRound(view, (round) => {

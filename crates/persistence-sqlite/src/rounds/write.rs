@@ -73,8 +73,8 @@ pub(super) fn save(
             params![round.round_id().as_str(),round.session_id().as_str(),round.package_id().as_str(),round.question().id().as_str(),round.round_number(),read::state_name(round.state()),round.epoch().as_str()])
             .map_err(|source|PersistenceError::sql("insert prepared round",source))?;
     } else {
-        transaction.execute("UPDATE rounds SET round_state=?2,accept_from_monotonic_ms=?3,accept_until_monotonic_ms=?4 WHERE round_id=?1",
-            params![round.round_id().as_str(),read::state_name(round.state()),round.accept_from().map(|n|n.get() as i64),round.accept_until().map(|n|n.get() as i64)])
+        transaction.execute("UPDATE rounds SET round_state=?2,accept_from_monotonic_ms=?3,accept_until_monotonic_ms=?4,clock_epoch_id=?5 WHERE round_id=?1",
+            params![round.round_id().as_str(),read::state_name(round.state()),round.accept_from().map(|n|n.get() as i64),round.accept_until().map(|n|n.get() as i64),round.epoch().as_str()])
             .map_err(|source|PersistenceError::sql("persist round state",source))?;
     }
     fault("projection", event);
@@ -96,14 +96,20 @@ pub(super) fn save(
     }
     fault("settlement", event);
     if let Some(status) = round.voice_status() {
-        if event.kind() == RoundEventKind::RoundScored {
-            transaction.execute("INSERT INTO voice_jobs(voice_job_id,session_id,round_id,status) VALUES (?1,?2,?1,?3)",params![round.round_id().as_str(),round.session_id().as_str(),status.as_str()])
+        let job = round
+            .voice_job_id()
+            .ok_or(PersistenceError::SessionConflict)?;
+        if matches!(
+            event.kind(),
+            RoundEventKind::RoundScored | RoundEventKind::VoiceReplayed
+        ) {
+            transaction.execute("INSERT INTO voice_jobs(voice_job_id,session_id,round_id,status) VALUES (?1,?2,?3,?4)",params![job.as_str(),round.session_id().as_str(),round.round_id().as_str(),status.as_str()])
                 .map_err(|source|PersistenceError::sql("queue round voice job",source))?;
         } else {
             transaction
                 .execute(
                     "UPDATE voice_jobs SET status=?2 WHERE voice_job_id=?1",
-                    params![round.round_id().as_str(), status.as_str()],
+                    params![job.as_str(), status.as_str()],
                 )
                 .map_err(|source| PersistenceError::sql("finish round voice job", source))?;
         }

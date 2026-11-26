@@ -33,10 +33,9 @@ ADR đã chấp nhận:
 - [0023 — Command API qua một Engine worker thread](./0023-command-api-worker.md)
 - [0024 — WebSocket state stream do Engine worker publish](./0024-websocket-state-stream.md)
 - [0025 — Simulator gửi PlatformEvent qua Local API ingress opt-in](./0025-simulator-event-ingress.md)
-
 - [0026 — Offline Windows TTS qua tiến trình có deadline](./0026-offline-windows-tts.md)
-
 - [0027 — Durable voice cancellation trong round journal](./0027-durable-voice-cancel-command.md)
+- [0028 — Durable voice replay với job identity do Engine cấp](./0028-durable-voice-replay.md)
 
 ## Tài liệu liên quan
 

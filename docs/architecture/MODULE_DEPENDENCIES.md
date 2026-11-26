@@ -52,6 +52,8 @@ Mũi tên thể hiện module bên trái/đầu mũi tên được module kia s�
 - Game Engine gọi domain service.
 - Game Engine dùng trait `PlatformConnector` và type `PlatformEvent` của `connector-core` (không import connector nền tảng cụ thể). 03.03 đã thêm dependency vào Connector Core để validate common event và bounded routing; serde_json dùng decode contract ở Engine boundary, theo [ADR 0015](../decisions/0015-bounded-event-ingestion.md).
 - Local API gọi application command của Game Engine.
+- Local API 03.06 dùng `RoundCommand::CancelVoice` qua durable round journal; chỉ dừng queue sau commit mới. ACK vẫn dùng callback `finish_round_voice`; không thêm dependency/schema/migration. Xem [ADR 0027](../decisions/0027-durable-voice-cancel-command.md).
+- 03.07: Engine cấp job ID/deadline cho ReplayVoice và giữ result/score. SQLite ghi nhiều voice job cùng round và kiểm toàn bộ projection theo audit; Local API dựng `VoiceJobRequest` từ committed result, queue/provider không tự chuyển game state. Không thêm dependency/public contract/migration; xem [ADR 0028](../decisions/0028-durable-voice-replay.md).
 - Local API 05.01a import Axum/Tokio/fs2 cho HTTP loopback và OS lease; các dependency này không vào Domain/Engine. Bootstrap read-only chưa gọi Engine; auth/command/WebSocket integration theo 05.02–05.04. Xem [ADR 0018](../decisions/0018-loopback-bootstrap.md).
 - Local API 05.01b import Reqwest/Rustls và image cho HTTPS avatar streaming/DNS pinning/raster validation. Codec chỉ PNG/JPEG/WebP; không network/codec dependency vào core. Xem [ADR 0019](../decisions/0019-bounded-avatar-proxy.md).
 - Local API 05.01c import `live-quiz-domain`/`live-quiz-connector-core` cho ID và timestamp types, cùng `sha2`/`base64` cho WAV hash và canonical job key.
@@ -59,9 +61,11 @@ Mũi tên thể hiện module bên trái/đầu mũi tên được module kia s�
     - Xem [ADR 0021](../decisions/0021-voice-artifact-serving.md).
 - Local API 10.04b import `live-quiz-voice-runtime`.
     - Engine worker sở hữu `VoiceQueue` (chia sẻ với HTTP lookup qua mutex ngắn) và gọi `finish_round_voice` khi ACK kết thúc job.
-    - Provider (`SpeechSynthesizer`) chạy trên thread riêng. Channel gửi job bounded tối đa 8; đầy báo failed cho Engine, bỏ request đã cancel/timeout trước tổng hợp (10.04b).
+    - Provider (`SpeechSynthesizer`) chạy trên thread riêng.
+    - Channel gửi job sang provider bounded tối đa 8; queue đầy báo failed cho Engine, không chặn worker. Request đã cancel/timeout được bỏ trước khi gọi provider (10.04b, 2026-11-25).
     - Voice Runtime không import Engine hay Local API.
 - Voice Runtime 10.01–10.02 chỉ dùng Domain (`RoundResult`, `Participant`) và crate thuần tính toán `unicode-normalization`/`unicode-segmentation`. Không có network hay OpenAI ở hai work package này; Domain không phụ thuộc ngược.
+- Voice Runtime 10.05 có adapter `WindowsTts` gọi System.Speech trong child process hidden, có deadline và PCM bounded; không thêm crate dependency, không đưa OS/network vào Domain hoặc Engine. Xem [ADR 0026](../decisions/0026-offline-windows-tts.md).
 - Event Simulator 06 chỉ gọi Local API qua HTTP (`POST /control/events`, opt-in); runtime chỉ dùng reqwest/serde/tokio. Local API, Engine và SQLite chỉ là dev-dependency cho test end-to-end. Local API ingress giữ một nguồn (platform, room) mỗi session trên Engine worker. Xem [ADR 0025](../decisions/0025-simulator-event-ingress.md).
 - Local API 05.04 bật feature `ws` của Axum. Engine worker publish view vào `StateStream`; WebSocket handler chỉ đọc stream, không import Engine state. Xem [ADR 0024](../decisions/0024-websocket-state-stream.md).
 - Local API 05.03 import `live-quiz-game-engine` và chạy `SessionEngine` trên một worker thread do `CommandRuntime` sở hữu.
@@ -89,8 +93,6 @@ Mũi tên thể hiện module bên trái/đầu mũi tên được module kia s�
 4. Adapter implement trait.
 5. Thêm contract/integration test.
 6. Nếu đổi ranh giới, tạo ADR.
-
-- Voice Runtime 10.05 có adapter `WindowsTts` gọi System.Speech trong child process hidden, có deadline và PCM bounded; không thêm crate dependency, không đưa OS/network vào Domain hoặc Engine. Xem [ADR 0026](../decisions/0026-offline-windows-tts.md).
 
 ## Tài liệu liên quan
 

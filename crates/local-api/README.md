@@ -95,7 +95,7 @@ Embedding app:
 
 Cache 4096 kết quả theo `command_id`: cùng nội dung → `duplicate`, khác nội dung → `command_id_conflict`. Lỗi internal, timeout và validation không cache.
 
-`cancel_voice` có durable receipt từ 03.06; retry sau restart trả duplicate và không ảnh hưởng vòng mới. `replay_voice` còn trả voice_unavailable. Xem [ADR 0027](../../docs/decisions/0027-durable-voice-cancel-command.md).
+`cancel_voice`/`replay_voice` dùng durable Engine round command (03.06–03.07). Replay chỉ từ showing_result khi session active, tạo job ID/deadline mới và giữ result/score; command mới cần provider, thiếu trả `voice_unavailable`. Retry sau restart trả duplicate kể cả không provider, không tự phát audio hoặc dừng job hiện tại. Manifest/ACK dùng job ID mới và round ID gốc. Xem [05.03](./plans/03-command-api.md), [ADR 0028](../../docs/decisions/0028-durable-voice-replay.md).
 
 ## Local auth
 

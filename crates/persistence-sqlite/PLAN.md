@@ -59,6 +59,8 @@ Consumer 03.05 thêm RuntimeRecoveryStore adapter và migration 6 runtime_snapsh
 
 Consumer 03.06 dùng journal/transaction hiện có cho `CancelVoice`, không thêm migration hoặc sửa adapter production. Thêm regression test fault injection tại voice/audit/runtime snapshot, rollback và retry sau reopen. SQLite 118 test, toàn workspace 411 test pass (2026-11-25); xem [03.06](../game-engine/plans/06-durable-voice-cancel.md), [ADR 0027](../../docs/decisions/0027-durable-voice-cancel-command.md).
 
+Consumer 03.07 dùng nhiều voice row mỗi round qua schema hiện có; transaction VoiceReplayed ghi job/round epoch/audit/snapshot nguyên tử. Recovery kiểm toàn bộ voice projection theo journal, gồm job trước. Thêm 2 test rollback/reopen/restore/corruption; SQLite 120 test, toàn Rust workspace 420 test pass (2026-11-25), không migration/dependency mới. Xem [ADR 0028](../../docs/decisions/0028-durable-voice-replay.md).
+
 ## Tài liệu liên quan
 
 - [Game Engine plan](../game-engine/PLAN.md)

@@ -48,9 +48,9 @@ Phục vụ Control UI và OBS Overlay qua HTTP/WebSocket chỉ trên loopback.
 
 - [x] Start/stop session.
 - [x] Prepare/start/close/skip round.
-- [~] Replay/cancel voice.
-  - `cancel_voice` có durable receipt từ 03.06; retry sau restart trả duplicate.
-  - `replay_voice` bị chặn, cần Engine hỗ trợ nhiều voice job mỗi vòng; vẫn trả `voice_unavailable`.
+- [x] Replay/cancel voice.
+  - `cancel_voice` đã có từ 10.04b; 03.06 bổ sung durable round command receipt, retry sau restart trả duplicate.
+  - `replay_voice` hoàn tất ở 03.07: Engine cấp job ID/deadline mới và durable receipt; cần provider cho command mới, receipt cũ retry được khi không provider.
 - [x] Mapping domain error thành stable error code.
 
 [05.03 — Command API](./plans/03-command-api.md) hoàn tất phần không bị chặn (2026-11-21).
@@ -90,21 +90,21 @@ Test `tests/events.rs` với Engine + SQLite thật kiểm:
 
 ## Trạng thái module
 
-Mọi work package đã xong, trừ replay voice (05.03), còn chờ Engine hỗ trợ nhiều job mỗi vòng. Cancel đã có durable receipt từ 03.06.
+
+05.01–05.04 và event ingress đã hoàn tất; replay/cancel voice có durable receipt từ 03.06–03.07 (2026-11-25). HTTP manifest/ACK/restart và schema-valid WebSocket replay đã có test. Composition Studio/recovery UI và nghiệm thu audio browser/OBS thực tế thuộc các gói tiếp theo.
 
 Nghiệm thu:
 
 - LAN client không truy cập được: bind 127.0.0.1 cùng Host/Origin guard.
 - Overlay reconnect nhận snapshot hiện tại hoặc replay: có test.
 - Slow overlay không chặn Game Engine: worker chỉ publish vào broadcast bounded.
+- Provider voice treo không tích lũy backlog vô hạn: channel bounded 8, job stale bị bỏ trước tổng hợp; đầy trả failed về Engine. Có regression và integration 10 session (10.04b, 2026-11-25).
 
 ## Nghiệm thu
 
 - LAN client không truy cập được theo cấu hình mặc định.
 - Overlay reconnect nhận snapshot hiện tại.
 - Slow overlay không chặn Game Engine.
-
-Provider voice treo không tích lũy backlog vô hạn: channel bounded 8, job stale bị bỏ; đầy báo failed cho Engine. Regression và integration qua 10 session đạt (10.04b).
 
 ## Tài liệu liên quan
 

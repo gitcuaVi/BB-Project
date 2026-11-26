@@ -31,7 +31,7 @@ Load không tự emit transition/audio hoặc chấm lại. Idle/showing_result 
 |---|---|---|
 | preparing / countdown / accepting_answers / scoring | RoundStopped/RecoveryContinued → idle skipped, không award, giữ điểm các vòng trước | Abort recovery_terminated + round stop + final/runtime snapshot nguyên tử |
 | announcing đã commit result | showing_result, cancel voice cũ, giữ nguyên result/leaderboard | Abort, cancel voice và giữ điểm đã commit |
-| idle / showing_result | Không cần round transition; có thể Prepare tiếp với epoch mới | Abort qua lifecycle bình thường |
+| idle / showing_result | Không cần round transition; có thể Prepare tiếp với epoch mới. Showing_result còn cho explicit ReplayVoice 03.07 với job/deadline mới | Abort qua lifecycle bình thường |
 | paused, không unfinished round | Giữ paused, Resume command riêng | Abort qua lifecycle bình thường |
 
 `continue_recovered(command_id)` có durable receipt/idempotency, không mở lại timer hoặc phục hồi buffer rỗng. Skip tiêu thụ câu. `terminate_recovered(command_id, time)` dùng AbortReason recovery_terminated và retry receipt gốc. Ingress queue cũ bị hủy khi worker restart; durable identity 03.04 chặn input replay.

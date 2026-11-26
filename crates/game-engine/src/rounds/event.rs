@@ -31,6 +31,11 @@ pub enum RoundCommand {
         session_id: SessionId,
         round_id: RoundId,
     },
+    ReplayVoice {
+        command_id: CommandId,
+        session_id: SessionId,
+        round_id: RoundId,
+    },
 }
 impl RoundCommand {
     pub fn command_id(&self) -> &CommandId {
@@ -39,7 +44,8 @@ impl RoundCommand {
             | Self::Start { command_id, .. }
             | Self::Close { command_id, .. }
             | Self::Skip { command_id, .. }
-            | Self::CancelVoice { command_id, .. } => command_id,
+            | Self::CancelVoice { command_id, .. }
+            | Self::ReplayVoice { command_id, .. } => command_id,
         }
     }
     pub fn session_id(&self) -> &SessionId {
@@ -48,7 +54,8 @@ impl RoundCommand {
             | Self::Start { session_id, .. }
             | Self::Close { session_id, .. }
             | Self::Skip { session_id, .. }
-            | Self::CancelVoice { session_id, .. } => session_id,
+            | Self::CancelVoice { session_id, .. }
+            | Self::ReplayVoice { session_id, .. } => session_id,
         }
     }
     pub fn round_id(&self) -> Option<&RoundId> {
@@ -57,7 +64,8 @@ impl RoundCommand {
             Self::Start { round_id, .. }
             | Self::Close { round_id, .. }
             | Self::Skip { round_id, .. }
-            | Self::CancelVoice { round_id, .. } => Some(round_id),
+            | Self::CancelVoice { round_id, .. }
+            | Self::ReplayVoice { round_id, .. } => Some(round_id),
         }
     }
 }
@@ -122,6 +130,7 @@ pub enum RoundEventKind {
     AnswersClosed,
     RoundScored,
     VoiceFinished,
+    VoiceReplayed,
     RoundSkipped,
     RoundStopped,
 }
@@ -134,6 +143,7 @@ impl RoundEventKind {
             Self::AnswersClosed => "answers_closed",
             Self::RoundScored => "round_scored",
             Self::VoiceFinished => "voice_finished",
+            Self::VoiceReplayed => "voice_replayed",
             Self::RoundSkipped => "round_skipped",
             Self::RoundStopped => "round_stopped",
         }
@@ -215,16 +225,41 @@ impl RoundEvent {
             }
         } else {
             let before = previous.ok_or(RoundError::InvalidEvent)?;
+            let replaying = self.kind == K::VoiceReplayed;
             if after.round_id != before.round_id
                 || after.round_number != before.round_number
                 || after.question != before.question
-                || after.epoch != before.epoch
+                || (!replaying && after.epoch != before.epoch)
                 || after.timing != before.timing
-                || after.last_monotonic < before.last_monotonic
+                || (after.epoch == before.epoch && after.last_monotonic < before.last_monotonic)
+                || (!replaying && after.replay_voice_job_id != before.replay_voice_job_id)
             {
                 return Err(RoundError::InvalidEvent);
             }
             let valid = match (&self.cause, self.kind, before.state, after.state) {
+                (
+                    RoundCause::Command {
+                        command: RoundCommand::ReplayVoice { command_id, .. },
+                        ..
+                    },
+                    K::VoiceReplayed,
+                    S::ShowingResult,
+                    S::Announcing,
+                ) => {
+                    after
+                        .replay_voice_job_id
+                        .as_ref()
+                        .is_some_and(|id| id.as_str() == command_id.as_str())
+                        && after.voice_job_id() != before.voice_job_id()
+                        && after.voice_status == Some(VoiceCompletion::Queued)
+                        && after.voice_deadline
+                            == Some(
+                                after
+                                    .last_monotonic
+                                    .checked_add(after.timing.voice_timeout_ms)
+                                    .ok_or(RoundError::InvalidTiming)?,
+                            )
+                }
                 (
                     RoundCause::Command {
                         command: RoundCommand::Start { .. },
@@ -288,7 +323,7 @@ impl RoundEvent {
                     S::Announcing,
                     S::ShowingResult,
                 ) => {
-                    voice_job_id == &after.round_id
+                    before.voice_job_id() == Some(voice_job_id)
                         && *status != VoiceCompletion::Queued
                         && after.voice_status == Some(*status)
                         && (*status != VoiceCompletion::TimedOut
@@ -364,7 +399,7 @@ impl RoundEvent {
             }
             if before.result.is_some()
                 && (after.result != before.result
-                    || after.voice_deadline != before.voice_deadline
+                    || (!replaying && after.voice_deadline != before.voice_deadline)
                     || after.closed_at != before.closed_at)
             {
                 return Err(RoundError::InvalidEvent);

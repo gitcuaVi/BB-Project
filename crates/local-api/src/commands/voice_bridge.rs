@@ -12,7 +12,7 @@ use crate::voice::{
 use live_quiz_domain::{RoundId, SessionId};
 use live_quiz_voice_runtime::{
     Announcement, ArtifactState, JobId, JobStatus, PlaybackObservation as QueueObservation,
-    SpeechSynthesizer, VoiceQueue, encode_wav,
+    SpeechSynthesizer, VoiceJobRequest, VoiceQueue, encode_wav,
 };
 use serde_json::{Value, json};
 use std::sync::{
@@ -21,6 +21,13 @@ use std::sync::{
 };
 
 pub(crate) type SharedQueue = Arc<Mutex<VoiceQueue>>;
+
+pub(crate) struct AnnouncingVoice {
+    pub(crate) job_id: String,
+    pub(crate) round_id: String,
+    pub(crate) session_id: String,
+    pub(crate) announcement: Announcement,
+}
 
 pub(crate) fn lock(queue: &SharedQueue) -> MutexGuard<'_, VoiceQueue> {
     queue.lock().unwrap_or_else(PoisonError::into_inner)
@@ -50,6 +57,7 @@ impl VoiceBridge {
             .spawn(move || {
                 // Kết thúc khi worker (và bridge) bị drop.
                 while let Ok((id, announcement)) = jobs.recv() {
+                    // Skip buffered requests retired by an Engine timeout/cancel.
                     if !lock(&provider_queue)
                         .job(&id)
                         .is_some_and(|job| job.status == JobStatus::Generating)
@@ -73,25 +81,28 @@ impl VoiceBridge {
         })
     }
 
-    /// Đồng bộ queue với state vòng của Engine. `announcing` là `(round_id, session, text)` của
-    /// vòng đang công bố, nếu có.
-    pub(crate) fn sync(
-        &self,
-        announcing: Option<(String, String, live_quiz_voice_runtime::Announcement)>,
-    ) -> Option<JobId> {
+    /// Synchronize the current Engine job; round identity is independent from replay identity.
+    pub(crate) fn sync(&self, announcing: Option<AnnouncingVoice>) -> Option<JobId> {
         let mut queue = lock(&self.queue);
-        let current = announcing.as_ref().map(|(round, _, _)| round.clone());
+        let current = announcing.as_ref().map(|voice| voice.job_id.clone());
         // Engine đã rời announcing (timeout/cancel/abort): owner xử lý trước ACK đến muộn.
         for job in queue.open_jobs() {
             if Some(job.as_str()) != current.as_deref() {
                 queue.time_out(&job);
             }
         }
-        if let Some((round, session, announcement)) = announcing {
-            if let Ok(id) = JobId::new(round.clone()) {
+        if let Some(voice) = announcing {
+            if let (Ok(id), Ok(root)) = (JobId::new(voice.job_id), JobId::new(&voice.round_id)) {
                 if matches!(queue.artifact(&id), ArtifactState::Unknown) {
                     // Full chỉ xảy ra khi provider kẹt; Engine timeout vẫn kết thúc vòng.
-                    let _ = queue.enqueue(id, session, round, announcement);
+                    let replay_of = (id != root).then_some(root);
+                    let _ = queue.enqueue_job(VoiceJobRequest {
+                        id,
+                        session_id: voice.session_id,
+                        round_id: voice.round_id,
+                        announcement: voice.announcement,
+                        replay_of,
+                    });
                 }
             }
         }
@@ -101,6 +112,7 @@ impl VoiceBridge {
             }
         }
         queue.start_next();
+        // Retry notification after a store error, only for the current announcing job.
         queue
             .last_finished()
             .filter(|job| {
@@ -128,8 +140,16 @@ impl VoiceBridge {
         lock(&self.queue).observe(id, observation)
     }
 
-    pub(crate) fn cancel(&self, id: &JobId) {
-        lock(&self.queue).cancel(id);
+    pub(crate) fn cancel_round(&self, round: &RoundId) {
+        let mut queue = lock(&self.queue);
+        for id in queue.open_jobs() {
+            if queue
+                .job(&id)
+                .is_some_and(|job| job.round_id == round.as_str())
+            {
+                queue.cancel(&id);
+            }
+        }
     }
 
     /// `voice` entity của game-view.
@@ -261,15 +281,21 @@ mod tests {
         });
         let (results, generated) = sync_channel(8);
         let bridge = VoiceBridge::spawn(provider.clone(), results, 2)?;
-        let _ = bridge.sync(Some(("round-0".into(), "session".into(), text.clone())));
+        let _ = bridge.sync(Some(AnnouncingVoice {
+            job_id: "round-0".into(),
+            round_id: "round-0".into(),
+            session_id: "session".into(),
+            announcement: text.clone(),
+        }));
         entered.recv_timeout(Duration::from_secs(2))?;
         for round in 1..=3 {
             let _ = bridge.sync(None);
-            let failed = bridge.sync(Some((
-                format!("round-{round}"),
-                "session".into(),
-                text.clone(),
-            )));
+            let failed = bridge.sync(Some(AnnouncingVoice {
+                job_id: format!("round-{round}"),
+                round_id: format!("round-{round}"),
+                session_id: "session".into(),
+                announcement: text.clone(),
+            }));
             assert_eq!(failed.is_some(), round == 3);
         }
         let saturated_status = bridge.view()["current_job"]["status"].clone();

@@ -30,7 +30,8 @@ Quyết định và policy pause/complete/abort, inclusive deadline, skip và re
 | accepting_answers | poll vượt answer deadline hoặc Close | scoring, ngừng nhận answer |
 | scoring | poll | announcing, Domain chấm và commit settlement/leaderboard/voice job/audit nguyên tử |
 | announcing | voice completed/failed/cancelled hoặc timeout | showing_result, giữ nguyên result |
-| announcing | CancelVoice command (03.06) | showing_result, cancelled hoặc timed_out theo deadline; durable receipt, giữ result/score |
+| announcing | CancelVoice command (03.06) | showing_result, cancelled hoặc timed_out theo deadline, durable receipt; không đổi result/score |
+| showing_result | ReplayVoice command (03.07), session active | announcing, job ID/deadline mới, durable receipt; giữ result/score/answer window |
 | preparing / countdown / accepting_answers / scoring | Skip | idle, tiêu thụ câu/round number, không award/result |
 | Vòng chưa chốt | AbortSession | idle và aborted, round stop/lifecycle/final snapshot cùng transaction |
 | announcing | AbortSession | showing_result và aborted, cancel voice, giữ điểm đã commit |
@@ -48,6 +49,8 @@ Round audit có sequence/checksum và causal lifecycle revision; lifecycle snaps
 03.05 bổ sung explicit RecoveryContinued: cùng round stop behavior với Abort ở bảng trên nhưng giữ session active. Vòng chưa chốt → idle skipped, announcing → showing_result/cancelled voice giữ điểm; không resume timer/buffer cũ. Xem [recovery transition table](./05-recovery.md).
 
 ## Overlay behavior
+
+03.07: showing_result → announcing khi replay vẫn hiển thị cùng result và không mở timer đáp án. Voice job ID mới được phát một lần khi có playing delta; callback/status terminal của job cũ không dừng replay. Snapshot/reconnect không tự phát audio. Explicit replay có thể dùng epoch mới sau restart khi vòng đã kết thúc hoặc đã xử lý recovery; không tự resume audio cũ.
 
 | RoundView | Nội dung được render |
 |---|---|

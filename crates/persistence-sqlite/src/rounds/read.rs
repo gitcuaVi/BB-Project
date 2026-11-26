@@ -54,6 +54,7 @@ pub(crate) fn load(
         .query(params![id.as_str(), MAX_JSON_BYTES as i64])
         .map_err(|source| PersistenceError::sql("read round audit", source))?;
     let mut previous: Option<RoundCheckpoint> = None;
+    let mut voices = std::collections::BTreeMap::new();
     while let Some(row) = rows
         .next()
         .map_err(|source| PersistenceError::sql("read round event", source))?
@@ -82,10 +83,17 @@ pub(crate) fn load(
         event
             .validate_after(previous.as_ref())
             .map_err(|source| PersistenceError::RoundLifecycle { source })?;
+        if let (Some(job), Some(status)) = (round.voice_job_id(), round.voice_status()) {
+            voices.insert(
+                job.as_str().to_owned(),
+                (round.round_id().as_str().to_owned(), status),
+            );
+        }
         previous = Some(round.clone());
     }
     if let Some(round) = &previous {
         validate_projection(connection, round)?;
+        validate_voices(connection, id, &voices)?;
         validate_board(connection, round)?;
     } else {
         let exists: bool = connection
@@ -115,14 +123,46 @@ fn validate_projection(
             operation: "round metadata differs from audit",
         });
     }
-    if let Some(status) = round.voice_status() {
-        let matches:bool=connection.query_row("SELECT EXISTS(SELECT 1 FROM voice_jobs WHERE voice_job_id=?1 AND session_id=?2 AND round_id=?1 AND status=?3)",params![round.round_id().as_str(),round.session_id().as_str(),status.as_str()],|row|row.get(0))
-            .map_err(|source|PersistenceError::sql("verify round voice status",source))?;
-        if !matches {
+    Ok(())
+}
+fn validate_voices(
+    connection: &Connection,
+    session: &SessionId,
+    expected: &std::collections::BTreeMap<
+        String,
+        (String, live_quiz_game_engine::rounds::VoiceCompletion),
+    >,
+) -> Result<(), PersistenceError> {
+    let mut statement = connection
+        .prepare("SELECT voice_job_id,round_id,status FROM voice_jobs WHERE session_id=?1")
+        .map_err(|source| PersistenceError::sql("prepare voice projection validation", source))?;
+    let rows = statement
+        .query_map([session.as_str()], |row| {
+            Ok((
+                row.get::<_, String>(0)?,
+                row.get::<_, String>(1)?,
+                row.get::<_, String>(2)?,
+            ))
+        })
+        .map_err(|source| PersistenceError::sql("read voice projections", source))?;
+    let mut count = 0;
+    for row in rows {
+        let (job, round, status) =
+            row.map_err(|source| PersistenceError::sql("decode voice projection", source))?;
+        if !expected
+            .get(&job)
+            .is_some_and(|(root, completion)| root == &round && completion.as_str() == status)
+        {
             return Err(PersistenceError::RecoveryIntegrity {
                 operation: "voice job differs from round audit",
             });
         }
+        count += 1;
+    }
+    if count != expected.len() {
+        return Err(PersistenceError::RecoveryIntegrity {
+            operation: "voice job missing from projection",
+        });
     }
     Ok(())
 }

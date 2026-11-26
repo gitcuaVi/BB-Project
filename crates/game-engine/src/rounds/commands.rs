@@ -119,6 +119,7 @@ impl<S: RoundStore> SessionEngine<S> {
                         closed_at: None,
                         voice_deadline: None,
                         voice_status: None,
+                        replay_voice_job_id: None,
                         result: None,
                         leaderboard: self.leaderboard.snapshot(),
                         skipped: false,
@@ -133,10 +134,11 @@ impl<S: RoundStore> SessionEngine<S> {
                     return Err(RoundError::WrongRound.into());
                 }
                 let skipping = matches!(command, RoundCommand::Skip { .. });
+                let replaying = matches!(command, RoundCommand::ReplayVoice { .. });
                 if self.round.recovery_required && !skipping {
                     return Err(RoundError::RecoveryRequired.into());
                 }
-                if !skipping {
+                if !skipping && (!replaying || before.epoch == clock.epoch) {
                     check_clock(before, &clock)?;
                 }
                 let mut checkpoint = before.clone();
@@ -149,6 +151,24 @@ impl<S: RoundStore> SessionEngine<S> {
                 };
                 checkpoint.leaderboard = self.leaderboard.snapshot();
                 let kind = match command {
+                    RoundCommand::ReplayVoice { ref command_id, .. } => {
+                        if before.state != RoundState::ShowingResult {
+                            return Err(RoundError::InvalidState.into());
+                        }
+                        checkpoint.state = RoundState::Announcing;
+                        checkpoint.epoch = clock.epoch.clone();
+                        checkpoint.last_monotonic = clock.now;
+                        checkpoint.replay_voice_job_id =
+                            Some(RoundId::new(command_id.as_str()).map_err(RoundError::from)?);
+                        checkpoint.voice_status = Some(VoiceCompletion::Queued);
+                        checkpoint.voice_deadline = Some(
+                            clock
+                                .now
+                                .checked_add(checkpoint.timing.voice_timeout_ms)
+                                .ok_or(RoundError::InvalidTiming)?,
+                        );
+                        RoundEventKind::VoiceReplayed
+                    }
                     RoundCommand::Start { .. } => {
                         if before.state != RoundState::Preparing {
                             return Err(RoundError::InvalidState.into());

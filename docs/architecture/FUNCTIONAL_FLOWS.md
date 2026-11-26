@@ -110,7 +110,11 @@ RoundResult + leaderboard + VoiceJob queued + round audit committed atomically
 
 Nếu OpenAI lỗi: local TTS → prerecorded clip → skip voice sau timeout. RoundResult không thay đổi. 03.02 đã có job/status/ack/timeout: stale/duplicate ack không chuyển lại state, ack sau deadline được normalize timed_out kể cả chưa poll. Việc tạo/phát audio và fallback thuộc module 10; UI chỉ render Engine state.
 
-Contract prerequisite 00.05 đã chốt complete WAV PCM16 mono 24 kHz ≤30 giây và manifest/started-completed-failed ACK. Producer phải ready immutable artifact trước playing delta; authenticated overlay fetch audio bằng derived job path, kiểm manifest/header/bytes/hash rồi báo ACK. Client UTC/elapsed không sửa deadline/result, stale/duplicate/terminal ACK không chuyển job lần hai. Runtime queue, auth, route 05.01c và Overlay Blob/CSP/ACK integration chưa triển khai; audio endpoint hiện vẫn 503. Xem [voice playback v1](../../contracts/events/voice-playback.v1.md), [ADR 0020](../decisions/0020-voice-playback-contract.md).
+03.06: `cancel_voice` đi qua Engine round command journal, ghi receipt/voice status/checkpoint nguyên tử trước khi dừng queue. Retry sau restart trả duplicate, không tự phát lại audio hoặc dừng voice của vòng mới; ID thay round/expected round state là conflict. Overlay nhận terminal status, dừng audio rồi render showing_result. Xem [ADR 0027](../decisions/0027-durable-voice-cancel-command.md).
+
+03.07: `replay_voice` trên showing_result → Engine ghi VoiceReplayed + job queued mới + receipt/snapshot nguyên tử → announcing với deadline mới → provider/Overlay phát và ACK theo job ID mới → showing_result. RoundResult/leaderboard/cửa sổ đáp án giữ nguyên. Job đầu dùng round ID, replay dùng command ID; ACK lần trước không kết thúc replay. Retry/restart không tự tạo audio; vòng announcing khôi phục vẫn phải xử lý recovery, explicit replay sau đó có thể dùng epoch mới. Xem [ADR 0028](../decisions/0028-durable-voice-replay.md).
+
+Contract prerequisite 00.05 đã chốt complete WAV PCM16 mono 24 kHz ≤30 giây và manifest/started-completed-failed ACK. Producer phải ready immutable artifact trước playing delta; authenticated overlay fetch audio bằng derived job path, kiểm manifest/header/bytes/hash rồi báo ACK. Client UTC/elapsed không sửa deadline/result, stale/duplicate/terminal ACK không chuyển job lần hai. Runtime queue/auth/route/Overlay ACK đã có ở 05.01c/07.05/10.04b; endpoint chỉ 503 khi embedding app chưa cắm voice. Windows TTS/fallback 10.05 đã có, browser/OBS audio thật vẫn cần nghiệm thu. Xem [voice playback v1](../../contracts/events/voice-playback.v1.md), [ADR 0020](../decisions/0020-voice-playback-contract.md).
 
 ## 7. Overlay reconnect
 
@@ -171,8 +175,6 @@ CompleteSession command
 ```
 
 Local persistence 02.04 không lưu raw chat; raw-comment window mặc định 0 không bật storage. Maintenance batch dùng cutoff UTC được inject, chỉ xóa trọn phiên completed/aborted cùng children và giữ active/paused để không phá recovery. Export lịch sử dùng allowlist và read transaction; manual delete/reset phải chờ Engine kết thúc phiên. Xem [ADR 0012](../decisions/0012-local-retention-privacy.md).
-
-03.06: `cancel_voice` đi qua Engine round command journal, ghi receipt/voice status/checkpoint nguyên tử trước khi dừng queue. Retry sau restart trả duplicate, không tự phát lại audio hoặc dừng voice của vòng mới; ID thay round/expected round state là conflict. Overlay nhận terminal status, dừng audio rồi render showing_result. Xem [ADR 0027](../decisions/0027-durable-voice-cancel-command.md).
 
 ## Tài liệu liên quan
 

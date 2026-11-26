@@ -198,7 +198,10 @@ impl<S: RoundStore> SessionEngine<S> {
                 (
                     RoundEventKind::VoiceFinished,
                     RoundCause::Voice {
-                        voice_job_id: before.round_id.clone(),
+                        voice_job_id: before
+                            .voice_job_id()
+                            .ok_or(RoundError::InvalidCheckpoint)?
+                            .clone(),
                         status: VoiceCompletion::TimedOut,
                     },
                 )
@@ -223,7 +226,7 @@ impl<S: RoundStore> SessionEngine<S> {
         let Some(before) = self.round.checkpoint.as_ref() else {
             return Ok(None);
         };
-        if before.round_id() != job
+        if before.voice_job_id() != Some(job)
             || before.state != RoundState::Announcing
             || self
                 .current
@@ -315,5 +318,6 @@ pub(super) fn clear_unscored(round: &mut RoundCheckpoint) {
     round.closed_at = None;
     round.voice_deadline = None;
     round.voice_status = None;
+    round.replay_voice_job_id = None;
     round.result = None;
 }
