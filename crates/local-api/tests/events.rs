@@ -1,5 +1,9 @@
 //! PlatformEvent ingress qua `POST /control/events` vào Engine thật: dedup, cửa sổ đáp án và
 //! chấm điểm do Engine/Domain quyết định.
+#[path = "events/reconnect.rs"]
+mod reconnect;
+#[path = "../../connector-core/tests/support/scripted_connector.rs"]
+mod scripted_connector;
 mod support;
 use serde_json::{Value, json};
 use support::*;

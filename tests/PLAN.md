@@ -15,7 +15,7 @@
 - [x] Simulator → Engine → Overlay production, có người thắng và điểm sau khi tải lại. [15.02c](./plans/06-simulator-overlay.md)
 - [x] Engine → Voice → Overlay audio ACK trên Chromium headless, gồm replay và tải lại trang. [15.02a](./plans/02-browser-voice.md)
 - [x] OBS Browser Source nhận hình và audio trên mixer, Engine nhận ACK cho clip đầu và replay. [15.02b](./plans/03-obs-browser-source.md)
-- [ ] Connector reconnect → no duplicate score.
+- [x] Connector reconnect phát lại lô chưa commit cursor, không tính trùng điểm. [15.02d](./plans/07-connector-reconnect.md)
 - [ ] Cloud sync interrupted → old package preserved.
 
 ### 15.03 — Load/endurance tests
