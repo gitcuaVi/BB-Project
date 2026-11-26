@@ -23,7 +23,7 @@
 - [ ] 100 events/giây trong 60 giây.
 - [ ] Burst 1.000 comment/2 giây.
 - [ ] 10.000 users/session mô phỏng.
-- [ ] Overlay soak 4 giờ.
+- [ ] Overlay soak 4 giờ. Đã có harness [15.03a](./plans/04-obs-soak.md).
 
 ### 15.04 — Security/recovery tests
 

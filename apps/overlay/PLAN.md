@@ -18,7 +18,7 @@ Render giao diện 9:16 trong OBS Browser Source, đồng bộ hoàn toàn từ 
 - Reconnect không mất state.
 - Không render raw HTML từ platform.
 - Smoke test Browser Source 1080×1920 với hình và tín hiệu audio trong OBS đã đạt. [15.02b](../../tests/plans/03-obs-browser-source.md)
-- Chạy ổn định 4 giờ trong OBS còn chờ nghiệm thu 15.03.
+- Chạy ổn định 4 giờ trong OBS còn chờ nghiệm thu với [harness 15.03a](../../tests/plans/04-obs-soak.md).
 
 ## Tài liệu liên quan
 

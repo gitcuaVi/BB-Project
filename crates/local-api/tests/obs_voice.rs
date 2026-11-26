@@ -1,5 +1,7 @@
 //! 15.02b Windows smoke test for the OBS audio mixer and Browser Source.
 #![cfg(windows)]
+#[path = "obs_voice/soak.rs"]
+mod soak;
 mod support;
 
 use base64::{Engine as _, engine::general_purpose::STANDARD};
@@ -111,6 +113,25 @@ struct ObsClient {
     has_audio_peak: bool,
     quiet_samples: u8,
 }
+
+#[derive(Debug)]
+struct ObsRequestFailure {
+    method: String,
+    code: u64,
+}
+
+impl std::fmt::Display for ObsRequestFailure {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            formatter,
+            "OBS rejected {}: status {}",
+            self.method, self.code
+        )
+    }
+}
+
+impl std::error::Error for ObsRequestFailure {}
+
 impl ObsClient {
     async fn connect(process: &mut PortableObs, port: u16, password: &str) -> TestResult<Self> {
         let endpoint = format!("ws://127.0.0.1:{port}");
@@ -218,17 +239,45 @@ impl ObsClient {
                 let response = &message["d"];
                 if message["op"] == 7 && response["requestId"] == id {
                     if response["requestStatus"]["result"] != true {
-                        return Err(format!(
-                            "OBS rejected {method}: status {}",
-                            response["requestStatus"]["code"]
-                        )
-                        .into());
+                        let code = response["requestStatus"]["code"]
+                            .as_u64()
+                            .ok_or("Missing OBS request status code")?;
+                        return Err(Box::<dyn std::error::Error>::from(ObsRequestFailure {
+                            method: method.into(),
+                            code,
+                        }));
                     }
                     return Ok(response["responseData"].clone());
                 }
             }
         })
         .await?
+    }
+
+    async fn wait_for_program_scene(&mut self) -> TestResult<String> {
+        timeout(Duration::from_secs(15), async {
+            loop {
+                match self.request("GetCurrentProgramScene", json!({})).await {
+                    Ok(scene) => {
+                        return scene["currentProgramSceneName"]
+                            .as_str()
+                            .map(str::to_owned)
+                            .ok_or_else(|| "No OBS program scene".into());
+                    }
+                    // WebSocket starts before OBS finishes loading the scene collection.
+                    Err(error)
+                        if error
+                            .downcast_ref::<ObsRequestFailure>()
+                            .is_some_and(|failure| failure.code == 207) =>
+                    {
+                        sleep(Duration::from_millis(100)).await;
+                    }
+                    Err(error) => return Err(error),
+                }
+            }
+        })
+        .await
+        .map_err(|_| "OBS did not finish loading the scene collection")?
     }
 
     async fn wait_for_picture(&mut self) -> TestResult {
@@ -285,24 +334,16 @@ impl ObsClient {
     }
 }
 
-#[tokio::test]
-#[ignore = "Requires Windows OBS Studio, a desktop session and the built Overlay bundle"]
-async fn obs_browser_source_outputs_audio_and_acknowledges_original_and_replay() -> TestResult {
+async fn start_obs(directory: &Path) -> TestResult<(PortableObs, ObsClient, Harness)> {
     let installation = PathBuf::from(
         std::env::var_os("LQS_TEST_OBS_ROOT")
             .ok_or("Set LQS_TEST_OBS_ROOT to the OBS installation directory")?,
     );
-    let directory = tempfile::tempdir()?;
     let mut random = [0; 32];
     getrandom::fill(&mut random).map_err(|_| "Could not generate temporary OBS credentials")?;
     let password = STANDARD.encode(random);
     let port = TcpListener::bind("127.0.0.1:0")?.local_addr()?.port();
-    let mut process = launch(
-        &installation,
-        &directory.path().join("obs"),
-        port,
-        &password,
-    )?;
+    let mut process = launch(&installation, &directory.join("obs"), port, &password)?;
     let mut obs = ObsClient::connect(&mut process, port, &password).await?;
     let bundle = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../apps/overlay/dist");
     let provider = FallbackSynthesizer::new(
@@ -311,12 +352,23 @@ async fn obs_browser_source_outputs_audio_and_acknowledges_original_and_replay()
         BreakerPolicy::default(),
         Arc::new(|| 0),
     );
-    let harness = Harness::start_with_overlay(
-        directory.path(),
-        Arc::new(provider),
-        OverlayAssets::load(&bundle)?,
-    )
-    .await?;
+    let harness =
+        Harness::start_with_overlay(directory, Arc::new(provider), OverlayAssets::load(&bundle)?)
+            .await?;
+    let scene = obs.wait_for_program_scene().await?;
+    obs.request("CreateInput", json!({
+        "sceneName":scene,"inputName":INPUT,"inputKind":"browser_source","sceneItemEnabled":true,
+        "inputSettings":{"url":format!("http://{}/overlay/?token={}&client=overlay-1",harness.address,harness.overlay),
+        "width":1080,"height":1920,"reroute_audio":true}
+    })).await?;
+    Ok((process, obs, harness))
+}
+
+#[tokio::test]
+#[ignore = "Requires Windows OBS Studio, a desktop session and the built Overlay bundle"]
+async fn obs_browser_source_outputs_audio_and_acknowledges_original_and_replay() -> TestResult {
+    let directory = tempfile::tempdir()?;
+    let (process, mut obs, harness) = start_obs(directory.path()).await?;
     harness.command(start_session("session-1")).await?;
     harness
         .command(command(
@@ -336,15 +388,6 @@ async fn obs_browser_source_outputs_audio_and_acknowledges_original_and_replay()
         ))
         .await?;
     assert_eq!(started["outcome"], "accepted");
-    let scene = obs.request("GetCurrentProgramScene", json!({})).await?;
-    let scene = scene["currentProgramSceneName"]
-        .as_str()
-        .ok_or("No OBS program scene")?;
-    obs.request("CreateInput", json!({
-        "sceneName":scene,"inputName":INPUT,"inputKind":"browser_source","sceneItemEnabled":true,
-        "inputSettings":{"url":format!("http://{}/overlay/?token={}&client=overlay-1",harness.address,harness.overlay),
-        "width":1080,"height":1920,"reroute_audio":true}
-    })).await?;
     obs.wait_for_picture().await?;
     let db = rusqlite::Connection::open(directory.path().join("local.sqlite"))?;
     harness.clock.advance(3100);

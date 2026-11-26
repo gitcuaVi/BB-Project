@@ -10,7 +10,7 @@
 
 ```powershell
 $env:LQS_TEST_OBS_ROOT = 'C:/Program Files/obs-studio'
-cargo test -p live-quiz-local-api --test obs_voice --locked -- --ignored
+cargo test -p live-quiz-local-api --test obs_voice obs_browser_source_outputs_audio_and_acknowledges_original_and_replay --locked -- --ignored
 ```
 
 Bài test sao chép OBS sang thư mục tạm và chạy với `--portable`. WebSocket test có mật khẩu ngẫu nhiên và được truy cập từ loopback. Scene và Browser Source được tạo trong bản portable, chỉ phục vụ bài test. Bài test đo mixer qua `InputVolumeMeters`, kết thúc tiến trình portable và giải phóng thư mục tạm.
