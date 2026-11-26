@@ -310,27 +310,48 @@ impl ObsClient {
 
     async fn wait_for_voice(&mut self, db: &rusqlite::Connection, job: &str) -> TestResult {
         use rusqlite::OptionalExtension;
-        timeout(Duration::from_secs(15), async {
+        let read_status = || -> rusqlite::Result<Option<String>> {
+            db.query_row(
+                "SELECT status FROM voice_jobs WHERE voice_job_id=?1",
+                [job],
+                |row| row.get(0),
+            )
+            .optional()
+        };
+        let mut status_poll = tokio::time::interval(Duration::from_millis(100));
+        status_poll.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+        let observation = timeout(Duration::from_secs(15), async {
             loop {
-                let status: Option<String> = db
-                    .query_row(
-                        "SELECT status FROM voice_jobs WHERE voice_job_id=?1",
-                        [job],
-                        |row| row.get(0),
-                    )
-                    .optional()?;
-                match status.as_deref() {
+                match read_status()?.as_deref() {
                     Some("completed") if self.has_audio_peak => return Ok(()),
                     None | Some("queued" | "completed") => {}
-                    Some(status) => return Err(format!("OBS voice ended as {status}").into()),
+                    Some(status) => {
+                        return Err(format!(
+                            "OBS voice ended as {status} for {job} (mixer_peak={})",
+                            self.has_audio_peak
+                        )
+                        .into());
+                    }
                 }
-                self.receive().await?;
+                tokio::select! {
+                    message = self.receive() => { message?; }
+                    _ = status_poll.tick() => {}
+                }
             }
         })
-        .await
-        .map_err(|_| {
-            format!("OBS did not produce both audio signal and completion ACK for {job}")
-        })?
+        .await;
+        match observation {
+            Ok(result) => result,
+            Err(_) => {
+                let status = read_status()?;
+                Err(format!(
+                    "OBS voice observation expired for {job} (mixer_peak={}, sqlite_status={})",
+                    self.has_audio_peak,
+                    status.as_deref().unwrap_or("missing"),
+                )
+                .into())
+            }
+        }
     }
 }
 
@@ -346,15 +367,20 @@ async fn start_obs(directory: &Path) -> TestResult<(PortableObs, ObsClient, Harn
     let mut process = launch(&installation, &directory.join("obs"), port, &password)?;
     let mut obs = ObsClient::connect(&mut process, port, &password).await?;
     let bundle = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../apps/overlay/dist");
+    let isolated_bundle = directory.join("overlay-dist");
+    copy_directory(&bundle, &isolated_bundle)?;
     let provider = FallbackSynthesizer::new(
         None,
         ClipLibrary::chimes(),
         BreakerPolicy::default(),
         Arc::new(|| 0),
     );
-    let harness =
-        Harness::start_with_overlay(directory, Arc::new(provider), OverlayAssets::load(&bundle)?)
-            .await?;
+    let harness = Harness::start_with_overlay(
+        directory,
+        Arc::new(provider),
+        OverlayAssets::load(&isolated_bundle)?,
+    )
+    .await?;
     let scene = obs.wait_for_program_scene().await?;
     obs.request("CreateInput", json!({
         "sceneName":scene,"inputName":INPUT,"inputKind":"browser_source","sceneItemEnabled":true,
