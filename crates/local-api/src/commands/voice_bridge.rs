@@ -41,6 +41,12 @@ pub(crate) struct VoiceBridge {
 }
 
 impl VoiceBridge {
+    pub(crate) fn cancel_all(&self) {
+        let mut queue = lock(&self.queue);
+        for id in queue.open_jobs() {
+            queue.cancel(&id);
+        }
+    }
     /// Thread provider: tạo audio tuần tự, gửi kết quả về worker qua `results`.
     pub(crate) fn spawn(
         synthesizer: Arc<dyn SpeechSynthesizer>,

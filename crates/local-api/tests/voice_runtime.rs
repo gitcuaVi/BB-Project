@@ -1,5 +1,7 @@
 //! 10.04b end-to-end: vòng chốt điểm → Voice Runtime tạo job/WAV → Overlay lấy artifact qua
 //! `/voice/*` → ACK → Engine kết thúc voice sớm hơn timeout; `cancel_voice` dừng giữa chừng.
+#[path = "voice_runtime/mute.rs"]
+mod mute;
 #[path = "voice_runtime/replay.rs"]
 mod replay;
 mod support;

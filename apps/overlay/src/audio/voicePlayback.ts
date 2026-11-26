@@ -9,8 +9,8 @@
  * - `completed`/`failed`/`cancelled`/`timed_out` dừng job đó (nếu đang phát) và bỏ khỏi hàng đợi.
  * - Emergency mute dừng mọi thứ và bỏ hàng đợi.
  *
- * Nguồn audio và acknowledgement playback started/completed chưa có contract (chờ 10.04), nên
- * module chỉ phát lệnh `start`/`stop` cho một `AudioOutput` do App cung cấp.
+ * Snapshot thay thế trạng thái đồng bộ: dừng audio cũ và xoá queue, kể cả khi job mới khác ID
+ * hoặc null. AudioOutput do App cung cấp tải artifact, phát và gửi ACK theo contract 00.05.
  */
 import type { VoiceJob } from "../contract/types.ts";
 
@@ -49,6 +49,13 @@ function startNext(state: PlaybackState, commands: PlaybackCommand[]): PlaybackS
 /** `source = "snapshot"` khi job đến từ snapshot (mới kết nối), `"delta"` khi là cập nhật trực tiếp. */
 export function observeVoiceJob(state: PlaybackState, job: VoiceJob | null, source: "snapshot" | "delta"): PlaybackTransition {
   const commands: PlaybackCommand[] = [];
+  if (source === "snapshot") {
+    if (state.playingJobId !== null) commands.push({ kind: "stop", jobId: state.playingJobId });
+    const handledJobIds = job !== null && (job.status === "playing" || FINISHED.has(job.status))
+      ? remember(state.handledJobIds, job.voice_job_id)
+      : state.handledJobIds;
+    return { state: { ...state, playingJobId: null, queue: [], handledJobIds }, commands };
+  }
   if (job === null) return { state, commands };
 
   if (FINISHED.has(job.status)) {
@@ -64,7 +71,7 @@ export function observeVoiceJob(state: PlaybackState, job: VoiceJob | null, sour
     return { state, commands };
   }
   const handled = remember(state.handledJobIds, job.voice_job_id);
-  if (source === "snapshot" || state.isMuted) {
+  if (state.isMuted) {
     return { state: { ...state, handledJobIds: handled }, commands };
   }
   const queued = { ...state, handledJobIds: handled, queue: [...state.queue, job.voice_job_id] };

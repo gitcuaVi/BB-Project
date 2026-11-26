@@ -88,10 +88,17 @@ Test `tests/events.rs` với Engine + SQLite thật kiểm:
 - Answer đúng được buffer; gửi lại cùng `event_id` trả duplicate; sai room trả `source_conflict`; JSON sai; token overlay bị 403; comment sau khi close bị reject.
 - Sau complete, người trả lời đúng có điểm còn probe sai có 0 điểm.
 
+### 05.05 — Emergency voice mute
+
+- [x] Control-only GET/POST, runtime ID/revision và bounded accepted receipts theo contract 00.06.
+- [x] Dừng queue/artifact trước callback Cancelled vào Engine; retry khi store lỗi, chặn synthesis/job mới khi mute và bỏ response/ACK muộn.
+- [x] Unmute không tự phát lại; schema-valid WebSocket và Overlay snapshot dừng stale audio sau reconnect/restart.
+
+[Plan 05.05](./plans/05-emergency-voice-mute.md) hoàn tất: 427 Rust workspace test và 131 Overlay test pass, fmt/Clippy/typecheck/lint/build sạch; không dependency/migration mới hoặc thay schema game-state v1.
+
 ## Trạng thái module
 
-
-05.01–05.04 và event ingress đã hoàn tất; replay/cancel voice có durable receipt từ 03.06–03.07 (2026-11-25). HTTP manifest/ACK/restart và schema-valid WebSocket replay đã có test. Composition Studio/recovery UI và nghiệm thu audio browser/OBS thực tế thuộc các gói tiếp theo.
+05.01–05.05 và event ingress đã hoàn tất; replay/cancel voice có durable receipt từ 03.06–03.07, emergency mute qua endpoint control riêng. HTTP manifest/ACK/restart/mute và schema-valid WebSocket đã có test. Composition Studio/recovery UI và nghiệm thu audio browser/OBS thực tế thuộc các gói tiếp theo.
 
 Nghiệm thu:
 

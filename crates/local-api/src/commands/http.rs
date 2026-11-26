@@ -17,7 +17,8 @@ use live_quiz_game_engine::ingestion::MAX_EVENT_BYTES;
 pub(crate) fn routes(api: Option<CommandApi>) -> Router {
     Router::new()
         .route("/control/commands", post(submit))
-        .with_state(api)
+        .with_state(api.clone())
+        .merge(super::mute_http::routes(api))
 }
 
 pub(crate) fn event_routes(api: Option<EventIngressApi>) -> Router {
@@ -26,7 +27,7 @@ pub(crate) fn event_routes(api: Option<EventIngressApi>) -> Router {
         .with_state(api)
 }
 
-fn require_control(auth: &LocalAuth, request: &Request) -> Result<(), StatusCode> {
+pub(super) fn require_control(auth: &LocalAuth, request: &Request) -> Result<(), StatusCode> {
     let bearer = bearer_from_headers(request.headers()).ok_or(StatusCode::UNAUTHORIZED)?;
     match auth.require(bearer, LocalRole::Control) {
         Ok(_) => Ok(()),

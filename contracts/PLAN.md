@@ -11,7 +11,7 @@
 3. [Game Snapshot và Overlay Delta](./plans/03-game-state.md)
 4. [Cloud Sync](./plans/04-cloud-sync.md)
 5. [x] [Voice audio và playback ACK](./plans/05-voice-playback.md) — prerequisite trích từ 10.04 để mở 05.01c/07.05.
-6. [x] [Emergency voice mute contract](./plans/06-emergency-voice-mute.md) — 00.06 schema/fixture/SDK/OpenAPI hoàn tất; implementation 05.05 đang thực hiện.
+6. [x] [Emergency voice mute contract](./plans/06-emergency-voice-mute.md) — 00.06 schema/fixture/SDK/OpenAPI và implementation 05.05/Overlay đã nghiệm thu tự động.
 
 ## Cấu trúc code dự kiến
 
@@ -28,7 +28,7 @@ contracts/
 
 - [x] Tất cả schema có `schema_version`.
 - [x] Có fixture hợp lệ và không hợp lệ.
-- [x] Rust/TypeScript/PHP validate cùng kết quả: 340 fixture trên 41 schema top-level khớp `expected_valid`.
+- [x] Rust/TypeScript/PHP validate cùng kết quả: 364 fixture trên 44 schema top-level khớp `expected_valid`.
 - [x] CI phát hiện breaking change không tăng major version: `npm run check:compat` + [compat/released-schemas.json](./compat/released-schemas.json).
 
 Generated types thuộc work package [13.01 contracts-ts](../packages/PLAN.md), không thuộc điều kiện đóng module này.

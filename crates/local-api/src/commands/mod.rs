@@ -2,6 +2,8 @@
 //! `game-command-result` v1. Chỉ control role; Engine chạy trên một worker thread duy nhất.
 mod http;
 mod ingress;
+mod mute;
+mod mute_http;
 #[cfg(test)]
 mod tests;
 mod voice_bridge;
@@ -163,6 +165,18 @@ pub(crate) enum SubmitError {
 }
 
 impl EngineHandle {
+    async fn mute_state(&self) -> Result<mute::MuteState, SubmitError> {
+        let (reply, receiver) = tokio::sync::oneshot::channel();
+        self.request(Request::MuteState { reply }, receiver).await
+    }
+    async fn set_voice_muted(
+        &self,
+        command: mute::MuteCommand,
+    ) -> Result<mute::MuteResult, SubmitError> {
+        let (reply, receiver) = tokio::sync::oneshot::channel();
+        self.request(Request::SetVoiceMuted { command, reply }, receiver)
+            .await
+    }
     /// Lỗi runtime gần nhất (poll timer hoặc `internal_error`), để Studio hiển thị health.
     pub fn last_runtime_error(&self) -> Option<String> {
         self.errors

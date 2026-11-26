@@ -10,9 +10,11 @@
 - [x] Không phát trùng voice_job_id.
 - [x] Replay 03.07: job ID mới trong cùng round phát một lần qua playing delta; status cũ không dừng replay, snapshot không tự phát; showing_result → announcing giữ result và không mở timer. 128 Overlay test pass, typecheck/lint/build sạch (2026-11-25).
 - [x] Effect đúng/sai/winner/gift có cooldown.
-- [!] Emergency mute. Logic dừng/xoá hàng đợi đã xong. **Bị chặn:** chưa có field/command nào trong contract để Studio bật mute tới Overlay.
+- [x] Emergency mute (00.06/05.05): control endpoint dừng queue/provider output và phát terminal voice status v1. Overlay dừng audio/fetch theo status; snapshot sau bỏ lỡ delta hoặc runtime restart còn dừng current audio/xóa queue kể cả job khác ID/null. Unmute cần job/replay mới. Không đổi schema game-view của consumer cũ.
 
 ## Nghiệm thu
+
+05.05 đã khép emergency mute qua server thật và schema-valid WebSocket. 131 Overlay tests pass, typecheck/lint/build sạch; 3 test bổ sung kiểm snapshot dừng stale audio khi job khác ID/null và cho generating snapshot phát ở playing delta tương lai. Chạy audio thực tế trong browser/OBS và endurance 4 giờ vẫn chưa nghiệm thu.
 
 - Audio job phát đúng thứ tự.
 - Reconnect không tự phát lại job đã completed.

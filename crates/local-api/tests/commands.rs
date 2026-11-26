@@ -292,16 +292,22 @@ async fn command_route_fails_closed_without_engine() -> TestResult {
     let serving = tokio::spawn(server.serve(async {
         let _ = receiver.await;
     }));
-    let mut stream = TcpStream::connect(address).await?;
-    stream
+    for (method, path) in [
+        ("POST", "/control/commands"),
+        ("GET", "/control/voice-mute"),
+        ("POST", "/control/voice-mute"),
+    ] {
+        let mut stream = TcpStream::connect(address).await?;
+        stream
         .write_all(
-            format!("POST /control/commands HTTP/1.1\r\nHost: {address}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n")
+            format!("{method} {path} HTTP/1.1\r\nHost: {address}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n")
                 .as_bytes(),
         )
         .await?;
-    let mut response = String::new();
-    stream.read_to_string(&mut response).await?;
-    assert!(response.starts_with("HTTP/1.1 503"), "{response}");
+        let mut response = String::new();
+        stream.read_to_string(&mut response).await?;
+        assert!(response.starts_with("HTTP/1.1 503"), "{response}");
+    }
     stop.send(()).map_err(|_| "shutdown")?;
     serving.await??;
     Ok(())

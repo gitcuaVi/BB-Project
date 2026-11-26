@@ -42,6 +42,28 @@ describe("effect scheduler", () => {
 });
 
 describe("voice playback decisions", () => {
+  it("stops stale audio and clears queued jobs when a mute snapshot replaces missed deltas", () => {
+    let transition = observeVoiceJob(initialPlaybackState, job("old-round", "playing"), "delta");
+    transition = observeVoiceJob(transition.state, job("queued-replay", "playing"), "delta");
+    transition = observeVoiceJob(transition.state, job("latest-round", "cancelled"), "snapshot");
+    expect(transition.commands).toEqual([{ kind: "stop", jobId: "old-round" }]);
+    expect(transition.state.playingJobId).toBeNull();
+    expect(transition.state.queue).toEqual([]);
+    expect(observeVoiceJob(transition.state, job("latest-round", "playing"), "delta").commands).toEqual([]);
+  });
+
+  it("stops playback on a new runtime snapshot with no current voice job", () => {
+    const started = observeVoiceJob(initialPlaybackState, job("old-runtime", "playing"), "delta");
+    const reset = observeVoiceJob(started.state, null, "snapshot");
+    expect(reset.commands).toEqual([{ kind: "stop", jobId: "old-runtime" }]);
+    expect(reset.state.playingJobId).toBeNull();
+  });
+
+  it("allows a generating snapshot job to start on a later live playing delta", () => {
+    const snapshot = observeVoiceJob(initialPlaybackState, job("new-job", "generating"), "snapshot");
+    expect(snapshot.commands).toEqual([]);
+    expect(observeVoiceJob(snapshot.state, job("new-job", "playing"), "delta").commands).toEqual([{ kind: "start", jobId: "new-job" }]);
+  });
   it("plays a new replay ID for the same round once and ignores late terminal updates", () => {
     let transition = observeVoiceJob(initialPlaybackState, job("round-1", "playing"), "delta");
     transition = observeVoiceJob(transition.state, job("round-1", "completed"), "delta");

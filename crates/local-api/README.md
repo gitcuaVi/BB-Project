@@ -205,6 +205,12 @@ Axum 0.8 (lock 0.8.9), Tokio 1 (lock 1.54.1), fs2 0.4 (lock 0.4.3) chỉ nằm �
 
 05.01b thêm Reqwest 0.12.28/Rustls cho bounded HTTPS streaming/DNS pinning và image 0.25.9 chỉ PNG/JPEG/WebP cho raster normalization. Axum query extraction và serde phục vụ query validation; các dependency này không đi vào Domain/Engine. Xem [Reqwest ClientBuilder](https://docs.rs/reqwest/0.12.28/reqwest/struct.ClientBuilder.html), [image limits](https://docs.rs/image/0.25.9/image/struct.Limits.html).
 
+## Emergency voice mute
+
+GET `/control/voice-mute` (control bearer) trả runtime_id/revision/is_muted. POST cùng path nhận VoiceMuteCommand v1 với command_id, runtime_id, expected_revision và boolean is_muted; MIME application/json, tối đa 4 KiB. Response no-store, business outcomes accepted/duplicate/rejected theo [contract](../../contracts/events/voice-mute.v1.md).
+
+Mute dừng queue/artifact trước callback Cancelled vào Engine và chặn job mới; lỗi store được ghi và callback retry khi poll. Overlay nhận terminal status v1. Unmute không resume audio, replay cần ID mới. Setting/receipt volatile, restart sinh runtime ID mới; client đọc GET lại và không apply reply revision cũ lên state mới hơn. CLI thiếu CommandApi vẫn trả 503.
+
 ## Tài liệu liên quan
 
 - [Module plan](./PLAN.md)

@@ -5,7 +5,7 @@
 - [x] Timeout budget theo job.
 - [x] Circuit breaker sau lỗi liên tiếp.
 - [x] Health state hiển thị trong Studio (API `health()`; UI thuộc Studio 08).
-- [x] Manual retry và emergency mute, ở phía runtime. Emergency mute trên Overlay vẫn chờ contract (07.05).
+- [x] Manual retry và provider mute trong `FallbackSynthesizer`; emergency mute toàn runtime/Overlay đã có qua control endpoint 05.05. UI đọc trạng thái mute runtime từ GET `/control/voice-mute`, tách khỏi health của provider.
 
 ## Nghiệm thu
 

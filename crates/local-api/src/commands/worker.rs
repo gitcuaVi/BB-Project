@@ -34,6 +34,13 @@ pub(crate) const RESULT_CACHE_ENTRIES: usize = 4096;
 const MAX_POLL_TRANSITIONS: usize = 8;
 
 pub(crate) enum Request {
+    MuteState {
+        reply: oneshot::Sender<super::mute::MuteState>,
+    },
+    SetVoiceMuted {
+        command: super::mute::MuteCommand,
+        reply: oneshot::Sender<super::mute::MuteResult>,
+    },
     Execute {
         command: ParsedCommand,
         reply: oneshot::Sender<Reply>,
@@ -125,6 +132,7 @@ pub(crate) struct Worker<S: EngineStore> {
     pub(crate) ingress: Option<super::ingress::ActiveIngress>,
     /// Voice runtime (10.04b); `None` khi không cấu hình provider.
     pub(crate) voice: Option<VoiceBridge>,
+    mute: super::mute::MuteControl,
 }
 
 /// (session, revision, round_sequence, answer đã nhận, số participant) và voice view. Answer,
@@ -144,6 +152,7 @@ pub(crate) struct WorkerParts<S: EngineStore> {
 
 impl<S: EngineStore> Worker<S> {
     pub(crate) fn new(parts: WorkerParts<S>, config: &CommandRuntimeConfig) -> Self {
+        let mute = super::mute::MuteControl::new(parts.epoch.clone());
         Self {
             engine: parts.engine,
             classify: parts.classify,
@@ -157,12 +166,29 @@ impl<S: EngineStore> Worker<S> {
             published: None,
             ingress: None,
             voice: parts.voice,
+            mute,
         }
     }
 
     /// Đồng bộ voice queue với vòng đang công bố (10.04b). Không có provider → không làm gì;
     /// Engine kết thúc announcing bằng timeout như trước.
     fn sync_voice(&mut self) {
+        if self.mute.is_muted() {
+            if let Some(bridge) = &self.voice {
+                bridge.cancel_all();
+            }
+            if let Ok(Some(round)) = self.engine.round_view() {
+                if round.round_state == RoundState::Announcing {
+                    if let Some(job) = round
+                        .voice_job_id
+                        .and_then(|id| JobId::new(id.as_str()).ok())
+                    {
+                        self.finish_voice(&job, VoiceCompletion::Cancelled);
+                    }
+                }
+            }
+            return;
+        }
         let Some(bridge) = &self.voice else {
             return;
         };
@@ -288,6 +314,15 @@ impl<S: EngineStore> Worker<S> {
         loop {
             let wait = poll_interval.saturating_sub(last_poll.elapsed());
             match receiver.recv_timeout(wait) {
+                Ok(Request::MuteState { reply }) => {
+                    let _ = reply.send(self.mute.state());
+                }
+                Ok(Request::SetVoiceMuted { command, reply }) => {
+                    let result = self.mute.apply(command);
+                    self.publish_if_changed();
+                    // An HTTP timeout discards only the receiver, not the accepted receipt.
+                    let _ = reply.send(result);
+                }
                 Ok(Request::Execute { command, reply }) => {
                     let outcome = self.execute(command);
                     // Delta phát trước khi trả kết quả để UI không thấy result trước state.
@@ -484,7 +519,7 @@ impl<S: EngineStore> Worker<S> {
                 round_id,
                 action: VoiceAction::Replay,
             } => {
-                if self.voice.is_none() && !registered {
+                if (self.voice.is_none() || self.mute.is_muted()) && !registered {
                     return Err(ErrorCode::VoiceUnavailable.into());
                 }
                 self.round(

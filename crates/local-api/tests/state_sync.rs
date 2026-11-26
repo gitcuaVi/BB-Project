@@ -1,6 +1,8 @@
 //! WebSocket state sync qua socket thật: mọi message server phát phải hợp lệ theo JSON Schema
 //! contract, sequence liên tục, reconnect replay đúng phần thiếu.
 mod support;
+#[path = "state_sync/voice_mute.rs"]
+mod voice_mute;
 #[path = "state_sync/voice_replay.rs"]
 mod voice_replay;
 use futures_util::{SinkExt, StreamExt};

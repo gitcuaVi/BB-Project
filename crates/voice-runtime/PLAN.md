@@ -18,6 +18,7 @@ Tạo một audio announcement cho mỗi kết quả vòng, phát vào OBS theo 
 - 10.03 bị chặn: chưa có OpenAI key/quyền chạy integration thật.
 - 10.04 hoàn tất queue/Engine/Local API, gồm replay durable 03.07: ID/root do Engine cấp, không phụ thuộc volatile history; ACK stale không kết thúc job mới. 420 Rust workspace test và 128 Overlay test pass.
 - 10.05 hoàn tất adapter Windows TTS, clip fallback, deadline, circuit breaker và giới hạn một primary call còn sống sau timeout/reset. Studio 08 sẽ sở hữu composition/settings. Audio thật trong OBS và chất lượng giọng tiếng Việt vẫn cần nghiệm thu trên máy có installed voice phù hợp.
+- 05.05 hoàn tất emergency mute toàn runtime/Overlay qua endpoint control riêng: queue dừng trước callback Engine, bỏ provider/ACK muộn, unmute không tự resume. 427 Rust workspace và 131 Overlay tests pass; xem [mute plan](../local-api/plans/05-emergency-voice-mute.md).
 
 ## Tiêu chí hoàn thành module
 

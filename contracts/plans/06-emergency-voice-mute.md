@@ -12,13 +12,13 @@
 
 - [x] Schema, valid/invalid fixtures, OpenAPI và [normative behavior](../events/voice-mute.v1.md).
 - [x] Generated SDK và contract tests TS/Rust/PHP, compatibility gate.
-- [ ] Worker/controller/auth routes và suppression queue/provider.
-- [ ] Tests mute playing/generating, late provider/ACK, new round/replay, unmute, restart/eviction/authorization, WebSocket và Overlay cancellation.
-- [ ] Plan/functional flow/ADR cập nhật.
+- [x] Worker/controller/auth routes và suppression queue/provider ([05.05](../../crates/local-api/plans/05-emergency-voice-mute.md)).
+- [x] Tests mute playing/generating, late provider/ACK, new round/replay, unmute, restart/eviction/authorization, WebSocket và Overlay cancellation.
+- [x] Plan/functional flow/[ADR 0029](../../docs/decisions/0029-runtime-voice-mute-control.md) cập nhật.
 
 ## Nghiệm thu contract 00.06
 
-3 schema mới, 24 fixtures mới: toàn bộ 364 fixture/44 schema được Ajv/Rust/PHP kiểm cùng expected_valid. 1003 TypeScript contract tests và 96 SDK tests pass; typecheck/drift và compatibility gate so với HEAD đạt. Không sửa schema game-command/game-state v1. Implementation 05.05 và nghiệm thu Overlay được theo dõi riêng trong các checkbox còn lại.
+3 schema mới, 24 fixtures mới: toàn bộ 364 fixture/44 schema được Ajv/Rust/PHP kiểm cùng expected_valid. 1003 TypeScript contract tests và 96 SDK tests pass; typecheck/drift và compatibility gate đạt. Không sửa schema game-command/game-state v1. Implementation 05.05 và Overlay hoàn tất: 427 Rust workspace test và 131 Overlay test pass, fmt/Clippy/typecheck/lint/build sạch. Chưa nghiệm thu audio browser/OBS thực tế hoặc Studio settings UI.
 
 ## Tài liệu liên quan
 

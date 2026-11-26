@@ -99,6 +99,8 @@ Workspace 393 test đạt.
 
 ## Nghiệm thu
 
+05.05 emergency mute do Engine worker sở hữu: cancel toàn bộ open queue job/artifact, không gửi synthesis request mới và kết thúc announcing bằng callback Cancelled. Provider response/ACK muộn bị bỏ; unmute không phục hồi audio cũ. Store lỗi vẫn giữ queue dừng và worker thử callback lại ở poll. Xem [mute plan](../../local-api/plans/05-emergency-voice-mute.md).
+
 - Hai kết quả liên tiếp không phát chồng nhau: có test ở queue (10.04a). Bridge Engine/Local API đã được kiểm ở 10.04b; nghiệm thu phát thật trong OBS vẫn chưa xong.
 - Overlay reconnect không phát lại completed job: Overlay 07.05 chỉ phát job chuyển `playing` qua delta; queue không phát lại job đã kết thúc.
 
