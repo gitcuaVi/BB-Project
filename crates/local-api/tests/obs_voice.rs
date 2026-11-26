@@ -280,17 +280,27 @@ impl ObsClient {
         .map_err(|_| "OBS did not finish loading the scene collection")?
     }
 
+    async fn capture_picture(
+        &mut self,
+        scale_to: Option<(u32, u32)>,
+    ) -> TestResult<image::RgbImage> {
+        let mut params = json!({"sourceName": INPUT, "imageFormat": "png"});
+        if let Some((width, height)) = scale_to {
+            params["imageWidth"] = json!(width);
+            params["imageHeight"] = json!(height);
+        }
+        let screenshot = self.request("GetSourceScreenshot", params).await?;
+        let png = screenshot["imageData"]
+            .as_str()
+            .and_then(|value| value.strip_prefix("data:image/png;base64,"))
+            .ok_or("Missing OBS screenshot")?;
+        Ok(image::load_from_memory(&STANDARD.decode(png)?)?.to_rgb8())
+    }
+
     async fn wait_for_picture(&mut self) -> TestResult {
         timeout(Duration::from_secs(20), async {
             loop {
-                let screenshot = self.request("GetSourceScreenshot", json!({
-                    "sourceName":INPUT,"imageFormat":"png","imageWidth":180,"imageHeight":320
-                })).await?;
-                let png = screenshot["imageData"]
-                    .as_str()
-                    .and_then(|value| value.strip_prefix("data:image/png;base64,"))
-                    .ok_or("Missing OBS screenshot")?;
-                let frame = image::load_from_memory(&STANDARD.decode(png)?)?.to_rgb8();
+                let frame = self.capture_picture(Some((180, 320))).await?;
                 // A loaded countdown frame contains readable light text over the dark overlay.
                 if frame
                     .pixels()
@@ -355,7 +365,10 @@ impl ObsClient {
     }
 }
 
-async fn start_obs(directory: &Path) -> TestResult<(PortableObs, ObsClient, Harness)> {
+async fn start_obs(
+    directory: &Path,
+    (width, height): (u32, u32),
+) -> TestResult<(PortableObs, ObsClient, Harness)> {
     let installation = PathBuf::from(
         std::env::var_os("LQS_TEST_OBS_ROOT")
             .ok_or("Set LQS_TEST_OBS_ROOT to the OBS installation directory")?,
@@ -385,7 +398,7 @@ async fn start_obs(directory: &Path) -> TestResult<(PortableObs, ObsClient, Harn
     obs.request("CreateInput", json!({
         "sceneName":scene,"inputName":INPUT,"inputKind":"browser_source","sceneItemEnabled":true,
         "inputSettings":{"url":format!("http://{}/overlay/?token={}&client=overlay-1",harness.address,harness.overlay),
-        "width":1080,"height":1920,"reroute_audio":true}
+        "width":width,"height":height,"reroute_audio":true}
     })).await?;
     Ok((process, obs, harness))
 }
@@ -393,8 +406,19 @@ async fn start_obs(directory: &Path) -> TestResult<(PortableObs, ObsClient, Harn
 #[tokio::test]
 #[ignore = "Requires Windows OBS Studio, a desktop session and the built Overlay bundle"]
 async fn obs_browser_source_outputs_audio_and_acknowledges_original_and_replay() -> TestResult {
+    check_browser_source((1080, 1920)).await
+}
+
+#[tokio::test]
+#[ignore = "Requires Windows OBS Studio, a desktop session and the built Overlay bundle"]
+async fn obs_browser_source_outputs_audio_and_acknowledges_original_and_replay_at_720p()
+-> TestResult {
+    check_browser_source((720, 1280)).await
+}
+
+async fn check_browser_source(dimensions: (u32, u32)) -> TestResult {
     let directory = tempfile::tempdir()?;
-    let (process, mut obs, harness) = start_obs(directory.path()).await?;
+    let (process, mut obs, harness) = start_obs(directory.path(), dimensions).await?;
     harness.command(start_session("session-1")).await?;
     harness
         .command(command(
@@ -415,6 +439,7 @@ async fn obs_browser_source_outputs_audio_and_acknowledges_original_and_replay()
         .await?;
     assert_eq!(started["outcome"], "accepted");
     obs.wait_for_picture().await?;
+    assert_eq!(obs.capture_picture(None).await?.dimensions(), dimensions);
     let db = rusqlite::Connection::open(directory.path().join("local.sqlite"))?;
     harness.clock.advance(3100);
     harness

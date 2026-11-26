@@ -69,7 +69,7 @@ async fn obs_browser_source_soak() -> TestResult {
     let duration = seconds("LQS_TEST_OBS_SOAK_SECONDS", 14_400, 86_400)?;
     let interval = seconds("LQS_TEST_OBS_SOAK_INTERVAL_SECONDS", 60, 600)?;
     let directory = tempfile::tempdir()?;
-    let (process, mut obs, harness) = start_obs(directory.path()).await?;
+    let (process, mut obs, harness) = start_obs(directory.path(), (1080, 1920)).await?;
     let database = rusqlite::Connection::open(directory.path().join("local.sqlite"))?;
     let started = Instant::now();
     let deadline = started + duration;

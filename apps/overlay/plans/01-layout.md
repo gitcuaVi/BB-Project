@@ -26,7 +26,7 @@
     - Prompt tối đa 4 dòng (line clamp), `overflow-wrap: anywhere`.
     - Tên game pack, tên người thắng, nhãn lựa chọn: một dòng, có ellipsis.
     - Ô chữ gợi ý tách theo grapheme, nên chữ có dấu tổ hợp vẫn là một ô.
-- **Còn cần kiểm tra trực quan** trong OBS với UI TikTok LIVE thật để chốt số px của preset `tiktok`. Máy hiện chưa có trình duyệt để chụp màn hình tự động; việc này gộp vào soak test 4 giờ của module.
+- OBS Browser Source đã render ở 1080×1920 và 720×1280 qua [15.02b](../../../tests/plans/03-obs-browser-source.md). Còn đối chiếu vùng an toàn của preset `tiktok` với giao diện TikTok LIVE thật.
 
 ## Tài liệu liên quan
 
