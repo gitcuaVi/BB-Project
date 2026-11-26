@@ -32,7 +32,7 @@ Tài liệu này là điểm bắt đầu cho toàn bộ quá trình code. Kiế
 | 07 `[~]` | OBS Overlay (07.01–07.05 xong phía Overlay; còn emergency mute chờ contract, audio e2e chờ Voice 10.04) | [apps/overlay/PLAN.md](./apps/overlay/PLAN.md) | Contracts, Local API |
 | 08 | Studio Desktop | [apps/studio/PLAN.md](./apps/studio/PLAN.md) | Local API, Overlay |
 | 09 | YouTube Connector | [crates/connector-youtube/PLAN.md](./crates/connector-youtube/PLAN.md) | Connector Core |
-| 10 `[~]` | Voice Runtime (10.01–10.02, 10.04 trừ replay, 10.05 trừ OS TTS; 10.03 bị chặn chờ OpenAI key) | [crates/voice-runtime/PLAN.md](./crates/voice-runtime/PLAN.md) | Game Engine, Overlay |
+| 10 `[~]` | Voice Runtime (10.01–10.02, 10.04 trừ replay, 10.05 Windows TTS hoàn tất; 10.03 bị chặn chờ OpenAI key) | [crates/voice-runtime/PLAN.md](./crates/voice-runtime/PLAN.md) | Game Engine, Overlay |
 | 11 | OBS Integration | [crates/obs-integration/PLAN.md](./crates/obs-integration/PLAN.md) | Studio, Voice Runtime |
 | 12 `[x]` | Cloud Core API | [services/core-api/PLAN.md](./services/core-api/PLAN.md) | Contracts |
 | 13 `[~]` | Shared UI/SDK | [packages/PLAN.md](./packages/PLAN.md) | Contracts, Overlay, Studio |
@@ -55,7 +55,7 @@ Tài liệu này là điểm bắt đầu cho toàn bộ quá trình code. Kiế
 - [ ] OAuth và YouTube streaming chat hoạt động.
 - [ ] Dedup/reconnect không chấm trùng.
 - [ ] OBS nhận overlay và âm thanh.
-- [ ] Voice đọc người thắng và có fallback. Đã có pipeline, template, fallback clip và circuit breaker; còn thiếu giọng đọc thật (OpenAI 10.03 hoặc OS TTS).
+- [ ] Voice đọc người thắng và có fallback. Đã có pipeline, template, Windows TTS, fallback clip và circuit breaker; còn composition Studio, installed voice tiếng Việt và nghiệm thu audio thật trong OBS. OpenAI 10.03 vẫn bị chặn.
 
 ### Milestone C — Kho nội dung cloud
 

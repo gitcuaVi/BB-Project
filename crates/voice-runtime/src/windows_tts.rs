@@ -1,0 +1,348 @@
+//! 10.05: offline Windows System.Speech adapter, isolated in a bounded child process.
+//! Only the static script is executable; announcement text travels through UTF-8 stdin.
+use crate::{Announcement, SpeechSynthesizer, SynthesisError};
+use std::time::Duration;
+
+/// SAPI voice adapter. Default selection requires an installed vi-VN voice; an explicit
+/// installed voice name may be supplied for preview/testing. No audio device is opened.
+#[derive(Clone)]
+pub struct WindowsTts {
+    timeout: Duration,
+    voice_name: Option<String>,
+}
+
+impl std::fmt::Debug for WindowsTts {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("WindowsTts")
+            .field("timeout", &self.timeout)
+            .field("has_explicit_voice", &self.voice_name.is_some())
+            .finish()
+    }
+}
+
+impl WindowsTts {
+    /// Set this budget below the outer fallback budget so the child is reaped first.
+    pub fn new(timeout: Duration, voice_name: Option<String>) -> Result<Self, SynthesisError> {
+        if timeout.is_zero()
+            || timeout > Duration::from_secs(30)
+            || voice_name.as_ref().is_some_and(|name| {
+                name.is_empty() || name.len() > 256 || name.chars().any(char::is_control)
+            })
+        {
+            return Err(SynthesisError::Unavailable);
+        }
+        Ok(Self {
+            timeout,
+            voice_name,
+        })
+    }
+}
+
+impl SpeechSynthesizer for WindowsTts {
+    fn synthesize(&self, announcement: &Announcement) -> Result<Vec<i16>, SynthesisError> {
+        #[cfg(windows)]
+        {
+            let mut command = process::powershell()?;
+            command.arg(include_str!("windows_tts.ps1"));
+            // Always override inherited configuration, including for default selection.
+            command.env("LQS_TTS_VOICE", self.voice_name.as_deref().unwrap_or(""));
+            process::run(command, announcement.text(), self.timeout)
+        }
+        #[cfg(not(windows))]
+        {
+            let _ = announcement;
+            Err(SynthesisError::Unavailable)
+        }
+    }
+
+    fn is_ai_voice(&self) -> bool {
+        // Keep the existing synthetic-voice disclosure visible for OS-generated speech.
+        true
+    }
+}
+
+#[cfg(any(windows, test))]
+fn decode_pcm(bytes: &[u8]) -> Result<Vec<i16>, SynthesisError> {
+    if bytes.is_empty() || bytes.len() % 2 != 0 || bytes.len() > crate::wav::MAX_SAMPLES * 2 {
+        return Err(SynthesisError::InvalidAudio);
+    }
+    Ok(bytes
+        .chunks_exact(2)
+        .map(|pair| i16::from_le_bytes([pair[0], pair[1]]))
+        .collect())
+}
+
+#[cfg(windows)]
+mod process {
+    use super::*;
+    use std::io::{Read, Write};
+    use std::os::windows::process::CommandExt;
+    use std::process::{Child, Command, Stdio};
+    use std::sync::mpsc::{RecvTimeoutError, sync_channel};
+    use std::time::Instant;
+
+    pub(super) fn powershell() -> Result<Command, SynthesisError> {
+        let root = std::env::var_os("SystemRoot").ok_or(SynthesisError::Unavailable)?;
+        let executable =
+            std::path::PathBuf::from(root).join("System32/WindowsPowerShell/v1.0/powershell.exe");
+        if !executable.is_absolute() {
+            return Err(SynthesisError::Unavailable);
+        }
+        let mut command = Command::new(executable);
+        command.args(["-NoLogo", "-NoProfile", "-NonInteractive", "-Command"]);
+        command.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+        Ok(command)
+    }
+
+    /// Kill and reap before returning; do not leave a synthesis process after timeout.
+    fn terminate(child: &mut Child) -> Result<(), SynthesisError> {
+        if child
+            .try_wait()
+            .map_err(|_| SynthesisError::Unavailable)?
+            .is_none()
+        {
+            child.kill().map_err(|_| SynthesisError::Unavailable)?;
+        }
+        child.wait().map_err(|_| SynthesisError::Unavailable)?;
+        Ok(())
+    }
+
+    pub(super) fn run(
+        mut command: Command,
+        text: &str,
+        timeout: Duration,
+    ) -> Result<Vec<i16>, SynthesisError> {
+        // Bound input independently of the announcement constructor.
+        if text.is_empty() || text.chars().count() > crate::MAX_ANNOUNCEMENT_CHARS {
+            return Err(SynthesisError::Unavailable);
+        }
+        let started = Instant::now();
+        let mut child = command
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .map_err(|_| SynthesisError::Unavailable)?;
+        let Some(mut input) = child.stdin.take() else {
+            terminate(&mut child)?;
+            return Err(SynthesisError::Unavailable);
+        };
+        let Some(output) = child.stdout.take() else {
+            terminate(&mut child)?;
+            return Err(SynthesisError::Unavailable);
+        };
+        let text = text.to_owned();
+        let (sender, receiver) = sync_channel(1);
+        let reader = match std::thread::Builder::new()
+            .name("windows-tts-pipe".into())
+            .spawn(move || {
+                let result = (|| {
+                    input
+                        .write_all(text.as_bytes())
+                        .map_err(|_| SynthesisError::Unavailable)?;
+                    drop(input); // EOF lets the static script start synthesis.
+                    let mut bytes = Vec::new();
+                    output
+                        .take((crate::wav::MAX_SAMPLES * 2 + 1) as u64)
+                        .read_to_end(&mut bytes)
+                        .map_err(|_| SynthesisError::Unavailable)?;
+                    if bytes.len() > crate::wav::MAX_SAMPLES * 2 {
+                        return Err(SynthesisError::InvalidAudio);
+                    }
+                    Ok(bytes)
+                })();
+                // Receiver is intentionally gone when the owner times out.
+                let _ = sender.send(result);
+            }) {
+            Ok(reader) => reader,
+            Err(_) => {
+                terminate(&mut child)?;
+                return Err(SynthesisError::Unavailable);
+            }
+        };
+        let result = match receiver.recv_timeout(timeout.saturating_sub(started.elapsed())) {
+            Ok(result) => result,
+            Err(RecvTimeoutError::Timeout) => Err(SynthesisError::Timeout),
+            Err(RecvTimeoutError::Disconnected) => Err(SynthesisError::Unavailable),
+        };
+        // Even a process that closes stdout early must exit within the same deadline.
+        let result = result.and_then(|samples| {
+            loop {
+                match child.try_wait() {
+                    Ok(Some(status)) => {
+                        break if status.success() {
+                            Ok(samples)
+                        } else {
+                            Err(SynthesisError::Unavailable)
+                        };
+                    }
+                    Ok(None) if started.elapsed() < timeout => {
+                        std::thread::sleep(Duration::from_millis(5))
+                    }
+                    Ok(None) => break Err(SynthesisError::Timeout),
+                    Err(_) => break Err(SynthesisError::Unavailable),
+                }
+            }
+        });
+        let cleanup = terminate(&mut child);
+        let joined = reader.join().map_err(|_| SynthesisError::Unavailable);
+        cleanup?;
+        joined?;
+        decode_pcm(&result?)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rejects_invalid_configuration_and_pcm() {
+        for budget in [Duration::ZERO, Duration::from_secs(31)] {
+            assert!(WindowsTts::new(budget, None).is_err());
+        }
+        for voice in ["", "voice\n", &"x".repeat(257)] {
+            assert!(WindowsTts::new(Duration::from_secs(1), Some(voice.into())).is_err());
+        }
+        assert_eq!(decode_pcm(&[1, 0, 254, 255]), Ok(vec![1, -2]));
+        for bytes in [vec![], vec![0], vec![0; crate::wav::MAX_SAMPLES * 2 + 2]] {
+            assert_eq!(decode_pcm(&bytes), Err(SynthesisError::InvalidAudio));
+        }
+        assert_eq!(
+            decode_pcm(&vec![0; crate::wav::MAX_SAMPLES * 2]).map(|s| s.len()),
+            Ok(crate::wav::MAX_SAMPLES)
+        );
+    }
+
+    #[test]
+    fn unavailable_os_voice_uses_clip_through_the_public_synthesizer_port()
+    -> Result<(), Box<dyn std::error::Error>> {
+        use crate::{AnnouncementKind, BreakerPolicy, ClipLibrary, FallbackSynthesizer, announce};
+        use live_quiz_domain::{Count, RoundCounts, RoundResult};
+        use std::sync::Arc;
+        let announcement = announce(&RoundResult::new(
+            "LIGHTER".into(),
+            None,
+            None,
+            RoundCounts {
+                correct_users_count: Count::new(0)?,
+                unique_participants_count: Count::new(0)?,
+                accepted_comment_count: Count::new(0)?,
+            },
+        )?);
+        let provider = WindowsTts::new(
+            Duration::from_secs(10),
+            Some("LQS nonexistent fixture voice".into()),
+        )?;
+        let fallback = FallbackSynthesizer::new(
+            Some(Arc::new(provider)),
+            ClipLibrary::chimes(),
+            BreakerPolicy {
+                job_budget: Duration::from_secs(15),
+                ..BreakerPolicy::default()
+            },
+            Arc::new(|| 0),
+        );
+        assert_eq!(
+            fallback.synthesize(&announcement)?,
+            ClipLibrary::chimes().clip(AnnouncementKind::NoWinner)
+        );
+        assert_eq!(
+            fallback.health().last_failure,
+            Some(SynthesisError::Unavailable)
+        );
+        assert_eq!(fallback.health().fallback_jobs_total, 1);
+        assert!(fallback.is_ai_voice());
+        Ok(())
+    }
+
+    #[cfg(windows)]
+    fn scripted(script: &str, text: &str, budget: Duration) -> Result<Vec<i16>, SynthesisError> {
+        let mut command = process::powershell()?;
+        command.arg(script);
+        process::run(command, text, budget)
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn process_bounds_output_handles_exit_and_reaps_timeout() {
+        let budget = Duration::from_secs(10);
+        assert_eq!(
+            scripted(
+                "[Console]::OpenStandardOutput().Write([byte[]](1,0,254,255),0,4)",
+                "test",
+                budget
+            ),
+            Ok(vec![1, -2])
+        );
+        assert_eq!(
+            scripted("exit 2", "test", budget),
+            Err(SynthesisError::Unavailable)
+        );
+        assert_eq!(
+            scripted(
+                "[Console]::OpenStandardOutput().WriteByte(1)",
+                "test",
+                budget
+            ),
+            Err(SynthesisError::InvalidAudio)
+        );
+        assert_eq!(
+            scripted(
+                "$b = [byte[]]::new(1440002); [Console]::OpenStandardOutput().Write($b,0,$b.Length)",
+                "test",
+                budget
+            ),
+            Err(SynthesisError::InvalidAudio)
+        );
+        let started = std::time::Instant::now();
+        assert_eq!(
+            scripted(
+                "Start-Sleep -Seconds 60",
+                "test",
+                Duration::from_millis(100)
+            ),
+            Err(SynthesisError::Timeout)
+        );
+        assert!(started.elapsed() < Duration::from_secs(5));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn stdin_round_trips_unicode_and_shell_metacharacters_as_plain_text()
+    -> Result<(), SynthesisError> {
+        let text = "Đáp án '$(); <speak> & ` tiếng Việt";
+        let script = "[Console]::InputEncoding = [Text.UTF8Encoding]::new($false); $s = [Console]::In.ReadToEnd(); $b = [Text.Encoding]::Unicode.GetBytes($s); [Console]::OpenStandardOutput().Write($b,0,$b.Length)";
+        let actual = scripted(script, text, Duration::from_secs(10))?;
+        let expected: Vec<i16> = text.encode_utf16().map(|unit| unit as i16).collect();
+        assert_eq!(actual, expected);
+        Ok(())
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn installed_system_voice_produces_contract_audio_and_missing_voice_fails()
+    -> Result<(), SynthesisError> {
+        // Windows CI images supply SAPI desktop voices. Choose one explicitly for this
+        // smoke test; production default still requires vi-VN rather than an English voice.
+        let script = format!(
+            "Add-Type -AssemblyName System.Speech; $probe = [System.Speech.Synthesis.SpeechSynthesizer]::new(); $env:LQS_TTS_VOICE = ($probe.GetInstalledVoices() | Where-Object Enabled | Select-Object -First 1).VoiceInfo.Name; $probe.Dispose(); {}",
+            include_str!("windows_tts.ps1")
+        );
+        let samples = scripted(&script, "Xin chào. Hello.", Duration::from_secs(15))?;
+        assert!(samples.iter().any(|sample| *sample != 0));
+        let wav = crate::encode_wav(&samples).map_err(|_| SynthesisError::InvalidAudio)?;
+        assert_eq!(
+            crate::decode_wav(&wav).map_err(|_| SynthesisError::InvalidAudio)?,
+            samples
+        );
+        let mut command = process::powershell()?;
+        command.arg(include_str!("windows_tts.ps1"));
+        command.env("LQS_TTS_VOICE", "LQS nonexistent fixture voice");
+        assert_eq!(
+            process::run(command, "hello", Duration::from_secs(10)),
+            Err(SynthesisError::Unavailable)
+        );
+        Ok(())
+    }
+}

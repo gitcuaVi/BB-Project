@@ -13,6 +13,7 @@
 16.01 đang thực hiện (rà soát 2026-11-21):
 
 - `.github/workflows/rust.yml`: `cargo fmt --check`, `clippy -D warnings`, `cargo test --workspace --locked` và Rust contract validator.
+- Bổ sung job `windows-voice` (10.05, 2026-11-25): Clippy và Voice Runtime tests trên Windows, gồm System.Speech thật, UTF-8 stdin, giới hạn PCM và hủy child khi timeout.
 - `.github/workflows/overlay.yml`: `npm run check` (typecheck, ESLint, Vitest, Vite build); `contracts-ts.yml` chạy typecheck/test/drift.
 - `.github/workflows/core-api.yml`: `composer check` (Pint, PHPStan level 8, feature tests).
 - Drift: `contracts-ts` `check:generated` và breaking-change gate `check:compat` trong `contracts.yml`.

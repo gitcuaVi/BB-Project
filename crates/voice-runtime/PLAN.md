@@ -12,6 +12,10 @@ Tạo một audio announcement cho mỗi kết quả vòng, phát vào OBS theo 
 4. [Audio queue](./plans/04-audio-queue.md)
 5. [Fallback và circuit breaker](./plans/05-fallback.md)
 
+## Trạng thái (2026-11-25)
+
+10.01–10.02 và 10.05 hoàn tất, gồm Windows TTS offline và giới hạn một primary call còn sống. 10.04 còn replay; 10.03 chờ OpenAI key. Xem [ADR 0026](../../docs/decisions/0026-offline-windows-tts.md).
+
 ## Tiêu chí hoàn thành module
 
 Contract prerequisite của 10.04 đã được tách và hoàn tất tại [00.05](../../contracts/plans/05-voice-playback.md): complete WAV/manifest, playback started/completed/failed ACK, OpenAPI và generated SDK. Đây chưa phải Voice queue/provider/playback implementation; các work packages 10.01–10.05 vẫn theo thứ tự hiện có.

@@ -19,3 +19,15 @@ jobs:
       - run: cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
       - run: cargo test --workspace --locked
       - run: cargo run -p live-quiz-contract-validator --locked
+
+  windows-voice:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      # Exercise the actual System.Speech child process, PCM bounds and timeout cleanup.
+      - run: cargo clippy -p live-quiz-voice-runtime --all-targets --locked -- -D warnings
+      - run: cargo test -p live-quiz-voice-runtime --locked

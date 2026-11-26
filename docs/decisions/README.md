@@ -34,6 +34,8 @@ ADR đã chấp nhận:
 - [0024 — WebSocket state stream do Engine worker publish](./0024-websocket-state-stream.md)
 - [0025 — Simulator gửi PlatformEvent qua Local API ingress opt-in](./0025-simulator-event-ingress.md)
 
+- [0026 — Offline Windows TTS qua tiến trình có deadline](./0026-offline-windows-tts.md)
+
 ## Tài liệu liên quan
 
 - [Documentation standards](../standards/DOCUMENTATION.md)

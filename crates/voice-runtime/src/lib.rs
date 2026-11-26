@@ -6,6 +6,7 @@ pub mod synth;
 pub mod template;
 pub mod username;
 pub mod wav;
+pub mod windows_tts;
 
 pub use fallback::{BreakerPolicy, BreakerState, ClipLibrary, FallbackSynthesizer, VoiceHealth};
 pub use queue::{
@@ -14,6 +15,7 @@ pub use queue::{
 };
 pub use synth::{SpeechSynthesizer, SynthesisError};
 pub use wav::{WavError, decode_wav, encode_wav};
+pub use windows_tts::WindowsTts;
 
 pub use template::{
     Announcement, AnnouncementKind, MAX_ANNOUNCEMENT_CHARS, TEMPLATE_VERSION, announce,

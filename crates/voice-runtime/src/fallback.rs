@@ -103,6 +103,15 @@ struct Breaker {
     last_failure: Option<SynthesisError>,
 }
 
+/// A timeout stops waiting, but the provider may still be running. Retain its slot until
+/// that call actually returns (or unwinds), including across manual breaker resets.
+struct PrimaryLease(Arc<AtomicBool>);
+impl Drop for PrimaryLease {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::SeqCst);
+    }
+}
+
 pub struct FallbackSynthesizer {
     primary: Option<Arc<dyn SpeechSynthesizer>>,
     clips: ClipLibrary,
@@ -111,6 +120,7 @@ pub struct FallbackSynthesizer {
     muted: AtomicBool,
     fallback_jobs: AtomicU64,
     now_ms: Arc<dyn Fn() -> u64 + Send + Sync>,
+    primary_busy: Arc<AtomicBool>,
 }
 impl std::fmt::Debug for FallbackSynthesizer {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -142,6 +152,7 @@ impl FallbackSynthesizer {
             muted: AtomicBool::new(false),
             fallback_jobs: AtomicU64::new(0),
             now_ms,
+            primary_busy: Arc::new(AtomicBool::new(false)),
         }
     }
 
@@ -210,20 +221,27 @@ impl FallbackSynthesizer {
         }
     }
 
-    /// Gọi provider chính trên thread riêng với deadline. Hết hạn → Timeout; thread cũ tự
-    /// kết thúc sau (breaker giới hạn số lần bị bỏ lại).
+    /// Gọi provider chính trên thread riêng với deadline. Tối đa một call còn sống, kể cả
+    /// sau timeout hoặc reset; call chưa kết thúc giữ slot để không tích lũy thread treo.
     fn call_primary(
         &self,
         primary: &Arc<dyn SpeechSynthesizer>,
         announcement: &Announcement,
     ) -> Result<Vec<i16>, SynthesisError> {
+        self.primary_busy
+            .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
+            .map_err(|_| SynthesisError::Timeout)?;
+        let lease = PrimaryLease(self.primary_busy.clone());
         let (sender, receiver) = sync_channel(1);
         let provider = primary.clone();
         let announcement = announcement.clone();
         std::thread::Builder::new()
             .name("voice-primary".into())
             .spawn(move || {
-                let _ = sender.send(provider.synthesize(&announcement));
+                let result = provider.synthesize(&announcement);
+                drop(lease);
+                // Receiver is gone if this call already exceeded its budget.
+                let _ = sender.send(result);
             })
             .map_err(|_| SynthesisError::Unavailable)?;
         match receiver.recv_timeout(self.policy.job_budget) {

@@ -90,6 +90,8 @@ Mũi tên thể hiện module bên trái/đầu mũi tên được module kia s�
 5. Thêm contract/integration test.
 6. Nếu đổi ranh giới, tạo ADR.
 
+- Voice Runtime 10.05 có adapter `WindowsTts` gọi System.Speech trong child process hidden, có deadline và PCM bounded; không thêm crate dependency, không đưa OS/network vào Domain hoặc Engine. Xem [ADR 0026](../decisions/0026-offline-windows-tts.md).
+
 ## Tài liệu liên quan
 
 - [Quy tắc code chung](../standards/CODING_STANDARDS.md)

@@ -1,6 +1,6 @@
 # 10.05 — Fallback và circuit breaker
 
-- [ ] Local OS TTS adapter. Chưa làm: Windows SAPI cần gọi API hệ điều hành và không kiểm thử được trong CI Linux. Adapter sẽ implement `SpeechSynthesizer` rồi cắm làm `primary` hoặc lớp fallback thứ hai.
+- [x] Local OS TTS adapter (`WindowsTts`, 2026-11-25). Windows System.Speech qua child process hidden có deadline, implement `SpeechSynthesizer`; CI có job Windows riêng. Composition và settings trong desktop thuộc Studio 08.
 - [x] Pre-recorded generic clips.
 - [x] Timeout budget theo job.
 - [x] Circuit breaker sau lỗi liên tiếp.
@@ -19,7 +19,7 @@
 ### Timeout budget
 
 - Provider chính chạy trên thread riêng với deadline mặc định 5 giây.
-- Quá hạn hoặc lỗi thì dùng clip, nên vòng không bị chặn. Thread chậm bị bỏ lại; breaker giới hạn số lần điều này xảy ra.
+- Quá hạn hoặc lỗi thì dùng clip, nên vòng không bị chặn. Tối đa một call provider chính còn sống; call timeout giữ concurrency slot đến khi thật sự kết thúc. Manual reset hoặc hết cooldown không tạo thêm thread khi provider cũ vẫn treo.
 - Audio rỗng hoặc dài hơn 30 giây được tính là `InvalidAudio`.
 
 ### Circuit breaker
@@ -64,7 +64,33 @@ Nhãn AI theo provider chính, kể cả lúc đang dùng clip.
   - Decode WAV round-trip và từ chối file không canonical.
 - 1 test end-to-end: provider bị mute → job failed → complete session được chấp nhận mà không tiến clock, artifact 410.
 
-Voice Runtime có 19 test; workspace 400 test đạt.
+Voice Runtime có 19 test; workspace 400 test đạt tại mốc 2026-11-21.
+
+## Bổ sung Windows TTS (2026-11-25)
+
+`WindowsTts::new(timeout, voice_name)` cung cấp giọng đọc offline. `voice_name = None` yêu cầu installed voice `vi-VN`; có thể truyền tên giọng đã cài cho preview. Nếu thiếu voice, không phải Windows hoặc System.Speech lỗi thì trả `Unavailable`, để `FallbackSynthesizer` dùng clip.
+
+Ví dụ composition phía trusted runtime:
+
+```rust,ignore
+let os_voice = Arc::new(WindowsTts::new(Duration::from_secs(4), None)?);
+let voice = Arc::new(FallbackSynthesizer::new(
+    Some(os_voice),
+    ClipLibrary::chimes(),
+    BreakerPolicy::default(), // outer budget 5 giây > OS budget 4 giây
+    monotonic_now_ms,
+));
+// CommandRuntime::spawn_with_voice(..., voice)
+```
+
+- Script tĩnh nhúng vào binary; announcement qua UTF-8 stdin, tên giọng qua child environment. Không shell interpolation, không SSML, không network, không file tạm và không phát trực tiếp ra speaker.
+- PCM s16le mono 24 kHz, tối đa 30 giây; output rỗng/lẻ byte/quá dài bị từ chối. Deadline bao gồm startup/pipe/exit; lỗi/timeout kill và reap child.
+- Thêm kiểm thử cấu hình/PCM boundary, child exit/timeout/oversized output, Unicode/metacharacters, audio thật từ installed SAPI voice và missing voice → clip qua public provider port. Job Windows trong Rust CI chạy cùng tests.
+- Sửa lỗi tích lũy thread sau timeout/manual reset: regression test trước sửa tạo 4 provider call còn treo, sau sửa chỉ 1; slot được dùng lại khi call cũ kết thúc.
+- Validation 10.05: 24 unit tests và 1 regression integration test Voice Runtime; toàn workspace 406 test pass tại mốc này, fmt/Clippy sạch. SAPI thật cần chạy ngoài sandbox trong môi trường phát triển này; CI dùng Windows runner.
+- Máy phát triển chỉ có David/Zira (`en-US`); kiểm thử đã dùng installed voice cụ thể. Chưa nghiệm thu chất lượng phát âm `vi-VN` hoặc luồng phát audio thật trong OBS.
+
+Xem [ADR 0026](../../../docs/decisions/0026-offline-windows-tts.md).
 
 ## Tài liệu liên quan
 
