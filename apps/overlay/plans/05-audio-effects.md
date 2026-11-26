@@ -5,7 +5,7 @@
     - Phát qua Blob URL, CSP `media-src 'self' blob:`.
     - ACK started/completed/failed.
     
-    Voice producer 10.04b đã có và Local API có integration tests với Engine/SQLite/ACK thật. Chạy browser/OBS end-to-end với audio thật vẫn chưa nghiệm thu; CLI mặc định chưa cắm provider.
+    Voice producer 10.04b đã có. 15.02a xác nhận bundle production phát clip fallback và gửi ACK từ Chromium qua Local API thật, gồm job gốc và replay. CLI bootstrap mặc định chưa cắm provider.
 - [x] Unlock audio theo OBS Browser Source behavior.
 - [x] Không phát trùng voice_job_id.
 - [x] Replay 03.07: job ID mới trong cùng round phát một lần qua playing delta; status cũ không dừng replay, snapshot không tự phát; showing_result → announcing giữ result và không mở timer. 128 Overlay test pass, typecheck/lint/build sạch (2026-11-25).
@@ -14,7 +14,7 @@
 
 ## Nghiệm thu
 
-05.05 đã khép emergency mute qua server thật và schema-valid WebSocket. 131 Overlay tests pass, typecheck/lint/build sạch; 3 test bổ sung kiểm snapshot dừng stale audio khi job khác ID/null và cho generating snapshot phát ở playing delta tương lai. Chạy audio thực tế trong browser/OBS và endurance 4 giờ vẫn chưa nghiệm thu.
+05.05 đã khép emergency mute qua server thật và schema-valid WebSocket. 131 Overlay tests pass, typecheck/lint/build sạch. 15.02a đã đạt audio E2E trên Chromium. Nghiệm thu Browser Source trong OBS và endurance bốn giờ còn mở.
 
 - Audio job phát đúng thứ tự.
 - Reconnect không tự phát lại job đã completed.
@@ -49,6 +49,8 @@
 - **Nghiệm thu:** "phát đúng thứ tự" và "reconnect không phát lại completed" có test ở mức quyết định. Fetch/kiểm WAV golden/ACK/vòng đời Blob có 9 test (126 test Overlay). Voice producer 10.04b và Windows TTS 10.05 đã có; phát audio thật end-to-end trong browser/OBS vẫn cần nghiệm thu.
 
 ## Tài liệu liên quan
+
+- [15.02a — Overlay và voice qua trình duyệt](../../../tests/plans/02-browser-voice.md)
 
 - [Overlay plan](../PLAN.md)
 - [Voice Runtime plan](../../../crates/voice-runtime/PLAN.md)

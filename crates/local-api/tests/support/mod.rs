@@ -107,7 +107,7 @@ pub struct Harness {
 }
 impl Harness {
     pub async fn start(root: &Path) -> TestResult<Self> {
-        Self::start_inner(root, None).await
+        Self::start_inner(root, None, overlay_assets(root)?).await
     }
 
     /// Harness có Voice Runtime với provider do test cung cấp.
@@ -115,12 +115,21 @@ impl Harness {
         root: &Path,
         synthesizer: Arc<dyn live_quiz_voice_runtime::SpeechSynthesizer>,
     ) -> TestResult<Self> {
-        Self::start_inner(root, Some(synthesizer)).await
+        Self::start_with_overlay(root, synthesizer, overlay_assets(root)?).await
+    }
+
+    pub async fn start_with_overlay(
+        root: &Path,
+        synthesizer: Arc<dyn live_quiz_voice_runtime::SpeechSynthesizer>,
+        assets: OverlayAssets,
+    ) -> TestResult<Self> {
+        Self::start_inner(root, Some(synthesizer), assets).await
     }
 
     async fn start_inner(
         root: &Path,
         synthesizer: Option<Arc<dyn live_quiz_voice_runtime::SpeechSynthesizer>>,
+        assets: OverlayAssets,
     ) -> TestResult<Self> {
         let database_path = root.join("local.sqlite");
         let database = if database_path.exists() {
@@ -149,7 +158,7 @@ impl Harness {
         let server = BoundServer::bind(BootstrapConfig {
             lock_path: root.join("server.lock"),
             preferred_port: None,
-            overlay: overlay_assets(root)?,
+            overlay: assets,
             services: RuntimeServices {
                 commands: Some(CommandApi::new(auth.clone(), runtime.handle())),
                 state: Some(StateSyncApi::new(auth.clone(), runtime.state_stream())),

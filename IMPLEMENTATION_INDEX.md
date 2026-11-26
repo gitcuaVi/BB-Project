@@ -29,7 +29,7 @@ Tài liệu này là điểm bắt đầu cho toàn bộ quá trình code. Kiế
 | 04 `[x]` | Connector Core | [crates/connector-core/PLAN.md](./crates/connector-core/PLAN.md) | Contracts, Domain |
 | 05 `[x]` | Local API (05.01–05.05, ingress, durable replay/cancel và emergency voice mute hoàn tất) | [crates/local-api/PLAN.md](./crates/local-api/PLAN.md) | Game Engine, Contracts |
 | 06 `[x]` | Event Simulator (06.01–06.03 hoàn tất) | [tools/event-simulator/PLAN.md](./tools/event-simulator/PLAN.md) | Contracts, Local API |
-| 07 `[~]` | OBS Overlay (07.01–07.05 và emergency mute đã đạt tự động; còn browser/OBS audio e2e và endurance thực tế) | [apps/overlay/PLAN.md](./apps/overlay/PLAN.md) | Contracts, Local API |
+| 07 `[~]` | OBS Overlay (07.01–07.05, mute và audio E2E trên Chromium đã đạt; còn nghiệm thu Browser Source và endurance OBS) | [apps/overlay/PLAN.md](./apps/overlay/PLAN.md) | Contracts, Local API |
 | 08 | Studio Desktop | [apps/studio/PLAN.md](./apps/studio/PLAN.md) | Local API, Overlay |
 | 09 | YouTube Connector | [crates/connector-youtube/PLAN.md](./crates/connector-youtube/PLAN.md) | Connector Core |
 | 10 `[~]` | Voice Runtime (10.01–10.02, 10.04 gồm replay, 10.05 Windows TTS hoàn tất; 10.03 bị chặn chờ OpenAI key) | [crates/voice-runtime/PLAN.md](./crates/voice-runtime/PLAN.md) | Game Engine, Overlay |
@@ -37,7 +37,7 @@ Tài liệu này là điểm bắt đầu cho toàn bộ quá trình code. Kiế
 | 12 `[x]` | Cloud Core API | [services/core-api/PLAN.md](./services/core-api/PLAN.md) | Contracts |
 | 13 `[~]` | Shared UI/SDK | [packages/PLAN.md](./packages/PLAN.md) | Contracts, Overlay, Studio |
 | 14 | TikTok Connector | [crates/connector-tiktok/PLAN.md](./crates/connector-tiktok/PLAN.md) | Quyền nền tảng, Connector Core |
-| 15 `[~]` | Kiểm thử hệ thống (15.01 contract tests hoàn tất) | [tests/PLAN.md](./tests/PLAN.md) | Tất cả module cần kiểm thử |
+| 15 `[~]` | Kiểm thử hệ thống (15.01 contract tests và 15.02a audio E2E trên Chromium hoàn tất) | [tests/PLAN.md](./tests/PLAN.md) | Tất cả module cần kiểm thử |
 | 16 `[~]` | Hạ tầng và phát hành (16.01 CI còn secret scanning/dependency audit) | [infrastructure/PLAN.md](./infrastructure/PLAN.md) | Build ổn định |
 
 ## Mốc sản phẩm
@@ -48,7 +48,7 @@ Tài liệu này là điểm bắt đầu cho toàn bộ quá trình code. Kiế
 - [x] Domain chấm exact-word đúng.
 - [x] Game Engine chạy state machine và recovery core; command, comment ingress và state stream đã chạy end-to-end qua Local API 05.03–05.04.
 - [x] Simulator phát comment giả (06; burst 1.000 comment vào Engine thật qua Local API).
-- [x] Overlay hiển thị câu hỏi, timer và kết quả (fixture; Local API 05.04 đã phát snapshot/delta đúng contract, chưa chạy thử Overlay với server thật).
+- [x] Overlay hiển thị câu hỏi, timer và kết quả trên Chromium với Local API thật. [15.02a](./tests/plans/02-browser-voice.md)
 
 ### Milestone B — Live thật trên YouTube
 

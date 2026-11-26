@@ -13,7 +13,7 @@
 ### 15.02 — Integration tests
 
 - [ ] Simulator → Engine → Overlay.
-- [ ] Engine → Voice → Overlay audio ack.
+- [x] Engine → Voice → Overlay audio ACK trên Chromium headless, gồm replay và tải lại trang. [15.02a](./plans/02-browser-voice.md)
 - [ ] Connector reconnect → no duplicate score.
 - [ ] Cloud sync interrupted → old package preserved.
 
