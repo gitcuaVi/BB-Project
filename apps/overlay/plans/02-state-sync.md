@@ -28,7 +28,8 @@
     - Backoff 0,5 → 10 giây, ×2, jitter ≤ 20%. `stop()` đóng socket, huỷ timer, không reconnect.
 - **Nghiệm thu:**
     - "Delta trùng không tạo effect hai lần": có test.
-    - "Refresh hiển thị đúng state": ở phía overlay, state dựng đủ từ snapshot đầu tiên (render được mọi fixture snapshot). Thời gian mục tiêu sẽ đo end-to-end khi có Local API (05.04).
+    - "Refresh hiển thị đúng state": Chromium nhận lại người thắng và điểm qua Local API thật.
+    - Khi WebSocket bị ngắt, Chromium hiện banner và giữ kết quả cuối. Sau reconnect, Overlay nhận cập nhật kết thúc phiên bị lỡ và giữ đúng điểm. [15.02c](../../../tests/plans/06-simulator-overlay.md)
 
 ## Tài liệu liên quan
 

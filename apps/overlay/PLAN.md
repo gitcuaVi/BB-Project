@@ -15,7 +15,7 @@ Render giao diện 9:16 trong OBS Browser Source, đồng bộ hoàn toàn từ 
 ## Tiêu chí hoàn thành module
 
 - Chạy 1080×1920 và 720×1280 trên OBS Browser Source. [15.02b](../../tests/plans/03-obs-browser-source.md)
-- Reconnect không mất state.
+- Reconnect giữ state cuối và bắt kịp cập nhật bị lỡ. Đã kiểm trên Chromium với Local API thật. [07.02](./plans/02-state-sync.md)
 - Không render raw HTML từ platform.
 - Smoke test với hình, tín hiệu audio và ACK cho clip đầu lẫn replay đã đạt ở cả hai độ phân giải. [15.02b](../../tests/plans/03-obs-browser-source.md)
 - Chạy ổn định 4 giờ trong OBS còn chờ nghiệm thu với [harness 15.03a](../../tests/plans/04-obs-soak.md).

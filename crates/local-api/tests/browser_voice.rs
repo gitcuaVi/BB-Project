@@ -60,16 +60,25 @@ impl Page {
         .await?
     }
 
+    async fn evaluate(&mut self, expression: &str) -> TestResult<Value> {
+        let response = self
+            .call(
+                "Runtime.evaluate",
+                json!({"expression": expression, "returnByValue": true}),
+            )
+            .await?;
+        if response.get("exceptionDetails").is_some() {
+            return Err(
+                format!("Chromium test expression raised an exception: {expression}").into(),
+            );
+        }
+        Ok(response["result"]["value"].clone())
+    }
+
     async fn wait_for(&mut self, expression: &str, context: &str) -> TestResult {
         let deadline = Instant::now() + Duration::from_secs(15);
         while Instant::now() < deadline {
-            let response = self
-                .call(
-                    "Runtime.evaluate",
-                    json!({"expression": expression, "returnByValue": true}),
-                )
-                .await?;
-            if response["result"]["value"] == true {
+            if self.evaluate(expression).await? == true {
                 return Ok(());
             }
             sleep(Duration::from_millis(50)).await;
@@ -200,6 +209,31 @@ async fn send_simulated_answer(harness: &Harness, simulator: PathBuf) -> TestRes
     Ok(())
 }
 
+const INSTALL_OVERLAY_TRANSPORT_CONTROL: &str = r#"
+(() => {
+  let overlaySocket;
+  let disconnected = false;
+  window.WebSocket = class extends window.WebSocket {
+    constructor(url, ...options) {
+      super(url, ...options);
+      if (new URL(url).pathname === '/ws/overlay') {
+        overlaySocket = this;
+        if (disconnected) this.close();
+      }
+    }
+  };
+  window.testOverlayTransport = {
+    disconnect() {
+      if (overlaySocket?.readyState !== WebSocket.OPEN) return false;
+      disconnected = true;
+      overlaySocket.close();
+      return true;
+    },
+    restore() { disconnected = false; },
+  };
+})();
+"#;
+
 const WINNER_RENDERED: &str = concat!(
     "document.querySelector('.result__winner-name')?.textContent === 'Viewer 0' && ",
     "document.querySelector('.leaderboard__name')?.textContent === 'Viewer 0' && ",
@@ -232,6 +266,12 @@ async fn production_overlay_renders_simulated_winner_and_acknowledges_voice() ->
     )
     .await?;
     let (browser, mut page) = open_browser(&executable, &directory.path().join("chromium")).await?;
+    page.call("Page.enable", json!({})).await?;
+    page.call(
+        "Page.addScriptToEvaluateOnNewDocument",
+        json!({"source": INSTALL_OVERLAY_TRANSPORT_CONTROL}),
+    )
+    .await?;
     let result = page.call("Page.navigate", json!({"url": format!("http://{}/overlay/?token={}&client=overlay-1", harness.address, harness.overlay)})).await?;
     assert!(
         result.get("errorText").is_none(),
@@ -286,6 +326,23 @@ async fn production_overlay_renders_simulated_winner_and_acknowledges_voice() ->
         "the result after reload",
     )
     .await?;
+    let score = page
+        .evaluate("document.querySelector('.leaderboard__score')?.textContent")
+        .await?;
+    assert_eq!(
+        page.evaluate("typeof window.testOverlayTransport").await?,
+        "object"
+    );
+    assert_eq!(
+        page.evaluate("window.testOverlayTransport.disconnect()")
+            .await?,
+        true
+    );
+    page.wait_for(
+        &format!("!!document.querySelector('.overlay__banner') && ({WINNER_RENDERED})"),
+        "the reconnect banner with the last winner and score",
+    )
+    .await?;
     let complete = harness
         .command(command(
             "complete",
@@ -295,6 +352,14 @@ async fn production_overlay_renders_simulated_winner_and_acknowledges_voice() ->
         ))
         .await?;
     assert_eq!(complete["outcome"], "accepted");
+    assert_eq!(page.evaluate(WINNER_RENDERED).await?, true);
+    page.evaluate("window.testOverlayTransport.restore()")
+        .await?;
+    page.wait_for(
+        &format!("!document.querySelector('.overlay__banner') && !document.querySelector('.result__winner-name') && document.querySelector('.leaderboard__name')?.textContent === 'Viewer 0' && document.querySelector('.leaderboard__score')?.textContent === {score}"),
+        "the completed session and unchanged score after reconnect",
+    )
+    .await?;
     drop(page);
     drop(browser);
     harness.shutdown().await?;
