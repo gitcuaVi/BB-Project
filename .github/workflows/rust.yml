@@ -31,3 +31,5 @@ jobs:
       # Exercise the actual System.Speech child process, PCM bounds and timeout cleanup.
       - run: cargo clippy -p live-quiz-voice-runtime --all-targets --locked -- -D warnings
       - run: cargo test -p live-quiz-voice-runtime --locked
+      # Compile and lint the smoke test on Windows. Execution needs OBS and a desktop session.
+      - run: cargo clippy -p live-quiz-local-api --test obs_voice --locked -- -D warnings

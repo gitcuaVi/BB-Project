@@ -14,6 +14,7 @@
 
 - [ ] Simulator → Engine → Overlay.
 - [x] Engine → Voice → Overlay audio ACK trên Chromium headless, gồm replay và tải lại trang. [15.02a](./plans/02-browser-voice.md)
+- [x] OBS Browser Source nhận hình và audio trên mixer, Engine nhận ACK cho clip đầu và replay. [15.02b](./plans/03-obs-browser-source.md)
 - [ ] Connector reconnect → no duplicate score.
 - [ ] Cloud sync interrupted → old package preserved.
 

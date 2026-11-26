@@ -14,7 +14,7 @@
 
 ## Nghiệm thu
 
-05.05 đã khép emergency mute qua server thật và schema-valid WebSocket. 131 Overlay tests pass, typecheck/lint/build sạch. 15.02a đã đạt audio E2E trên Chromium. Nghiệm thu Browser Source trong OBS và endurance bốn giờ còn mở.
+05.05 đã khép emergency mute qua server thật và schema-valid WebSocket. 131 Overlay tests pass, typecheck/lint/build sạch. 15.02a đã đạt audio E2E trên Chromium. 15.02b đã kiểm tín hiệu clip offline trên mixer OBS Browser Source và ACK cho clip đầu lẫn replay. Endurance bốn giờ còn mở.
 
 - Audio job phát đúng thứ tự.
 - Reconnect không tự phát lại job đã completed.
@@ -46,11 +46,12 @@
     - Autoplay bị chặn: báo `autoplay_blocked` một lần (Engine kết thúc job), vẫn thử phát lại ở tương tác đầu tiên cho preview trình duyệt mà không ACK thêm. OBS Browser Source cho phép autoplay.
     - `stop` do Engine (job kết thúc) hoặc mute chỉ dừng và revoke, không ACK.
 - **URL Browser Source:** Studio cấp `?token=<overlay token>&client=<client_id>`. `client_id` phải khớp client đã cấp token. Thiếu `client` thì vẫn phát nhưng không ACK.
-- **Nghiệm thu:** "phát đúng thứ tự" và "reconnect không phát lại completed" có test ở mức quyết định. Fetch/kiểm WAV golden/ACK/vòng đời Blob có 9 test (126 test Overlay). Voice producer 10.04b và Windows TTS 10.05 đã có; phát audio thật end-to-end trong browser/OBS vẫn cần nghiệm thu.
+- **Nghiệm thu:** "phát đúng thứ tự" và "reconnect không phát lại completed" có test ở mức quyết định. Fetch/kiểm WAV golden/ACK/vòng đời Blob có 9 test. Audio clip offline đã chạy xuyên suốt trên Chromium và OBS Browser Source tại 15.02a–b. Kiểm phát âm tiếng Việt qua Windows TTS trong OBS còn mở.
 
 ## Tài liệu liên quan
 
 - [15.02a — Overlay và voice qua trình duyệt](../../../tests/plans/02-browser-voice.md)
+- [15.02b — Nghiệm thu audio qua OBS Browser Source](../../../tests/plans/03-obs-browser-source.md)
 
 - [Overlay plan](../PLAN.md)
 - [Voice Runtime plan](../../../crates/voice-runtime/PLAN.md)
