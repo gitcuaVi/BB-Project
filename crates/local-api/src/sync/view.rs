@@ -1,8 +1,6 @@
 //! Dựng entity hiển thị theo `shared/game-view.v1` từ state Engine đã quyết định.
 //! Không tính điểm hay deadline: chỉ ghép allowlist của Engine/Domain (đã serialize đúng contract).
-use live_quiz_domain::{
-    Leaderboard, QuestionType, RoundState, leaderboard::MAX_LEADERBOARD_ENTRIES,
-};
+use live_quiz_domain::{QuestionType, RoundState, leaderboard::MAX_LEADERBOARD_ENTRIES};
 use live_quiz_game_engine::{SessionEngine, SessionStore, rounds::RoundView};
 use serde_json::{Map, Value, json};
 use std::fmt;
@@ -53,33 +51,32 @@ pub(crate) fn build_view<S: SessionStore>(
     voice: Option<Value>,
 ) -> Result<GameView, ViewError> {
     let voice = voice.unwrap_or_else(voice_json);
-    let Some(snapshot) = engine.snapshot() else {
+    let Some(session_view) = engine.session_view() else {
         return Ok(GameView {
             voice,
             ..GameView::empty()
         });
     };
-    let board = Leaderboard::restore(snapshot.leaderboard().clone())
-        .map_err(|error| ViewError::Leaderboard(error.to_string()))?;
+    let board = session_view.leaderboard;
     let top = board
         .top(MAX_LEADERBOARD_ENTRIES)
         .map_err(|error| ViewError::Leaderboard(error.to_string()))?;
-    let pack = snapshot.game_pack();
+    let pack = session_view.game_pack;
     let session = json!({
-        "session_id": snapshot.session_id().as_str(),
-        "session_state": snapshot.state().as_str(),
+        "session_id": session_view.session_id.as_str(),
+        "session_state": session_view.state.as_str(),
         "game_pack": {
             "game_pack_id": pack.game_pack_id().as_str(),
             "game_pack_version": pack.version().as_str(),
             "title": pack.title(),
         },
         // Vòng đã chốt điểm; vòng skip không tính.
-        "completed_rounds_count": snapshot.leaderboard().applied_round_ids.len(),
+        "completed_rounds_count": board.applied_rounds_count(),
         "total_questions_count": pack.total_questions_count(),
     });
     // Session kết thúc hoặc vòng cần recovery: không hiển thị vòng (contract yêu cầu round null).
     let round = match engine.round_view() {
-        Ok(Some(view)) if !snapshot.state().is_terminal() => round_json(&view, countdown_ms)?,
+        Ok(Some(view)) if !session_view.state.is_terminal() => round_json(&view, countdown_ms)?,
         Ok(_) | Err(_) => Value::Null,
     };
     Ok(GameView {

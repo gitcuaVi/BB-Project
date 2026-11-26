@@ -421,12 +421,10 @@ impl RoundEvent {
             if expected != after.leaderboard.applied_round_ids {
                 return Err(RoundError::InvalidEvent);
             }
+            let after_participants = after.leaderboard.participants_by_key();
             for entry in &before.leaderboard.participants {
-                let current = after
-                    .leaderboard
-                    .participants
-                    .iter()
-                    .find(|p| p.participant.key() == entry.participant.key())
+                let current = after_participants
+                    .get(&entry.participant.key())
                     .ok_or(RoundError::InvalidEvent)?;
                 if current.join_order != entry.join_order
                     || current.total_score < entry.total_score

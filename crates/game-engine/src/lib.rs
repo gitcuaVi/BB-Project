@@ -15,7 +15,7 @@ pub use error::{EngineError, SessionError};
 pub use event::{
     SessionCommand, SessionEvent, SessionEventKind, SessionOutcome, SessionTransition,
 };
-pub use snapshot::SessionSnapshot;
+pub use snapshot::{SessionSnapshot, SessionView};
 pub use types::{
     AbortReason, CommandId, GamePackId, PackVersion, PackageId, PinnedGamePack,
     PinnedGamePackRecord, SessionState, SessionTime,

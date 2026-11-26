@@ -279,13 +279,13 @@ impl<S: EngineStore> Worker<S> {
             .ok()
             .flatten()
             .map_or(0, |round| round.buffered_answers);
-        let engine_marker = self.engine.snapshot().map(|snapshot| {
+        let engine_marker = self.engine.session_view().map(|session| {
             (
-                snapshot.session_id().as_str().to_owned(),
-                snapshot.revision().get(),
-                snapshot.round_sequence().get(),
+                session.session_id.as_str().to_owned(),
+                session.revision.get(),
+                session.round_sequence.get(),
                 buffered,
-                snapshot.leaderboard().participants.len(),
+                session.leaderboard.participants_count(),
             )
         });
         let marker = (engine_marker, voice.clone());

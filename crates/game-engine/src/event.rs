@@ -158,11 +158,12 @@ impl SessionEvent {
                 {
                     return Err(SessionError::InvalidEvent);
                 }
+                let after_participants = after.leaderboard.participants_by_key();
                 for participant in &before.leaderboard.participants {
-                    if !after.leaderboard.participants.iter().any(|current| {
-                        current.participant.key() == participant.participant.key()
-                            && current.join_order == participant.join_order
-                    }) {
+                    if !after_participants
+                        .get(&participant.participant.key())
+                        .is_some_and(|current| current.join_order == participant.join_order)
+                    {
                         return Err(SessionError::InvalidEvent);
                     }
                 }

@@ -170,6 +170,14 @@ impl Leaderboard {
         self.applied_rounds.contains(round_id)
     }
 
+    pub fn applied_rounds_count(&self) -> usize {
+        self.applied_rounds.len()
+    }
+
+    pub fn participants_count(&self) -> usize {
+        self.records.len()
+    }
+
     pub fn standing_of(&self, key: &ParticipantKey) -> Option<ParticipantStanding> {
         self.records.get(key).map(|record| record.standing)
     }

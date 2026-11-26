@@ -1,7 +1,7 @@
 use crate::snapshot::MAX_SESSION_PARTICIPANTS;
 use crate::{
     CommandId, EngineError, GamePackId, PackVersion, PinnedGamePack, SessionCommand, SessionError,
-    SessionEvent, SessionOutcome, SessionSnapshot, SessionState, SessionTime,
+    SessionEvent, SessionOutcome, SessionSnapshot, SessionState, SessionTime, SessionView,
 };
 use live_quiz_domain::leaderboard::JoinOrder;
 use live_quiz_domain::recovery::EventSequence;
@@ -87,6 +87,20 @@ impl<S: SessionStore> SessionEngine<S> {
                 };
             }
             snapshot
+        })
+    }
+    pub fn session_view(&self) -> Option<SessionView<'_>> {
+        let session = self.current.as_ref()?;
+        Some(SessionView {
+            session_id: session.session_id(),
+            revision: session.revision(),
+            round_sequence: self.round.checkpoint.as_ref().map_or(
+                session.round_sequence(),
+                crate::rounds::RoundCheckpoint::sequence,
+            ),
+            state: session.state(),
+            game_pack: session.game_pack(),
+            leaderboard: &self.leaderboard,
         })
     }
     pub fn into_store(self) -> S {

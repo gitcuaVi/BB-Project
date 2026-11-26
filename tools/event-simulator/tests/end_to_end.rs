@@ -1,11 +1,55 @@
 //! Simulator → Local API → Engine thật (SQLite): burst ≥ 1.000 comment, đếm kết quả và kiểm
 //! Engine chấm người đúng. Dùng chung harness với integration test của Local API.
+#[path = "end_to_end/load.rs"]
+mod load;
 #[path = "../../../crates/local-api/tests/support/mod.rs"]
 mod support;
 use live_quiz_event_simulator::*;
+use live_quiz_game_engine::SessionEngine;
+use live_quiz_persistence_sqlite::LocalDatabase;
 use serde_json::json;
 use std::collections::HashSet;
 use support::*;
+
+async fn start_answer_window(harness: &Harness) -> TestResult {
+    harness.command(start_session("session-1")).await?;
+    harness
+        .command(command(
+            "round-1",
+            "prepare_round",
+            Some("session-1"),
+            json!({}),
+        ))
+        .await?;
+    harness
+        .command(command(
+            "start-1",
+            "start_round",
+            Some("session-1"),
+            json!({"round_id": "round-1"}),
+        ))
+        .await?;
+    harness.clock.advance(3_100);
+    Ok(())
+}
+
+async fn finish_session(harness: Harness) -> TestResult<SessionEngine<LocalDatabase>> {
+    harness
+        .command(command(
+            "close-1",
+            "close_round",
+            Some("session-1"),
+            json!({"round_id": "round-1"}),
+        ))
+        .await?;
+    harness.clock.advance(16_000);
+    harness
+        .until_accepted("complete", |id| {
+            command(id, "complete_session", Some("session-1"), json!({}))
+        })
+        .await?;
+    harness.shutdown().await
+}
 
 fn burst_scenario() -> TestResult<Scenario> {
     Ok(serde_json::from_value(json!({
@@ -30,25 +74,7 @@ async fn seeded_burst_is_ingested_deduplicated_and_scored() -> TestResult {
         &format!("http://{}", harness.address),
         harness.control.clone(),
     )?;
-    harness.command(start_session("session-1")).await?;
-    harness
-        .command(command(
-            "round-1",
-            "prepare_round",
-            Some("session-1"),
-            json!({}),
-        ))
-        .await?;
-    let target = json!({"round_id": "round-1"});
-    harness
-        .command(command(
-            "start-1",
-            "start_round",
-            Some("session-1"),
-            target.clone(),
-        ))
-        .await?;
-    harness.clock.advance(3_100);
+    start_answer_window(&harness).await?;
     // Chờ worker mở cửa sổ đáp án; probe là comment sai từ user riêng.
     let mut opened = false;
     for attempt in 0..400 {
@@ -95,16 +121,7 @@ async fn seeded_burst_is_ingested_deduplicated_and_scored() -> TestResult {
     assert_eq!(summary.count("rejected"), 0, "{}", summary.render());
     assert_eq!(summary.count("backpressure"), 0);
 
-    harness
-        .command(command("close-1", "close_round", Some("session-1"), target))
-        .await?;
-    harness.clock.advance(16_000);
-    harness
-        .until_accepted("complete", |id| {
-            command(id, "complete_session", Some("session-1"), json!({}))
-        })
-        .await?;
-    let engine = harness.shutdown().await?;
+    let engine = finish_session(harness).await?;
     let snapshot = engine.snapshot().ok_or("session")?;
     let participants = &snapshot.leaderboard().participants;
     let scored: Vec<_> = participants

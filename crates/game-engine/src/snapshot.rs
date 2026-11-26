@@ -6,6 +6,17 @@ use serde::{Deserialize, Serialize};
 
 pub const MAX_SESSION_PARTICIPANTS: usize = 10_000;
 
+/// Read-only session metadata and current standings, without creating a recovery snapshot.
+#[derive(Debug)]
+pub struct SessionView<'a> {
+    pub session_id: &'a SessionId,
+    pub revision: EventSequence,
+    pub round_sequence: EventSequence,
+    pub state: SessionState,
+    pub game_pack: &'a PinnedGamePack,
+    pub leaderboard: &'a Leaderboard,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(try_from = "SnapshotRecord")]
 pub struct SessionSnapshot {

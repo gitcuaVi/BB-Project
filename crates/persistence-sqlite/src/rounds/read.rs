@@ -176,11 +176,10 @@ fn validate_board(
     if expected.applied_round_ids != board.applied_round_ids {
         return Err(PersistenceError::SessionConflict);
     }
+    let board_by_key = board.participants_by_key();
     for entry in &expected.participants {
-        let current = board
-            .participants
-            .iter()
-            .find(|p| p.participant.key() == entry.participant.key())
+        let current = board_by_key
+            .get(&entry.participant.key())
             .ok_or(PersistenceError::SessionConflict)?;
         if current.total_score != entry.total_score
             || current.correct_answers_count != entry.correct_answers_count
@@ -189,13 +188,9 @@ fn validate_board(
             return Err(PersistenceError::SessionConflict);
         }
     }
-    for entry in &board.participants {
-        if entry.correct_answers_count.get() > 0
-            && !expected
-                .participants
-                .iter()
-                .any(|p| p.participant.key() == entry.participant.key())
-        {
+    let expected_by_key = expected.participants_by_key();
+    for (key, entry) in board_by_key {
+        if entry.correct_answers_count.get() > 0 && !expected_by_key.contains_key(&key) {
             return Err(PersistenceError::SessionConflict);
         }
     }
@@ -245,12 +240,10 @@ pub(crate) fn validate_session_checkpoint(
         if snapshot.leaderboard().applied_round_ids != round.leaderboard().applied_round_ids {
             return Err(PersistenceError::SessionConflict);
         }
+        let snapshot_participants = snapshot.leaderboard().participants_by_key();
         for entry in &round.leaderboard().participants {
-            let current = snapshot
-                .leaderboard()
-                .participants
-                .iter()
-                .find(|p| p.participant.key() == entry.participant.key())
+            let current = snapshot_participants
+                .get(&entry.participant.key())
                 .ok_or(PersistenceError::SessionConflict)?;
             if current.join_order != entry.join_order
                 || current.total_score != entry.total_score

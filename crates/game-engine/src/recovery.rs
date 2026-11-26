@@ -71,11 +71,10 @@ fn validate_registry_extension(
     {
         return Err(RoundError::InvalidCheckpoint);
     }
+    let current_by_key = current.participants_by_key();
     for participant in &previous.participants {
-        let found = current
-            .participants
-            .iter()
-            .find(|p| p.participant.key() == participant.participant.key())
+        let found = current_by_key
+            .get(&participant.participant.key())
             .ok_or(RoundError::InvalidCheckpoint)?;
         if found.join_order != participant.join_order
             || found.total_score != participant.total_score
@@ -85,11 +84,9 @@ fn validate_registry_extension(
             return Err(RoundError::InvalidCheckpoint);
         }
     }
-    for participant in &current.participants {
-        if !previous
-            .participants
-            .iter()
-            .any(|p| p.participant.key() == participant.participant.key())
+    let previous_by_key = previous.participants_by_key();
+    for (key, participant) in current_by_key {
+        if !previous_by_key.contains_key(&key)
             && (participant.total_score.get() != 0
                 || participant.correct_answers_count.get() != 0
                 || participant.total_correct_response_time_ms.get() != 0)

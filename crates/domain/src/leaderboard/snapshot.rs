@@ -43,6 +43,16 @@ pub struct PreviousRankSnapshot {
     pub rank: Rank,
 }
 
+impl LeaderboardSnapshot {
+    /// Index the validated snapshot for participant comparisons during replay and persistence.
+    pub fn participants_by_key(&self) -> HashMap<ParticipantKey, &ParticipantSnapshot> {
+        self.participants
+            .iter()
+            .map(|entry| (entry.participant.key(), entry))
+            .collect()
+    }
+}
+
 impl Leaderboard {
     pub fn snapshot(&self) -> LeaderboardSnapshot {
         let mut participants: Vec<ParticipantSnapshot> = self

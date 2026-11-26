@@ -16,7 +16,7 @@ Command retry dùng cùng command_id/nội dung. `SessionOutcome.was_replayed` b
 
 `record_participant(&Participant)` active-only, idempotent theo (platform,user_id), giữ join order và cập nhật tên/avatar qua Domain Leaderboard. Max 10000 người; Domain scoring là nguồn cộng điểm. Registration sau checkpoint cuối còn ở memory; round/lifecycle transition và periodic schedule checkpoint registry. Durable event identity không chứa raw answer để replay.
 
-`snapshot()` trả bản sao chỉ đọc của state đã quyết định, pinned pack, round cursor/state và leaderboard/registry hiện tại; terminal session hiển thị round_state idle. `round_view()` trả allowlist câu hỏi/timer/result, ẩn answer/explanation trước announcing, không trả raw answers. Không serialize RoundCheckpoint nội bộ ra frontend vì có Question chứa đáp án. Local API 05 dựng GameSnapshot v1 cho overlay; UI không tự chuyển state hoặc tính điểm. Event replay kiểm revision/cursor, transition, pin, registry và terminal metadata; deserialize checkpoint validate lại Domain invariants.
+`snapshot()` trả bản sao chỉ đọc của state đã quyết định, pinned pack, round cursor/state và leaderboard/registry hiện tại; terminal session hiển thị round_state idle. `session_view()` cho Local API đọc metadata và bảng xếp hạng hiện tại qua tham chiếu. `round_view()` trả allowlist câu hỏi/timer/result, ẩn answer/explanation trước announcing, không trả raw answers. Không serialize RoundCheckpoint nội bộ ra frontend vì có Question chứa đáp án. Local API 05 dựng GameSnapshot v1 cho overlay; UI không tự chuyển state hoặc tính điểm. Event replay kiểm revision/cursor, transition, pin, registry và terminal metadata; deserialize checkpoint validate lại Domain invariants.
 
 ## Round runtime
 

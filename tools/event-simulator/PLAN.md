@@ -55,12 +55,12 @@ CLI `generate` (in JSONL) và `send <url> <scenario|fixture> [speed|fast]`:
 
 - Cùng seed tạo cùng event sequence: unit test so sánh toàn bộ timeline và giá trị tham chiếu của PRNG.
 - Mô phỏng được ít nhất 1.000 comment burst: test end-to-end gửi 1.200 event (burst 1.000) qua Local API vào Engine + SQLite thật. Duplicate đúng bằng số event trùng, 0 reject/backpressure, chỉ người đúng có điểm.
+- [15.03b](../../tests/plans/05-simulator-load.md) đo burst 1.000 comment trong 1,47 giây với bản release trên Windows, 100 event/giây trong đủ 60 giây và 10.000 người chơi trong một phiên.
 - 12 test của simulator; Rust workspace 379 test đạt; fmt/Clippy `-D warnings` sạch. CI `rust` thêm path `tools/**`.
 
 Chưa có:
 
 - `serve`/dev runtime tự mở SQLite và seed pack. Cần composition của Studio 08 hoặc import content (cloud sync).
-- Load test có mục tiêu thời gian (burst 1.000/2 giây): thuộc 15.03.
 
 Xem [ADR 0025](../../docs/decisions/0025-simulator-event-ingress.md).
 

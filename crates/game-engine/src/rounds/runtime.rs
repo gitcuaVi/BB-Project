@@ -97,8 +97,7 @@ impl<S: SessionStore> SessionEngine<S> {
             .leaderboard
             .standing_of(&answer.participant().key())
             .is_none()
-            && self.leaderboard.snapshot().participants.len()
-                >= crate::snapshot::MAX_SESSION_PARTICIPANTS
+            && self.leaderboard.participants_count() >= crate::snapshot::MAX_SESSION_PARTICIPANTS
         {
             return Err(RoundError::BufferFull);
         }
@@ -132,29 +131,43 @@ impl<S: RoundStore> SessionEngine<S> {
             return Ok(None);
         }
         check_clock(before, &clock)?;
-        let mut checkpoint = before.clone();
-        checkpoint.sequence = checkpoint.sequence.next().map_err(RoundError::from)?;
-        checkpoint.last_monotonic = clock.now;
-        checkpoint.leaderboard = self.leaderboard.snapshot();
+        let sequence = before.sequence.next().map_err(RoundError::from)?;
+        let next_checkpoint = || {
+            let mut checkpoint = before.clone();
+            checkpoint.sequence = sequence;
+            checkpoint.last_monotonic = clock.now;
+            checkpoint
+        };
         let mut settlement = None;
-        let (kind, cause) = match before.state {
+        let (mut checkpoint, kind, cause) = match before.state {
             RoundState::Countdown
                 if clock.now
                     >= before
                         .countdown_until
                         .ok_or(RoundError::InvalidCheckpoint)? =>
             {
+                let mut checkpoint = next_checkpoint();
                 checkpoint.state = RoundState::AcceptingAnswers;
-                (RoundEventKind::AnswersOpened, RoundCause::CountdownElapsed)
+                (
+                    checkpoint,
+                    RoundEventKind::AnswersOpened,
+                    RoundCause::CountdownElapsed,
+                )
             }
             RoundState::AcceptingAnswers
                 if clock.now > before.accept_until.ok_or(RoundError::InvalidCheckpoint)? =>
             {
+                let mut checkpoint = next_checkpoint();
                 checkpoint.state = RoundState::Scoring;
                 checkpoint.closed_at = checkpoint.accept_until;
-                (RoundEventKind::AnswersClosed, RoundCause::DeadlineElapsed)
+                (
+                    checkpoint,
+                    RoundEventKind::AnswersClosed,
+                    RoundCause::DeadlineElapsed,
+                )
             }
             RoundState::Scoring => {
+                let mut checkpoint = next_checkpoint();
                 let scoring = score_round(
                     RoundScoringContext {
                         round_id: &before.round_id,
@@ -188,14 +201,16 @@ impl<S: RoundStore> SessionEngine<S> {
                     )
                     .map_err(RoundError::from)?,
                 );
-                (RoundEventKind::RoundScored, RoundCause::Scored)
+                (checkpoint, RoundEventKind::RoundScored, RoundCause::Scored)
             }
             RoundState::Announcing
                 if clock.now >= before.voice_deadline.ok_or(RoundError::InvalidCheckpoint)? =>
             {
+                let mut checkpoint = next_checkpoint();
                 checkpoint.state = RoundState::ShowingResult;
                 checkpoint.voice_status = Some(VoiceCompletion::TimedOut);
                 (
+                    checkpoint,
                     RoundEventKind::VoiceFinished,
                     RoundCause::Voice {
                         voice_job_id: before
@@ -208,6 +223,9 @@ impl<S: RoundStore> SessionEngine<S> {
             }
             _ => return Ok(None),
         };
+        if settlement.is_none() {
+            checkpoint.leaderboard = self.leaderboard.snapshot();
+        }
         let event = RoundEvent {
             schema_version: 1,
             kind,
