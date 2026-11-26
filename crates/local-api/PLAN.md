@@ -49,7 +49,7 @@ Phục vụ Control UI và OBS Overlay qua HTTP/WebSocket chỉ trên loopback.
 - [x] Start/stop session.
 - [x] Prepare/start/close/skip round.
 - [~] Replay/cancel voice.
-  - `cancel_voice` đã có từ 10.04b qua `finish_round_voice(Cancelled)`.
+  - `cancel_voice` có durable receipt từ 03.06; retry sau restart trả duplicate.
   - `replay_voice` bị chặn, cần Engine hỗ trợ nhiều voice job mỗi vòng; vẫn trả `voice_unavailable`.
 - [x] Mapping domain error thành stable error code.
 
@@ -90,7 +90,7 @@ Test `tests/events.rs` với Engine + SQLite thật kiểm:
 
 ## Trạng thái module
 
-Mọi work package đã xong, trừ replay/cancel voice (05.03), đang bị chặn bởi Voice Runtime 10.
+Mọi work package đã xong, trừ replay voice (05.03), còn chờ Engine hỗ trợ nhiều job mỗi vòng. Cancel đã có durable receipt từ 03.06.
 
 Nghiệm thu:
 

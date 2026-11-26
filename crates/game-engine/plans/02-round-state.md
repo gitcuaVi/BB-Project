@@ -30,6 +30,7 @@ Quyết định và policy pause/complete/abort, inclusive deadline, skip và re
 | accepting_answers | poll vượt answer deadline hoặc Close | scoring, ngừng nhận answer |
 | scoring | poll | announcing, Domain chấm và commit settlement/leaderboard/voice job/audit nguyên tử |
 | announcing | voice completed/failed/cancelled hoặc timeout | showing_result, giữ nguyên result |
+| announcing | CancelVoice command (03.06) | showing_result, cancelled hoặc timed_out theo deadline; durable receipt, giữ result/score |
 | preparing / countdown / accepting_answers / scoring | Skip | idle, tiêu thụ câu/round number, không award/result |
 | Vòng chưa chốt | AbortSession | idle và aborted, round stop/lifecycle/final snapshot cùng transaction |
 | announcing | AbortSession | showing_result và aborted, cancel voice, giữ điểm đã commit |

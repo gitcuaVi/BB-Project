@@ -1,6 +1,58 @@
 use super::*;
 
 #[test]
+fn cancel_voice_rolls_back_atomically_then_replays_after_database_reopen() -> TestResult {
+    for trigger in [
+        "CREATE TRIGGER fail_cancel BEFORE UPDATE ON voice_jobs BEGIN SELECT RAISE(ABORT,'injected'); END;",
+        "CREATE TRIGGER fail_cancel BEFORE INSERT ON round_audit BEGIN SELECT RAISE(ABORT,'injected'); END;",
+        "CREATE TRIGGER fail_cancel BEFORE INSERT ON runtime_snapshots BEGIN SELECT RAISE(ABORT,'injected'); END;",
+    ] {
+        let directory = tempfile::tempdir()?;
+        let path = directory.path().join("cancel.sqlite");
+        let database = LocalDatabase::open(&path)?;
+        seed_pack(&database)?;
+        let mut engine = open_round(database)?;
+        engine.admit_answer(answer()?, &clock(0)?.epoch)?;
+        score(&mut engine)?;
+        let before = engine.snapshot();
+        let observer = LocalDatabase::open(&path)?;
+        observer.connection.execute_batch(trigger)?;
+        let cancel = RoundCommand::CancelVoice {
+            command_id: CommandId::new("cancel-voice")?,
+            session_id: SessionId::new("session-1")?,
+            round_id: RoundId::new("round-1")?,
+        };
+        assert!(
+            engine
+                .execute_round(cancel.clone(), clock(13002)?, timing()?)
+                .is_err()
+        );
+        assert_eq!(engine.snapshot(), before);
+        assert_eq!(count(&observer, "round_audit")?, 5);
+        let status: String =
+            observer
+                .connection
+                .query_row("SELECT status FROM voice_jobs", [], |row| row.get(0))?;
+        assert_eq!(status, "queued");
+        observer
+            .connection
+            .execute_batch("DROP TRIGGER fail_cancel")?;
+        let cancelled = engine.execute_round(cancel.clone(), clock(13002)?, timing()?)?;
+        let snapshot = engine.snapshot();
+        drop(engine);
+        let mut reopened = SessionEngine::open(LocalDatabase::open(&path)?)?;
+        let retried = reopened.execute_round(cancel, clock(1)?, timing()?)?;
+        assert!(retried.was_replayed);
+        assert_eq!(retried.event, cancelled.event);
+        assert_eq!(reopened.snapshot(), snapshot);
+        assert_eq!(count(&observer, "round_audit")?, 6);
+        assert_eq!(count(&observer, "voice_jobs")?, 1);
+        assert_eq!(count(&observer, "round_results")?, 1);
+    }
+    Ok(())
+}
+
+#[test]
 fn failed_score_rolls_back_result_voice_projection_and_audit_and_retries() -> TestResult {
     for trigger in [
         "CREATE TRIGGER fail_round BEFORE INSERT ON round_results BEGIN SELECT RAISE(ABORT,'injected'); END;",

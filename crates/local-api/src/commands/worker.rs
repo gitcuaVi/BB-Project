@@ -214,62 +214,30 @@ impl<S: EngineStore> Worker<S> {
         }
     }
 
-    /// `cancel_voice`: announcing → showing_result qua `finish_round_voice(Cancelled)`.
+    /// Durable round command; apply queue cancellation only after the Engine commit.
     fn cancel_voice(
         &mut self,
-        session_id: &str,
+        command: &ParsedCommand,
+        session_id: &live_quiz_domain::SessionId,
         round_id: &RoundId,
+        now: SessionTime,
     ) -> Result<Accepted, Rejection> {
-        let state = |code| Rejection {
-            code,
-            actual_state: self.current_state(),
-        };
-        let snapshot = self.engine.snapshot().ok_or(ErrorCode::SessionNotFound)?;
-        if snapshot.session_id().as_str() != session_id {
-            return Err(ErrorCode::SessionNotFound.into());
-        }
-        let round = self.engine.round_view().ok().flatten();
-        if round.as_ref().map(|round| &round.round_id) != Some(round_id) {
-            return Err(if round.is_none() {
-                state(ErrorCode::InvalidTransition)
-            } else {
-                ErrorCode::RoundMismatch.into()
-            });
-        }
-        if snapshot.state() != SessionState::Active
-            || round.as_ref().map(|round| round.round_state) != Some(RoundState::Announcing)
-        {
-            return Err(state(ErrorCode::InvalidTransition));
-        }
-        let clock = self.round_clock().ok_or(ErrorCode::InternalError)?;
-        let now = self.now_utc();
-        match self
-            .engine
-            .finish_round_voice(round_id, VoiceCompletion::Cancelled, clock)
-        {
-            Ok(Some(outcome)) => {
-                if let (Some(bridge), Ok(job)) = (&self.voice, JobId::new(round_id.as_str())) {
-                    bridge.cancel(&job);
-                }
-                Ok(Accepted {
-                    effect: round_effect(&outcome.event),
-                    replayed: false,
-                    processed_at: now,
-                })
+        let accepted = self.round(
+            RoundCommand::CancelVoice {
+                command_id: command.command_id.clone(),
+                session_id: session_id.clone(),
+                round_id: round_id.clone(),
+            },
+            command.expected_state.map(|state| state.round_state),
+            &command.action,
+            now,
+        )?;
+        if !accepted.replayed {
+            if let (Some(bridge), Ok(job)) = (&self.voice, JobId::new(round_id.as_str())) {
+                bridge.cancel(&job);
             }
-            Ok(None) => Err(Rejection {
-                code: ErrorCode::InvalidTransition,
-                actual_state: self.current_state(),
-            }),
-            Err(error) => Err(self.reject(
-                error,
-                &CommandAction::Voice {
-                    session_id: snapshot.session_id().clone(),
-                    round_id: round_id.clone(),
-                    action: VoiceAction::Cancel,
-                },
-            )),
         }
+        Ok(accepted)
     }
 
     /// Publish view khi state Engine đã đổi. Gọi trên worker thread sau command/poll.
@@ -513,7 +481,7 @@ impl<S: EngineStore> Worker<S> {
                 session_id,
                 round_id,
                 action: VoiceAction::Cancel,
-            } => self.cancel_voice(session_id.as_str(), round_id),
+            } => self.cancel_voice(command, session_id, round_id, now),
             CommandAction::Voice { .. } => Err(ErrorCode::VoiceUnavailable.into()),
         }
     }

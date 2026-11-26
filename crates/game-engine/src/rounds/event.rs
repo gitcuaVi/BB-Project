@@ -26,6 +26,11 @@ pub enum RoundCommand {
         session_id: SessionId,
         round_id: RoundId,
     },
+    CancelVoice {
+        command_id: CommandId,
+        session_id: SessionId,
+        round_id: RoundId,
+    },
 }
 impl RoundCommand {
     pub fn command_id(&self) -> &CommandId {
@@ -33,7 +38,8 @@ impl RoundCommand {
             Self::Prepare { command_id, .. }
             | Self::Start { command_id, .. }
             | Self::Close { command_id, .. }
-            | Self::Skip { command_id, .. } => command_id,
+            | Self::Skip { command_id, .. }
+            | Self::CancelVoice { command_id, .. } => command_id,
         }
     }
     pub fn session_id(&self) -> &SessionId {
@@ -41,7 +47,8 @@ impl RoundCommand {
             Self::Prepare { session_id, .. }
             | Self::Start { session_id, .. }
             | Self::Close { session_id, .. }
-            | Self::Skip { session_id, .. } => session_id,
+            | Self::Skip { session_id, .. }
+            | Self::CancelVoice { session_id, .. } => session_id,
         }
     }
     pub fn round_id(&self) -> Option<&RoundId> {
@@ -49,7 +56,8 @@ impl RoundCommand {
             Self::Prepare { .. } => None,
             Self::Start { round_id, .. }
             | Self::Close { round_id, .. }
-            | Self::Skip { round_id, .. } => Some(round_id),
+            | Self::Skip { round_id, .. }
+            | Self::CancelVoice { round_id, .. } => Some(round_id),
         }
     }
 }
@@ -251,6 +259,26 @@ impl RoundEvent {
                     S::Scoring,
                 ) => after.last_monotonic > before.accept_until.ok_or(RoundError::InvalidEvent)?,
                 (RoundCause::Scored, K::RoundScored, S::Scoring, S::Announcing) => true,
+                (
+                    RoundCause::Command {
+                        command: RoundCommand::CancelVoice { .. },
+                        ..
+                    },
+                    K::VoiceFinished,
+                    S::Announcing,
+                    S::ShowingResult,
+                ) => {
+                    after.voice_status
+                        == Some(
+                            if after.last_monotonic
+                                > before.voice_deadline.ok_or(RoundError::InvalidEvent)?
+                            {
+                                VoiceCompletion::TimedOut
+                            } else {
+                                VoiceCompletion::Cancelled
+                            },
+                        )
+                }
                 (
                     RoundCause::Voice {
                         voice_job_id,

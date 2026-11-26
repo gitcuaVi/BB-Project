@@ -180,6 +180,22 @@ impl<S: RoundStore> SessionEngine<S> {
                         );
                         RoundEventKind::AnswersClosed
                     }
+                    RoundCommand::CancelVoice { .. } => {
+                        if before.state != RoundState::Announcing {
+                            return Err(RoundError::InvalidState.into());
+                        }
+                        checkpoint.state = RoundState::ShowingResult;
+                        checkpoint.voice_status = Some(
+                            if clock.now
+                                > before.voice_deadline.ok_or(RoundError::InvalidCheckpoint)?
+                            {
+                                VoiceCompletion::TimedOut
+                            } else {
+                                VoiceCompletion::Cancelled
+                            },
+                        );
+                        RoundEventKind::VoiceFinished
+                    }
                     RoundCommand::Skip { .. } => {
                         if before.is_finished() || before.result.is_some() {
                             return Err(RoundError::InvalidState.into());

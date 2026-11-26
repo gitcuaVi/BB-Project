@@ -36,6 +36,8 @@ ADR đã chấp nhận:
 
 - [0026 — Offline Windows TTS qua tiến trình có deadline](./0026-offline-windows-tts.md)
 
+- [0027 — Durable voice cancellation trong round journal](./0027-durable-voice-cancel-command.md)
+
 ## Tài liệu liên quan
 
 - [Documentation standards](../standards/DOCUMENTATION.md)

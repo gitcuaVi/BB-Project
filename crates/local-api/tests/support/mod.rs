@@ -122,7 +122,13 @@ impl Harness {
         root: &Path,
         synthesizer: Option<Arc<dyn live_quiz_voice_runtime::SpeechSynthesizer>>,
     ) -> TestResult<Self> {
-        let engine = SessionEngine::open(seeded_database(root)?)?;
+        let database_path = root.join("local.sqlite");
+        let database = if database_path.exists() {
+            LocalDatabase::open(&database_path)?
+        } else {
+            seeded_database(root)?
+        };
+        let engine = SessionEngine::open(database)?;
         let clock = Arc::new(ManualClock::default());
         let config = CommandRuntimeConfig {
             poll_interval: Duration::from_millis(5),

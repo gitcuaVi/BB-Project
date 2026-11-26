@@ -95,7 +95,7 @@ Embedding app:
 
 Cache 4096 kết quả theo `command_id`: cùng nội dung → `duplicate`, khác nội dung → `command_id_conflict`. Lỗi internal, timeout và validation không cache.
 
-`replay_voice`/`cancel_voice` trả `voice_unavailable` cho tới khi có Voice Runtime. Xem [05.03](./plans/03-command-api.md), [ADR 0023](../../docs/decisions/0023-command-api-worker.md).
+`cancel_voice` có durable receipt từ 03.06; retry sau restart trả duplicate và không ảnh hưởng vòng mới. `replay_voice` còn trả voice_unavailable. Xem [ADR 0027](../../docs/decisions/0027-durable-voice-cancel-command.md).
 
 ## Local auth
 

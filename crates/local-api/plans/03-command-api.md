@@ -15,7 +15,8 @@ Gói này không gồm:
 
 - [x] Start/stop session: `start_session`, `pause_session`, `resume_session`, `complete_session`, `abort_session`.
 - [x] Prepare/start/close/skip round, kèm `expected_state` và kiểm `round_id`.
-- [!] Replay/cancel voice. **Bị chặn:** Engine chưa có command replay/cancel, và Voice Runtime 10 chưa tồn tại. Route parse đúng contract và trả `voice_unavailable` (category `unavailable`), không đoán transition.
+- [x] Cancel voice (10.04b/03.06): Engine `RoundCommand::CancelVoice` chuyển announcing → showing_result, receipt ghi nguyên tử cùng voice status/checkpoint. Retry sau restart trả duplicate, kể cả không provider; không ảnh hưởng vòng kế tiếp. Xem [ADR 0027](../../../docs/decisions/0027-durable-voice-cancel-command.md).
+- [!] Replay voice vẫn chờ Engine hỗ trợ nhiều job mỗi vòng; trả voice_unavailable.
 - [x] Mapping domain error sang stable error code của contract, category suy ra từ code.
 
 ## Hành vi

@@ -75,7 +75,7 @@ Replay tạo job `{root}#replay{n}` với `replay_of = root`, dùng lại announ
 
 **Hạn chế đã biết**
 
-`cancel_voice` không có durable receipt trong Engine. Retry trong cùng process nhận duplicate nhờ result cache; sau restart thì nhận `invalid_transition`.
+Hạn chế durable cancel đã sửa tại [03.06](../../game-engine/plans/06-durable-voice-cancel.md): retry sau restart trả duplicate, không ảnh hưởng job của vòng mới.
 
 **Validation**
 

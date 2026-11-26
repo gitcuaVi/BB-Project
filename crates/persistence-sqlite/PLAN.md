@@ -57,6 +57,8 @@ Consumer 03.04 thêm EventDedupStore adapter dùng bảng/index platform_events 
 
 Consumer 03.05 thêm RuntimeRecoveryStore adapter và migration 6 runtime_snapshots: snapshot mỗi transition cùng transaction, periodic checkpoint, causal lifecycle/round replay, diagnostic/fallback snapshot và safe continue/terminate. Authoritative journal/projection vẫn được validate để snapshot không che corruption. Không serialize raw answer/queue; retention cascade snapshot theo terminal owner session. Thêm 17 integration tests; hiện có 6 migrations, 117 test SQLite và 315 test Rust workspace đạt, fmt/Clippy sạch. Xem [03.05](../game-engine/plans/05-recovery.md), [ADR 0017](../../docs/decisions/0017-runtime-snapshot-recovery.md).
 
+Consumer 03.06 dùng journal/transaction hiện có cho `CancelVoice`, không thêm migration hoặc sửa adapter production. Thêm regression test fault injection tại voice/audit/runtime snapshot, rollback và retry sau reopen. SQLite 118 test, toàn workspace 411 test pass (2026-11-25); xem [03.06](../game-engine/plans/06-durable-voice-cancel.md), [ADR 0027](../../docs/decisions/0027-durable-voice-cancel-command.md).
+
 ## Tài liệu liên quan
 
 - [Game Engine plan](../game-engine/PLAN.md)

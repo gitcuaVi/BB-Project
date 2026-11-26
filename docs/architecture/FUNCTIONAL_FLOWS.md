@@ -172,6 +172,8 @@ CompleteSession command
 
 Local persistence 02.04 không lưu raw chat; raw-comment window mặc định 0 không bật storage. Maintenance batch dùng cutoff UTC được inject, chỉ xóa trọn phiên completed/aborted cùng children và giữ active/paused để không phá recovery. Export lịch sử dùng allowlist và read transaction; manual delete/reset phải chờ Engine kết thúc phiên. Xem [ADR 0012](../decisions/0012-local-retention-privacy.md).
 
+03.06: `cancel_voice` đi qua Engine round command journal, ghi receipt/voice status/checkpoint nguyên tử trước khi dừng queue. Retry sau restart trả duplicate, không tự phát lại audio hoặc dừng voice của vòng mới; ID thay round/expected round state là conflict. Overlay nhận terminal status, dừng audio rồi render showing_result. Xem [ADR 0027](../decisions/0027-durable-voice-cancel-command.md).
+
 ## Tài liệu liên quan
 
 - [Module dependencies](./MODULE_DEPENDENCIES.md)

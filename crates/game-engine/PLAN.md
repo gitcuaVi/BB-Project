@@ -11,6 +11,7 @@
 3. [x] [Event ingestion](./plans/03-event-ingestion.md)
 4. [x] [Command/idempotency](./plans/04-command-idempotency.md)
 5. [x] [Snapshot/recovery](./plans/05-recovery.md)
+6. [x] [Durable cancel voice](./plans/06-durable-voice-cancel.md)
 
 03.01 hoàn tất: Engine core/SessionStore port, pin ready game pack version, state/participant ownership, durable lifecycle receipt và final snapshot qua SQLite migration 4. 12 test Engine (gồm property replay 250 seed), 13 test adapter lifecycle; Rust workspace 243 test đạt, fmt/Clippy sạch. Xem [README](./README.md) và [ADR 0013](../../docs/decisions/0013-session-lifecycle-engine.md).
 
@@ -30,6 +31,8 @@ Module hoàn tất phạm vi core 03.01–03.05. Tiếp theo Local API 05.01; wi
 - Không có UI code hoặc platform-specific code.
 - Replay event log tạo cùng snapshot.
 - Voice timeout không làm treo vòng.
+
+03.06 hoàn tất: CancelVoice có durable receipt trong round journal; retry sau restart không tạo transition mới. 411 Rust workspace test pass, fmt/Clippy sạch. Xem [ADR 0027](../../docs/decisions/0027-durable-voice-cancel-command.md).
 
 ## Tài liệu liên quan
 
