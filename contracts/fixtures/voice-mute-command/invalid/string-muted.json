@@ -1,0 +1,12 @@
+{
+  "fixture_version": 1,
+  "description": "Reject string-muted.",
+  "expected_valid": false,
+  "message": {
+    "schema_version": 1,
+    "command_id": "mute-1",
+    "runtime_id": "runtime-1",
+    "expected_revision": 0,
+    "is_muted": "true"
+  }
+}

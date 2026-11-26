@@ -1,0 +1,16 @@
+{
+  "fixture_version": 1,
+  "description": "Accepted receipt contains state at acceptance.",
+  "expected_valid": true,
+  "message": {
+    "schema_version": 1,
+    "command_id": "mute-1",
+    "outcome": "accepted",
+    "state": {
+      "schema_version": 1,
+      "runtime_id": "runtime-1",
+      "revision": 1,
+      "is_muted": true
+    }
+  }
+}

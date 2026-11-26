@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:live-quiz-studio:contracts:voice-mute-result:v1",
+  "title": "VoiceMuteResult",
+  "type": "object",
+  "additionalProperties": false,
+  "description": "Accepted/duplicate carry the original receipt state; rejected carries current state. Apply replies only in the same runtime and never replace a newer revision.",
+  "required": [
+    "schema_version",
+    "command_id",
+    "outcome",
+    "state"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "command_id": {
+      "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id"
+    },
+    "outcome": {
+      "type": "string",
+      "enum": [
+        "accepted",
+        "duplicate",
+        "rejected"
+      ]
+    },
+    "state": {
+      "$ref": "urn:live-quiz-studio:contracts:voice-mute-state:v1"
+    },
+    "error_code": {
+      "type": "string",
+      "enum": [
+        "runtime_mismatch",
+        "revision_mismatch",
+        "command_id_conflict",
+        "revision_exhausted"
+      ]
+    }
+  },
+  "if": {
+    "properties": {
+      "outcome": {
+        "const": "rejected"
+      }
+    },
+    "required": [
+      "outcome"
+    ]
+  },
+  "then": {
+    "properties": { "error_code": true },
+    "required": [
+      "error_code"
+    ]
+  },
+  "else": {
+    "properties": {
+      "error_code": false
+    }
+  }
+}

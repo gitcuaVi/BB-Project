@@ -27,6 +27,8 @@ Kết quả 13.01 (`packages/contracts-ts`):
 
 Consumer 00.05 (2026-11-20) đã regenerate VoiceAudioManifest/VoicePlaybackAck types + standalone validators từ schema mới; 89 SDK tests/typecheck/drift đạt trên 340 fixture/41 schema. Runtime boundary kiểm conditional required/forbidden, binary audio cross-field/header/hash kiểm riêng theo [normative contract](../contracts/events/voice-playback.v1.md). Không sửa tay generated files hoặc đổi UI behavior.
 
+Consumer 00.06 đã regenerate VoiceMuteCommand/VoiceMuteState/VoiceMuteResult và standalone validators từ schema; 96 SDK tests, typecheck/drift đạt, trên 364 fixture/44 schema. Không sửa generated code bằng tay.
+
 ### 13.02 — UI primitives
 
 - [ ] Button, dialog, status badge, error panel.

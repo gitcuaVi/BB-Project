@@ -1,0 +1,12 @@
+{
+  "fixture_version": 1,
+  "description": "Unmute applies only to future voice jobs.",
+  "expected_valid": true,
+  "message": {
+    "schema_version": 1,
+    "command_id": "unmute-1",
+    "runtime_id": "runtime-1",
+    "expected_revision": 1,
+    "is_muted": false
+  }
+}

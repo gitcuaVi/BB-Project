@@ -1330,6 +1330,38 @@ export type VoiceAudioManifest = {
   readonly audio_sha256: string;
 };
 
+// ---- voice-mute-command.v1.schema.json
+
+/** Absolute voice mute setting. Require the runtime ID and revision read from GET /control/voice-mute. Retry the same command unchanged. */
+export type VoiceMuteCommand = {
+  readonly schema_version: 1;
+  readonly command_id: OpaqueId;
+  readonly runtime_id: OpaqueId;
+  readonly expected_revision: number;
+  readonly is_muted: boolean;
+};
+
+// ---- voice-mute-result.v1.schema.json
+
+/** Accepted/duplicate carry the original receipt state; rejected carries current state. Apply replies only in the same runtime and never replace a newer revision. */
+export type VoiceMuteResult = {
+  readonly schema_version: 1;
+  readonly command_id: OpaqueId;
+  readonly outcome: "accepted" | "duplicate" | "rejected";
+  readonly state: VoiceMuteState;
+  readonly error_code?: "runtime_mismatch" | "revision_mismatch" | "command_id_conflict" | "revision_exhausted";
+};
+
+// ---- voice-mute-state.v1.schema.json
+
+/** Runtime-scoped voice mute. Reset to false/revision 0 on a new runtime; game recovery never resumes old audio. */
+export type VoiceMuteState = {
+  readonly schema_version: 1;
+  readonly runtime_id: OpaqueId;
+  readonly revision: number;
+  readonly is_muted: boolean;
+};
+
 // ---- voice-playback-ack.v1.schema.json
 
 /** Observation từ authenticated overlay playback owner, không phải GameCommand và không sửa RoundResult. Engine/Voice owner kiểm current session/round/job/client và dedup event_id; occurred_at/playback_elapsed_ms chỉ audit. */

@@ -41,6 +41,9 @@ export const SCHEMA_VERSIONS = {
   "user-token-refresh-request": 1,
   "user-token-response": 1,
   "voice-audio-manifest": 1,
+  "voice-mute-command": 1,
+  "voice-mute-result": 1,
+  "voice-mute-state": 1,
   "voice-playback-ack": 1,
 } as const;
 

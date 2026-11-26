@@ -1,0 +1,11 @@
+{
+  "fixture_version": 1,
+  "description": "Revision is mandatory even for mute.",
+  "expected_valid": false,
+  "message": {
+    "schema_version": 1,
+    "command_id": "mute-1",
+    "runtime_id": "runtime-1",
+    "is_muted": true
+  }
+}

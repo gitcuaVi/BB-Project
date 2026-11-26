@@ -1,0 +1,105 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Live Quiz Studio Voice Mute Control",
+    "version": "1.0.0"
+  },
+  "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
+  "servers": [
+    {
+      "url": "http://127.0.0.1:{port}",
+      "variables": {
+        "port": {
+          "default": "21337"
+        }
+      }
+    }
+  ],
+  "security": [
+    {
+      "localBearer": []
+    }
+  ],
+  "paths": {
+    "/control/voice-mute": {
+      "get": {
+        "operationId": "getVoiceMuteState",
+        "x-role": "control",
+        "responses": {
+          "200": {
+            "description": "Current runtime mute state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/voice-mute-state.v1.schema.json"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token."
+          },
+          "403": {
+            "description": "Control role required."
+          },
+          "503": {
+            "description": "Runtime unavailable, busy or request timed out. Retry the same command unchanged."
+          }
+        }
+      },
+      "post": {
+        "operationId": "setVoiceMuted",
+        "x-role": "control",
+        "x-max-body-bytes": 4096,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../json-schema/voice-mute-command.v1.schema.json"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Business result, including duplicate/rejected.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../json-schema/voice-mute-result.v1.schema.json"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed/invalid/unsupported JSON command."
+          },
+          "401": {
+            "description": "Missing or invalid bearer token."
+          },
+          "403": {
+            "description": "Control role required."
+          },
+          "413": {
+            "description": "Body exceeds 4096 bytes."
+          },
+          "415": {
+            "description": "application/json required."
+          },
+          "503": {
+            "description": "Runtime unavailable, busy or request timed out. Retry the same command unchanged."
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "localBearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  }
+}

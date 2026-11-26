@@ -11,6 +11,7 @@
 3. [Game Snapshot và Overlay Delta](./plans/03-game-state.md)
 4. [Cloud Sync](./plans/04-cloud-sync.md)
 5. [x] [Voice audio và playback ACK](./plans/05-voice-playback.md) — prerequisite trích từ 10.04 để mở 05.01c/07.05.
+6. [x] [Emergency voice mute contract](./plans/06-emergency-voice-mute.md) — 00.06 schema/fixture/SDK/OpenAPI hoàn tất; implementation 05.05 đang thực hiện.
 
 ## Cấu trúc code dự kiến
 
@@ -33,6 +34,8 @@ contracts/
 Generated types thuộc work package [13.01 contracts-ts](../packages/PLAN.md), không thuộc điều kiện đóng module này.
 
 00.05 hoàn tất (2026-11-20): thêm bounded WAV artifact/manifest và playback ACK contract, OpenAPI local voice, 35 JSON fixtures + silence WAV golden và regenerate consumer SDK trong cùng commit. 944 TypeScript contract tests, 89 SDK tests/typecheck/drift, 5 Rust validator tests; Rust/PHP/Ajv khớp 340 fixture/41 schema, compatibility gate sạch. Không sửa schema đã phát hành hoặc triển khai Voice/Local API consumers. Xem [ADR 0020](../docs/decisions/0020-voice-playback-contract.md).
+
+00.06 hoàn tất contract: thêm voice-mute-command/state/result, 24 fixtures và OpenAPI endpoint control độc lập. 364 fixtures/44 schema khớp Ajv/Rust/PHP, 1003 contract TS tests và 96 SDK tests pass; generated drift/typecheck/compatibility gate đạt. Không đổi game-command/game-state v1. Xem [normative behavior](./events/voice-mute.v1.md).
 
 ## Kết quả validator đa ngôn ngữ
 

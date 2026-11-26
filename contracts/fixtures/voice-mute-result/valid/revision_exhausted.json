@@ -1,0 +1,17 @@
+{
+  "fixture_version": 1,
+  "description": "Rejection includes current state and a stable error code.",
+  "expected_valid": true,
+  "message": {
+    "schema_version": 1,
+    "command_id": "mute-1",
+    "outcome": "rejected",
+    "state": {
+      "schema_version": 1,
+      "runtime_id": "runtime-1",
+      "revision": 1,
+      "is_muted": true
+    },
+    "error_code": "revision_exhausted"
+  }
+}

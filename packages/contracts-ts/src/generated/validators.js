@@ -39,4 +39,7 @@ export { validateUserLoginRequest } from "./validators/user-login-request.js";
 export { validateUserTokenRefreshRequest } from "./validators/user-token-refresh-request.js";
 export { validateUserTokenResponse } from "./validators/user-token-response.js";
 export { validateVoiceAudioManifest } from "./validators/voice-audio-manifest.js";
+export { validateVoiceMuteCommand } from "./validators/voice-mute-command.js";
+export { validateVoiceMuteResult } from "./validators/voice-mute-result.js";
+export { validateVoiceMuteState } from "./validators/voice-mute-state.js";
 export { validateVoicePlaybackAck } from "./validators/voice-playback-ack.js";
