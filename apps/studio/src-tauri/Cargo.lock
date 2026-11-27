@@ -2253,10 +2253,14 @@ name = "live-quiz-studio-runtime"
 version = "0.1.0"
 dependencies = [
  "fs2",
+ "live-quiz-connector-core",
  "live-quiz-game-engine",
  "live-quiz-local-api",
  "live-quiz-persistence-sqlite",
  "live-quiz-voice-runtime",
+ "reqwest 0.12.28",
+ "serde",
+ "serde_json",
  "tokio",
 ]
 

@@ -1,5 +1,6 @@
 //! Native Studio composition of the local Engine, SQLite, and loopback API.
 
+pub mod device_activation;
 pub mod preflight;
 
 use live_quiz_game_engine::SessionEngine;

@@ -9,16 +9,19 @@ publish.workspace = true
 [dependencies]
 fs2.workspace = true
 tokio.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+live-quiz-connector-core.workspace = true
 live-quiz-game-engine.workspace = true
 live-quiz-local-api = { path = "../../../crates/local-api" }
 live-quiz-persistence-sqlite = { path = "../../../crates/persistence-sqlite" }
 live-quiz-voice-runtime = { path = "../../../crates/voice-runtime" }
 
 [dev-dependencies]
+axum.workspace = true
 futures-util = { version = "0.3", default-features = false, features = ["sink"] }
-reqwest.workspace = true
 rusqlite.workspace = true
-serde_json.workspace = true
 tempfile.workspace = true
 tokio-tungstenite = { version = "0.29", default-features = false, features = ["connect"] }
 
