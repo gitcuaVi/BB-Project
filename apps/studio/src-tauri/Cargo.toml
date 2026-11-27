@@ -1,0 +1,21 @@
+[package]
+name = "live-quiz-studio"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.90"
+publish = false
+
+[workspace]
+resolver = "3"
+
+[build-dependencies]
+tauri-build = "2.6.3"
+
+[dependencies]
+live-quiz-studio-runtime = { path = "../runtime" }
+tauri = { version = "2.11.6", default-features = false, features = ["wry", "tray-icon", "common-controls-v6"] }
+tauri-plugin-dialog = { version = "2", default-features = false }
+tauri-plugin-single-instance = "2.5.5"
+
+[lints.rust]
+unsafe_code = "forbid"

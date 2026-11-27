@@ -3,6 +3,8 @@ node_modules/
 
 # Rust
 /target/
+/apps/studio/src-tauri/target/
+/apps/studio/src-tauri/gen/schemas/
 
 # PHP
 vendor/

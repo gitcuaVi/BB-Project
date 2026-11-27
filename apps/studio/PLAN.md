@@ -12,6 +12,7 @@
 4. [Settings và secrets](./plans/04-settings-secrets.md)
 
 - [x] [08.01a — Local runtime composition](./plans/01a-local-runtime.md)
+- [ ] [08.01b — Host Tauri trên Windows](./plans/01b-tauri-host.md) đang chờ nghiệm thu Windows MSVC.
 
 ## Nghiệm thu module
 

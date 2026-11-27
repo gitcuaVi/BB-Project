@@ -4,7 +4,7 @@
 - [x] Audit các lockfile Rust, npm và Composer đã commit.
 - [x] Kiểm cú pháp workflow và chạy baseline audit cục bộ.
 
-Workflow `.github/workflows/security.yml` dùng quyền đọc repository. Gitleaks chạy trong container ghim digest với checkout chỉ đọc và output `--redact=100`. Cargo Audit dùng binary 0.22.2 xác minh SHA-256 theo release. Hai matrix npm và Composer kiểm từng thư mục khóa độc lập. Kiểm log redaction của ứng dụng thuộc bài [15.04](../../tests/plans/08-security-recovery.md).
+Workflow `.github/workflows/security.yml` dùng quyền đọc repository. Gitleaks chạy trong container ghim digest với checkout chỉ đọc và output `--redact=100`. Cargo Audit dùng binary 0.22.2 xác minh SHA-256 theo release và kiểm riêng lockfile workspace cùng lockfile Tauri. Hai matrix npm và Composer kiểm từng thư mục khóa độc lập. Kiểm log redaction của ứng dụng thuộc bài [15.04](../../tests/plans/08-security-recovery.md).
 
 Baseline ngày 2026-11-26. `actionlint` đạt và scan lịch sử Git sạch sau khi xác minh 11 cảnh báo trỏ tới khóa công khai Ed25519 của fixture. `.gitleaksignore` giữ fingerprint của đúng các dòng lịch sử đó.
 

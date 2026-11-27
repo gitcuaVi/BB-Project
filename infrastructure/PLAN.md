@@ -17,7 +17,7 @@
 - `.github/workflows/overlay.yml`: `npm run check` (typecheck, ESLint, Vitest, Vite build); `contracts-ts.yml` chạy typecheck/test/drift.
 - `.github/workflows/core-api.yml`: `composer check` (Pint, PHPStan level 8, feature tests).
 - Drift: `contracts-ts` `check:generated` và breaking-change gate `check:compat` trong `contracts.yml`.
-- `.github/workflows/security.yml`: Gitleaks quét lịch sử Git với redaction và audit sáu lockfile Rust, npm, Composer. [Baseline 16.01a](./plans/01-ci-security.md)
+- `.github/workflows/security.yml`: Gitleaks quét lịch sử Git với redaction và audit các lockfile Rust, Tauri, npm và Composer. [Baseline 16.01a](./plans/01-ci-security.md)
 
 ### 16.02 — Windows release
 

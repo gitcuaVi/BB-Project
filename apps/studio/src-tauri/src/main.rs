@@ -1,0 +1,267 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+use live_quiz_studio_runtime::{RuntimeConfig, StudioRuntime};
+use std::{
+    error::Error,
+    fs::{File, OpenOptions},
+    io::{self, Write},
+    path::{Path, PathBuf},
+    sync::{
+        Mutex, PoisonError,
+        atomic::{AtomicBool, Ordering},
+    },
+    time::{SystemTime, UNIX_EPOCH},
+};
+use tauri::{
+    App, AppHandle, Manager, RunEvent, WindowEvent,
+    menu::{Menu, MenuItem},
+    tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
+};
+use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
+
+const MAIN_WINDOW: &str = "main";
+
+struct StudioLog {
+    path: PathBuf,
+    file: Mutex<File>,
+}
+
+impl StudioLog {
+    fn open(data_dir: &Path) -> io::Result<Self> {
+        let directory = data_dir.join("logs");
+        std::fs::create_dir_all(&directory)?;
+        let path = directory.join("studio.log");
+        let file = OpenOptions::new().create(true).append(true).open(&path)?;
+        Ok(Self {
+            path,
+            file: Mutex::new(file),
+        })
+    }
+
+    fn write(&self, message: &str) {
+        let seconds = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_secs();
+        let mut file = self.file.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Err(error) = writeln!(file, "{seconds} {message}") {
+            eprintln!("Could not write Studio log: {error}");
+        }
+    }
+
+    fn track_panics(&self, app: &AppHandle) {
+        let marker = self.path.with_extension("crash");
+        match std::fs::remove_file(&marker) {
+            Ok(()) => {
+                self.write("A Rust panic was reported during the previous run");
+                app.dialog()
+                    .message(format!(
+                        "Studio gặp lỗi ở lần chạy trước.\n\nNhật ký ở {}",
+                        self.path.display()
+                    ))
+                    .title("Live Quiz Studio")
+                    .kind(MessageDialogKind::Warning)
+                    .show(|_| {});
+            }
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+            Err(error) => self.write(&format!("Could not clear Studio crash marker: {error}")),
+        }
+        std::panic::set_hook(Box::new(move |_| {
+            // Avoid capturing panic payloads or taking a lock held by the panicking thread.
+            if let Err(error) = std::fs::write(&marker, b"studio runtime panic\n") {
+                eprintln!("Could not write Studio crash marker: {error}");
+            }
+        }));
+    }
+}
+
+struct StudioLifetime {
+    runtime: Mutex<Option<StudioRuntime>>,
+    may_exit: AtomicBool,
+}
+
+fn focus_main(app: &AppHandle) -> tauri::Result<()> {
+    if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
+        window.show()?;
+        window.unminimize()?;
+        window.set_focus()?;
+    }
+    Ok(())
+}
+
+fn log(app: &AppHandle, message: &str) {
+    if let Some(log) = app.try_state::<StudioLog>() {
+        log.write(message);
+    } else {
+        eprintln!("{message}");
+    }
+}
+
+fn reveal(app: &AppHandle) {
+    if let Err(error) = focus_main(app) {
+        log(app, &format!("Could not show the Studio window: {error}"));
+    }
+}
+
+fn show_failure(app: &AppHandle, heading: &str, detail: &dyn Error, exit_code: i32) {
+    log(app, &format!("{heading}: {detail}"));
+    let location = app.try_state::<StudioLog>().map_or_else(
+        || "Không mở được tệp nhật ký.".to_owned(),
+        |log| format!("Nhật ký ở {}", log.path.display()),
+    );
+    let handle = app.clone();
+    app.dialog()
+        .message(format!("{heading}\n\n{location}"))
+        .title("Live Quiz Studio")
+        .kind(MessageDialogKind::Error)
+        .show(move |_| handle.exit(exit_code));
+}
+
+fn build_tray(app: &App) -> Result<(), Box<dyn Error>> {
+    let open = MenuItem::with_id(app, "show-studio", "Mở Studio", true, None::<&str>)?;
+    let log_path = MenuItem::with_id(app, "log-location", "Vị trí nhật ký", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit-studio", "Thoát Studio", true, None::<&str>)?;
+    let menu = Menu::with_items(app, &[&open, &log_path, &quit])?;
+    let icon = app
+        .default_window_icon()
+        .ok_or("Studio icon missing from application resources")?;
+    TrayIconBuilder::with_id("studio-tray")
+        .icon(icon.clone())
+        .tooltip("Live Quiz Studio")
+        .menu(&menu)
+        .show_menu_on_left_click(false)
+        .on_menu_event(|app, event| match event.id.as_ref() {
+            "show-studio" => reveal(app),
+            "log-location" => {
+                if let Some(log) = app.try_state::<StudioLog>() {
+                    app.dialog()
+                        .message(log.path.display().to_string())
+                        .title("Vị trí nhật ký Studio")
+                        .show(|_| {});
+                }
+            }
+            "quit-studio" => app.exit(0),
+            _ => {}
+        })
+        .on_tray_icon_event(|tray, event| {
+            if matches!(
+                event,
+                TrayIconEvent::Click {
+                    button: MouseButton::Left,
+                    button_state: MouseButtonState::Up,
+                    ..
+                }
+            ) {
+                reveal(tray.app_handle());
+            }
+        })
+        .build(app)?;
+    Ok(())
+}
+
+fn start_studio(app: &mut App) -> Result<(), Box<dyn Error>> {
+    let data_dir = app.path().app_local_data_dir()?;
+    app.manage(StudioLog::open(&data_dir)?);
+    let overlay_dist = app.path().resource_dir()?.join("overlay");
+    let runtime = tauri::async_runtime::block_on(StudioRuntime::start(RuntimeConfig {
+        data_dir,
+        overlay_dist,
+        preferred_port: None,
+    }))?;
+    app.manage(StudioLifetime {
+        runtime: Mutex::new(Some(runtime)),
+        may_exit: AtomicBool::new(false),
+    });
+    build_tray(app)?;
+    let window = app
+        .get_webview_window(MAIN_WINDOW)
+        .ok_or("Studio window missing")?;
+    let profile = if cfg!(debug_assertions) {
+        "Debug"
+    } else {
+        "Release"
+    };
+    window.set_title(&format!(
+        "Live Quiz Studio {} · {profile} · {}",
+        env!("CARGO_PKG_VERSION"),
+        std::env::consts::ARCH
+    ))?;
+    focus_main(app.handle())?;
+    app.state::<StudioLog>().track_panics(app.handle());
+    log(app.handle(), "Studio runtime started");
+    Ok(())
+}
+
+fn on_run_event(app: &AppHandle, event: RunEvent) {
+    let RunEvent::ExitRequested { api, code, .. } = event else {
+        return;
+    };
+    let Some(lifetime) = app.try_state::<StudioLifetime>() else {
+        return;
+    };
+    if lifetime.may_exit.load(Ordering::Acquire) {
+        return;
+    }
+    api.prevent_exit();
+    let runtime = lifetime
+        .runtime
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .take();
+    if let Some(runtime) = runtime {
+        let app = app.clone();
+        tauri::async_runtime::spawn(async move {
+            let result = runtime.shutdown().await;
+            app.state::<StudioLifetime>()
+                .may_exit
+                .store(true, Ordering::Release);
+            match result {
+                Ok(()) => {
+                    log(&app, "Studio runtime saved and stopped");
+                    app.exit(code.unwrap_or(0));
+                }
+                Err(error) => show_failure(&app, "Không thể lưu phiên trước khi thoát.", &error, 1),
+            }
+        });
+    }
+}
+
+fn main() {
+    let app = tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
+            if app.try_state::<StudioLifetime>().is_some() {
+                reveal(app);
+            }
+        }))
+        .plugin(tauri_plugin_dialog::init())
+        .setup(|app| {
+            if let Err(error) = start_studio(app) {
+                show_failure(
+                    app.handle(),
+                    "Không thể khởi động Studio.",
+                    error.as_ref(),
+                    1,
+                );
+            }
+            Ok(())
+        })
+        .on_window_event(|window, event| {
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                api.prevent_close();
+                if let Err(error) = window.hide() {
+                    log(
+                        window.app_handle(),
+                        &format!("Could not hide the Studio window: {error}"),
+                    );
+                }
+            }
+        })
+        .build(tauri::generate_context!());
+    match app {
+        Ok(app) => app.run(on_run_event),
+        Err(error) => {
+            eprintln!("Could not initialize Studio: {error}");
+            std::process::exit(1);
+        }
+    }
+}

@@ -1,0 +1,38 @@
+:root {
+  color-scheme: dark;
+  color: #e7edf6;
+  background: #101722;
+  font: 1rem/1.55 "Segoe UI", sans-serif;
+}
+
+body { margin: 0; }
+
+main {
+  box-sizing: border-box;
+  margin-inline: auto;
+  max-width: 44rem;
+  padding: clamp(2rem, 8vw, 4.5rem);
+}
+
+h1 {
+  font-size: clamp(2rem, 6vw, 3.125rem);
+  line-height: 1.1;
+  margin: 0 0 1.5rem;
+}
+
+p { max-width: 48ch; color: #b9c6d7; }
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  color: #b8f4d8;
+  font-weight: 600;
+}
+
+.status span {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+  background: #60d6a1;
+}

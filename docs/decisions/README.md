@@ -6,7 +6,7 @@ ADR cần tạo trước khi code:
 
 - [ ] 0001 — Local-first runtime.
 - [ ] 0002 — Rust domain/game engine.
-- [ ] 0003 — Tauri desktop shell.
+- [x] [0003 — Tauri desktop shell](./0003-tauri-desktop-shell.md).
 - [ ] 0004 — OBS Browser Source overlay.
 - [x] [0005 — SQLite event log và snapshot](./0005-sqlite-event-log-snapshot.md).
 - [ ] 0006 — Platform connector boundary.
@@ -15,6 +15,7 @@ ADR cần tạo trước khi code:
 
 ADR đã chấp nhận:
 
+- [0003 — Tauri desktop shell](./0003-tauri-desktop-shell.md)
 - [0005 — SQLite event log và snapshot](./0005-sqlite-event-log-snapshot.md)
 - [0009 — Entitlement snapshot đã ký và offline grace](./0009-entitlement-snapshot.md)
 - [0010 — Atomic round settlement repository](./0010-atomic-round-settlement.md)

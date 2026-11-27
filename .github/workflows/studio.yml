@@ -1,0 +1,39 @@
+name: studio
+
+on:
+  push:
+    paths: ["apps/studio/**", "apps/overlay/**", "packages/contracts-ts/**", "contracts/json-schema/**", "crates/**", "Cargo.toml", "Cargo.lock", ".github/workflows/studio.yml"]
+  pull_request:
+    paths: ["apps/studio/**", "apps/overlay/**", "packages/contracts-ts/**", "contracts/json-schema/**", "crates/**", "Cargo.toml", "Cargo.lock", ".github/workflows/studio.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  studio-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/overlay/package-lock.json
+      - run: npm ci
+        working-directory: apps/overlay
+      - run: npm run build
+        working-directory: apps/overlay
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/studio/src-tauri
+      - run: cargo fmt --check
+        working-directory: apps/studio/src-tauri
+      - run: cargo clippy --all-targets --locked -- -D warnings
+        working-directory: apps/studio/src-tauri
+      - run: cargo build --locked
+        working-directory: apps/studio/src-tauri
