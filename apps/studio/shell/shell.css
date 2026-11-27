@@ -11,7 +11,7 @@ main {
   box-sizing: border-box;
   margin-inline: auto;
   max-width: 44rem;
-  padding: clamp(2rem, 8vw, 4.5rem);
+  padding: clamp(1.5rem, 5vw, 2.75rem);
 }
 
 h1 {
@@ -21,6 +21,36 @@ h1 {
 }
 
 p { max-width: 48ch; color: #b9c6d7; }
+
+h2 { margin: 1.25rem 0 0.25rem; font-size: 1.25rem; }
+
+form { max-width: 24rem; }
+label, input { display: block; }
+label { margin-block-start: 0.65rem; }
+
+input, button {
+  box-sizing: border-box;
+  border-radius: 0.35rem;
+  font: inherit;
+  padding: 0.35rem 0.65rem;
+}
+
+input {
+  width: 100%;
+  background: #182434;
+  color: inherit;
+  border: 1px solid #5f738d;
+}
+
+button {
+  margin-block-start: 0.9rem;
+  background: #8ae8c2;
+  color: #14251e;
+  border: 1px solid transparent;
+  font-weight: 600;
+}
+
+button:disabled { opacity: 0.6; }
 
 .status {
   display: flex;

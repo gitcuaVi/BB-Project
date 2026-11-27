@@ -1,5 +1,10 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+#[cfg(windows)]
+mod device_vault;
+#[cfg(windows)]
+mod onboarding;
+
 use live_quiz_studio_runtime::preflight::{CheckStatus, VoiceAvailability};
 use live_quiz_studio_runtime::{RuntimeConfig, StudioRuntime};
 use std::{
@@ -276,13 +281,21 @@ fn on_run_event(app: &AppHandle, event: RunEvent) {
 }
 
 fn main() {
-    let app = tauri::Builder::default()
+    let builder = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             if app.try_state::<StudioLifetime>().is_some() {
                 reveal(app);
             }
         }))
-        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_dialog::init());
+    #[cfg(windows)]
+    let builder = builder
+        .manage(onboarding::Onboarding::from_environment())
+        .invoke_handler(tauri::generate_handler![
+            onboarding::activation_state,
+            onboarding::activate_device
+        ]);
+    let app = builder
         .setup(|app| {
             if let Err(error) = start_studio(app) {
                 show_failure(

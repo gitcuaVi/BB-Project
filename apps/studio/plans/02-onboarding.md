@@ -1,6 +1,6 @@
 # 08.02 — Onboarding và preflight
 
-- [ ] Đăng nhập/activate device.
+- [x] Đăng nhập/activate device. Đăng nhập trên trang quản lý tài khoản; Studio nhận mã kích hoạt ([08.02c](./02c-device-activation-client.md), [08.02d](./02d-device-activation-desktop.md)).
 - [ ] Kết nối platform.
 - [ ] Kiểm tra OBS và Browser Source.
 - [ ] Test overlay và audio.
@@ -10,6 +10,7 @@
 [08.02a](./02a-preflight-checklist.md) đã kiểm phân loại và hiển thị checklist trong desktop.
 [08.02b](./02b-start-session-preflight.md) nối checklist vào readiness và đường xử lý lệnh bắt đầu phiên.
 [08.02c](./02c-device-activation-client.md) triển khai client kích hoạt theo Cloud API v1.
+[08.02d](./02d-device-activation-desktop.md) nối client vào cửa sổ Studio và lưu credential trong Windows Credential Manager.
 
 ## Nghiệm thu
 

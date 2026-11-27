@@ -5,13 +5,24 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Live Quiz Studio</title>
     <link rel="stylesheet" href="shell.css">
+    <script type="module" src="device-activation.js"></script>
   </head>
   <body>
     <main>
       <h1>Live Quiz Studio</h1>
       <p class="status"><span aria-hidden="true"></span>Dịch vụ cục bộ đang chạy</p>
-      <p>Mở mục <strong>Kiểm tra trước buổi live</strong> trong khay hệ thống để xem điều kiện bắt đầu.</p>
-      <p>Đóng cửa sổ để Studio tiếp tục chạy ở khay hệ thống. Dùng menu ở khay để mở lại cửa sổ, xem vị trí nhật ký hoặc thoát Studio.</p>
+      <section aria-labelledby="activation-heading">
+        <h2 id="activation-heading">Kích hoạt thiết bị</h2>
+        <p id="activation-status" role="status">Đang kiểm tra kích hoạt…</p>
+        <form id="activation-form" hidden>
+          <label for="device-name">Tên thiết bị</label>
+          <input id="device-name" required maxlength="200" autocomplete="off" value="Live Quiz Studio">
+          <label for="activation-code">Mã kích hoạt</label>
+          <input id="activation-code" type="password" required minlength="9" maxlength="9" autocomplete="one-time-code" placeholder="XXXX-XXXX">
+          <button type="submit">Kích hoạt</button>
+        </form>
+      </section>
+      <p>Dùng menu khay hệ thống để kiểm tra trước buổi live, xem nhật ký hoặc thoát Studio.</p>
     </main>
   </body>
 </html>

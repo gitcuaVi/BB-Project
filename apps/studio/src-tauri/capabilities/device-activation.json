@@ -1,0 +1,6 @@
+{
+  "identifier": "device-activation",
+  "description": "Read activation state and enter a one-time activation code in the Studio window.",
+  "windows": ["main"],
+  "permissions": ["allow-activation-state", "allow-activate-device"]
+}

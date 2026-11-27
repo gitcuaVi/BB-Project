@@ -22,6 +22,8 @@ Local API 05.01a đã có bootstrap riêng: acquire OS guard lease → bind 127.
 
 ## 2. Đồng bộ bộ câu hỏi
 
+Streamer đăng nhập trang quản lý tài khoản và lấy mã kích hoạt. Cửa sổ Studio gửi mã một lần và tên thiết bị cho Rust, Rust đổi mã ở Cloud API và lưu cặp token theo Cloud origin trong Windows Credential Manager. [08.02d](../../apps/studio/plans/02d-device-activation-desktop.md)
+
 ```text
 Studio → Cloud manifest(cursor)
 Cloud → changed packages + checksums

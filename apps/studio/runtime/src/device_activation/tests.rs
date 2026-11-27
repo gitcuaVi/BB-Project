@@ -62,6 +62,34 @@ fn validates_token_fixtures_and_redacts_debug() -> TestResult {
 }
 
 #[test]
+fn vault_bytes_round_trip_and_are_revalidated() -> TestResult {
+    let message = fixture("device-token-response/valid/studio-scopes.json")?;
+    let credentials = DeviceCredentials::parse(&serde_json::to_vec(&message)?)?;
+
+    let restored = DeviceCredentials::from_vault_bytes(&credentials.to_vault_bytes()?)?;
+    assert_eq!(restored.device_id(), credentials.device_id());
+    assert!(restored.expose_access_token() == credentials.expose_access_token());
+    assert!(restored.expose_refresh_token() == credentials.expose_refresh_token());
+    assert_eq!(restored.scopes(), credentials.scopes());
+    assert_eq!(
+        restored.refresh_token_expires_at(),
+        credentials.refresh_token_expires_at()
+    );
+
+    let mut tampered = message.clone();
+    tampered["token_type"] = "Basic".into();
+    assert!(matches!(
+        DeviceCredentials::from_vault_bytes(&serde_json::to_vec(&tampered)?),
+        Err(ActivationError::InvalidResponse)
+    ));
+    assert!(matches!(
+        DeviceCredentials::from_vault_bytes(&vec![b' '; MAX_RESPONSE_BYTES + 1]),
+        Err(ActivationError::InvalidResponse)
+    ));
+    Ok(())
+}
+
+#[test]
 fn accepts_only_an_https_origin() -> TestResult {
     DeviceActivationClient::new("https://cloud.example.test:8443")?;
     for value in [

@@ -41,6 +41,7 @@ ADR đã chấp nhận:
 - [0030 — SQLite bundled có bản vá và Rust tối thiểu 1.89](./0030-patched-bundled-sqlite.md)
 - [0031 — Studio sở hữu vòng đời local runtime](./0031-studio-runtime-ownership.md)
 - [0032 — Readiness cho lệnh bắt đầu phiên Studio](./0032-studio-start-readiness.md)
+- [0033 — Credential thiết bị do Studio native sở hữu](./0033-studio-device-credential-vault.md)
 
 ## Tài liệu liên quan
 

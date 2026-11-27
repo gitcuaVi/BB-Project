@@ -6,6 +6,7 @@
     "frontendDist": "../shell"
   },
   "app": {
+    "withGlobalTauri": true,
     "windows": [
       {
         "label": "main",
@@ -18,7 +19,8 @@
       }
     ],
     "security": {
-      "csp": "default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'"
+      "capabilities": ["device-activation"],
+      "csp": "default-src 'none'; script-src 'self'; style-src 'self'; connect-src ipc: http://ipc.localhost; base-uri 'none'; form-action 'none'"
     }
   },
   "bundle": {

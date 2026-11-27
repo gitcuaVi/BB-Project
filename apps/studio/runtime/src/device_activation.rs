@@ -66,6 +66,10 @@ impl fmt::Debug for DeviceActivationClient {
 }
 
 impl DeviceActivationClient {
+    pub fn cloud_origin(&self) -> String {
+        self.endpoint.origin().ascii_serialization()
+    }
+
     pub fn new(cloud_origin: &str) -> Result<Self, ActivationError> {
         let origin = Url::parse(cloud_origin).map_err(|_| ActivationError::InvalidCloudOrigin)?;
         if origin.scheme() != "https"
@@ -163,7 +167,7 @@ impl<'a> ActivationRequest<'a> {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum DeviceScope {
     #[serde(rename = "studio.sync.read")]
     SyncRead,
@@ -173,7 +177,7 @@ pub enum DeviceScope {
     SummaryWrite,
 }
 
-#[derive(Deserialize)]
+#[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct TokenResponse {
     schema_version: u8,
@@ -196,7 +200,20 @@ impl fmt::Debug for DeviceCredentials {
 }
 
 impl DeviceCredentials {
+    /// Bytes for a native credential vault. This buffer contains secrets.
+    pub fn to_vault_bytes(&self) -> Result<Vec<u8>, ActivationError> {
+        serde_json::to_vec(&self.0).map_err(|_| ActivationError::InvalidResponse)
+    }
+
+    /// Revalidate a bundle read from the native credential vault.
+    pub fn from_vault_bytes(bytes: &[u8]) -> Result<Self, ActivationError> {
+        Self::parse(bytes)
+    }
+
     fn parse(body: &[u8]) -> Result<Self, ActivationError> {
+        if body.len() > MAX_RESPONSE_BYTES {
+            return Err(ActivationError::InvalidResponse);
+        }
         let tokens: TokenResponse =
             serde_json::from_slice(body).map_err(|_| ActivationError::InvalidResponse)?;
         if tokens.schema_version != 1
