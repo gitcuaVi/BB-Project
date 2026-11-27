@@ -2265,15 +2265,19 @@ dependencies = [
 name = "live-quiz-studio-runtime"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "fs2",
  "live-quiz-connector-core",
+ "live-quiz-domain",
  "live-quiz-game-engine",
  "live-quiz-local-api",
  "live-quiz-persistence-sqlite",
  "live-quiz-voice-runtime",
  "reqwest 0.12.28",
+ "ring",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
  "tokio",
 ]
 

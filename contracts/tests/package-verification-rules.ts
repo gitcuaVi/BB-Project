@@ -1,7 +1,7 @@
 /**
  * Reference implementation của quy tắc xác minh content package trước khi activate
  * (contracts README, mục "Xác minh package"). Chỉ dùng để kiểm chứng scenario fixtures;
- * crates/persistence-sqlite và services/core-api tự implement và chạy cùng scenarios.
+ * apps/studio/runtime (package_verification) và services/core-api tự implement và chạy cùng scenarios.
  */
 import { createHash, createPublicKey, verify } from "node:crypto";
 import { canonicalizeJson } from "./canonical-json.ts";

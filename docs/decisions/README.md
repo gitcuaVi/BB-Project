@@ -42,6 +42,7 @@ ADR đã chấp nhận:
 - [0031 — Studio sở hữu vòng đời local runtime](./0031-studio-runtime-ownership.md)
 - [0032 — Readiness cho lệnh bắt đầu phiên Studio](./0032-studio-start-readiness.md)
 - [0033 — Credential thiết bị do Studio native sở hữu](./0033-studio-device-credential-vault.md)
+- [0034 — Xác minh content package trong Studio runtime](./0034-studio-package-verification.md)
 
 ## Tài liệu liên quan
 

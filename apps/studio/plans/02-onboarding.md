@@ -11,6 +11,7 @@
 [08.02b](./02b-start-session-preflight.md) nối checklist vào readiness và đường xử lý lệnh bắt đầu phiên.
 [08.02c](./02c-device-activation-client.md) triển khai client kích hoạt theo Cloud API v1.
 [08.02d](./02d-device-activation-desktop.md) nối client vào cửa sổ Studio và lưu credential trong Windows Credential Manager.
+[08.02e](./02e-package-verification.md) xác minh content package trước khi activate, phần đầu của mục chọn/download game pack.
 
 ## Nghiệm thu
 
