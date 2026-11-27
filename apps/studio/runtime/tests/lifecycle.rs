@@ -2,6 +2,7 @@
 mod support;
 
 use futures_util::{SinkExt, StreamExt};
+use live_quiz_studio_runtime::preflight::{CheckStatus, VoiceAvailability};
 use live_quiz_studio_runtime::{RuntimeConfig, RuntimeError, StudioRuntime};
 use std::{path::Path, time::Duration};
 use tokio::time::timeout;
@@ -48,6 +49,16 @@ async fn rejects_second_runtime_until_owner_shuts_down() -> support::TestResult 
         .send()
         .await?;
     assert_eq!(health.status(), 200);
+    let preflight = runtime.preflight();
+    assert_eq!(preflight.connector, CheckStatus::Blocker);
+    assert_eq!(preflight.game_pack, CheckStatus::Blocker);
+    assert_eq!(preflight.voice, VoiceAvailability::FallbackOnly);
+    assert!(!preflight.can_start());
+    let readiness = client
+        .get(format!("http://{}/ready", runtime.address()))
+        .send()
+        .await?;
+    assert_eq!(readiness.status(), 503);
     runtime.shutdown().await?;
     assert_eq!(std::fs::metadata(root.join("local-api.lock"))?.len(), 0);
     StudioRuntime::start(config(root)).await?.shutdown().await?;

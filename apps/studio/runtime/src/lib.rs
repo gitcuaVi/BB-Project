@@ -1,5 +1,7 @@
 //! Native Studio composition of the local Engine, SQLite, and loopback API.
 
+pub mod preflight;
+
 use live_quiz_game_engine::SessionEngine;
 use live_quiz_local_api::auth::{LocalAuth, LocalAuthError, LocalSessionToken};
 use live_quiz_local_api::commands::{
@@ -10,6 +12,7 @@ use live_quiz_local_api::voice::OverlayClientId;
 use live_quiz_local_api::{BootstrapConfig, BoundServer, OverlayAssets, RuntimeServices};
 use live_quiz_persistence_sqlite::{LocalDatabase, PersistenceError};
 use live_quiz_voice_runtime::{BreakerPolicy, ClipLibrary, FallbackSynthesizer};
+use preflight::{PreflightReport, VoiceAvailability};
 use std::error::Error;
 use std::fmt;
 use std::fs::OpenOptions;
@@ -70,6 +73,7 @@ impl Error for RuntimeError {
 #[derive(Debug)]
 pub struct StudioRuntime {
     address: SocketAddr,
+    preflight: PreflightReport,
     auth: LocalAuth,
     control_token: LocalSessionToken,
     // Dropping the sender also requests shutdown if the native app drops the handle.
@@ -86,6 +90,12 @@ impl StudioRuntime {
         match address.await {
             Ok(address) => Ok(Self {
                 address,
+                preflight: PreflightReport::evaluate(
+                    false,
+                    false,
+                    VoiceAvailability::FallbackOnly,
+                    false,
+                ),
                 auth,
                 control_token,
                 stop,
@@ -100,6 +110,11 @@ impl StudioRuntime {
 
     pub fn address(&self) -> SocketAddr {
         self.address
+    }
+
+    /// Startup checks available before the connector, catalog and OBS adapters are configured.
+    pub fn preflight(&self) -> PreflightReport {
+        self.preflight
     }
 
     pub fn control_token(&self) -> &LocalSessionToken {

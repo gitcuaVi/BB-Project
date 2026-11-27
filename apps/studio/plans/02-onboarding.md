@@ -5,7 +5,9 @@
 - [ ] Kiểm tra OBS và Browser Source.
 - [ ] Test overlay và audio.
 - [ ] Chọn/download game pack.
-- [ ] Preflight checklist có blocker/warning.
+- [x] Preflight checklist có blocker/warning.
+
+[08.02a](./02a-preflight-checklist.md) đã kiểm phân loại và hiển thị checklist trong desktop.
 
 ## Nghiệm thu
 

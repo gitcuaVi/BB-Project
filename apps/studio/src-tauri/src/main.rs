@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+use live_quiz_studio_runtime::preflight::{CheckStatus, VoiceAvailability};
 use live_quiz_studio_runtime::{RuntimeConfig, StudioRuntime};
 use std::{
     error::Error,
@@ -117,11 +118,58 @@ fn show_failure(app: &AppHandle, heading: &str, detail: &dyn Error, exit_code: i
         .show(move |_| handle.exit(exit_code));
 }
 
+fn show_preflight(app: &AppHandle) {
+    let Some(lifetime) = app.try_state::<StudioLifetime>() else {
+        return;
+    };
+    let report = lifetime
+        .runtime
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .as_ref()
+        .map(StudioRuntime::preflight);
+    let Some(report) = report else {
+        return;
+    };
+    let heading = if report.can_start() {
+        "Sẵn sàng bắt đầu buổi live."
+    } else {
+        "Chưa đủ điều kiện bắt đầu buổi live."
+    };
+    let status = |check| match check {
+        CheckStatus::Passed => "Đạt",
+        CheckStatus::Warning => "Cảnh báo",
+        CheckStatus::Blocker => "Cần xử lý",
+    };
+    let voice = match report.voice {
+        VoiceAvailability::Primary => "có giọng đọc",
+        VoiceAvailability::FallbackOnly => "đang dùng âm thanh dự phòng",
+        VoiceAvailability::Unavailable => "chưa có nguồn âm thanh",
+    };
+    app.dialog()
+        .message(format!(
+            "{heading}\n\nNền tảng live — {}\nBộ câu hỏi — {}\nGiọng đọc — {}, {voice}\nOBS và phát âm thanh — {}",
+            status(report.connector),
+            status(report.game_pack),
+            status(report.voice.status()),
+            status(report.obs_playback),
+        ))
+        .title("Kiểm tra trước buổi live")
+        .show(|_| {});
+}
+
 fn build_tray(app: &App) -> Result<(), Box<dyn Error>> {
     let open = MenuItem::with_id(app, "show-studio", "Mở Studio", true, None::<&str>)?;
     let log_path = MenuItem::with_id(app, "log-location", "Vị trí nhật ký", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit-studio", "Thoát Studio", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&open, &log_path, &quit])?;
+    let preflight = MenuItem::with_id(
+        app,
+        "show-preflight",
+        "Kiểm tra trước buổi live",
+        true,
+        None::<&str>,
+    )?;
+    let menu = Menu::with_items(app, &[&open, &preflight, &log_path, &quit])?;
     let icon = app
         .default_window_icon()
         .ok_or("Studio icon missing from application resources")?;
@@ -132,6 +180,7 @@ fn build_tray(app: &App) -> Result<(), Box<dyn Error>> {
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id.as_ref() {
             "show-studio" => reveal(app),
+            "show-preflight" => show_preflight(app),
             "log-location" => {
                 if let Some(log) = app.try_state::<StudioLog>() {
                     app.dialog()
