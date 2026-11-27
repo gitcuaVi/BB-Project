@@ -2,6 +2,7 @@
 
 pub mod device_activation;
 pub mod package_cache;
+pub mod package_download;
 pub mod package_verification;
 pub mod preflight;
 

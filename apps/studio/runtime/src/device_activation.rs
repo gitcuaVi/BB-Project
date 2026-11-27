@@ -71,17 +71,7 @@ impl DeviceActivationClient {
     }
 
     pub fn new(cloud_origin: &str) -> Result<Self, ActivationError> {
-        let origin = Url::parse(cloud_origin).map_err(|_| ActivationError::InvalidCloudOrigin)?;
-        if origin.scheme() != "https"
-            || origin.host().is_none()
-            || !origin.username().is_empty()
-            || origin.password().is_some()
-            || origin.path() != "/"
-            || origin.query().is_some()
-            || origin.fragment().is_some()
-        {
-            return Err(ActivationError::InvalidCloudOrigin);
-        }
+        let origin = https_origin(cloud_origin).ok_or(ActivationError::InvalidCloudOrigin)?;
         Self::for_origin(origin)
     }
 
@@ -121,6 +111,18 @@ impl DeviceActivationClient {
             .map_err(transport_error)?;
         decode_response(response).await
     }
+}
+
+pub(crate) fn https_origin(value: &str) -> Option<Url> {
+    let origin = Url::parse(value).ok()?;
+    let is_origin = origin.scheme() == "https"
+        && origin.host().is_some()
+        && origin.username().is_empty()
+        && origin.password().is_none()
+        && origin.path() == "/"
+        && origin.query().is_none()
+        && origin.fragment().is_none();
+    is_origin.then_some(origin)
 }
 
 #[derive(Serialize)]

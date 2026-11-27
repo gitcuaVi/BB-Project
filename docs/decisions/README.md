@@ -44,6 +44,7 @@ ADR đã chấp nhận:
 - [0033 — Credential thiết bị do Studio native sở hữu](./0033-studio-device-credential-vault.md)
 - [0034 — Xác minh content package trong Studio runtime](./0034-studio-package-verification.md)
 - [0035 — Cache nguyên tử cho content package](./0035-verified-package-cache.md)
+- [0036 — Tải tài nguyên theo manifest đã ký](./0036-resumable-package-download.md)
 
 ## Tài liệu liên quan
 

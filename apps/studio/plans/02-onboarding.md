@@ -13,6 +13,7 @@
 [08.02d](./02d-device-activation-desktop.md) nối client vào cửa sổ Studio và lưu credential trong Windows Credential Manager.
 [08.02e](./02e-package-verification.md) xác minh content package trước khi activate, phần đầu của mục chọn/download game pack.
 [08.02f](./02f-verified-package-cache.md) ghi gói đã xác minh vào cache SQLite và kiểm Engine đọc lại sau reopen.
+[08.02g](./02g-resumable-package-download.md) tải manifest đã ký và tiếp tục tải từng file theo Range.
 
 ## Nghiệm thu
 

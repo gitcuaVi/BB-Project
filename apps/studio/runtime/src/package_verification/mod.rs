@@ -137,6 +137,19 @@ pub fn verify_package(
     files: &impl PackageFiles,
     context: VerificationContext<'_>,
 ) -> Result<VerifiedPackage, RejectReason> {
+    let manifest = verify_manifest(manifest_bytes, context)?;
+    verify_files(&manifest, files)?;
+    let questions = verify_content(&manifest, files)?;
+    Ok(VerifiedPackage {
+        manifest,
+        questions,
+    })
+}
+
+pub(crate) fn verify_manifest(
+    manifest_bytes: &[u8],
+    context: VerificationContext<'_>,
+) -> Result<PackageManifest, RejectReason> {
     let published = context.published;
     if u64::try_from(manifest_bytes.len()).ok() != Some(published.manifest_size_bytes) {
         return Err(RejectReason::ManifestSizeMismatch);
@@ -161,12 +174,7 @@ pub fn verify_package(
     if !is_consistent(&manifest) {
         return Err(RejectReason::ManifestInvalid);
     }
-    verify_files(&manifest, files)?;
-    let questions = verify_content(&manifest, files)?;
-    Ok(VerifiedPackage {
-        manifest,
-        questions,
-    })
+    Ok(manifest)
 }
 
 pub fn sha256_hex(bytes: &[u8]) -> String {
