@@ -23,7 +23,7 @@ use std::{
         atomic::{AtomicBool, Ordering},
     },
 };
-use tokio::net::TcpListener;
+use tokio::{net::TcpListener, sync::watch};
 
 #[derive(Debug, Clone, Default)]
 pub struct Readiness(Arc<AtomicBool>);
@@ -49,6 +49,7 @@ pub struct BoundServer {
     router: axum::Router,
     lease: InstanceLease,
     readiness: Readiness,
+    websocket_shutdown: watch::Sender<()>,
     address: SocketAddr,
 }
 impl std::fmt::Debug for BoundServer {
@@ -59,7 +60,7 @@ impl std::fmt::Debug for BoundServer {
     }
 }
 impl BoundServer {
-    pub async fn bind(config: BootstrapConfig) -> Result<Self, BootstrapError> {
+    pub async fn bind(mut config: BootstrapConfig) -> Result<Self, BootstrapError> {
         let mut lease = InstanceLease::acquire(&config.lock_path)?;
         let requested = config.preferred_port.unwrap_or(0);
         let listener = match TcpListener::bind((Ipv4Addr::LOCALHOST, requested)).await {
@@ -76,6 +77,10 @@ impl BoundServer {
             .map_err(|e| BootstrapError::io("read loopback address", e))?;
         lease.publish(address.port())?;
         let readiness = Readiness::default();
+        let (websocket_shutdown, shutdown) = watch::channel(());
+        if let Some(state) = &mut config.services.state {
+            state.shutdown = Some(shutdown);
+        }
         let router = routes::router(
             config.overlay,
             readiness.clone(),
@@ -87,6 +92,7 @@ impl BoundServer {
             router,
             lease,
             readiness,
+            websocket_shutdown,
             address,
         })
     }
@@ -101,14 +107,17 @@ impl BoundServer {
         shutdown: F,
     ) -> Result<(), BootstrapError> {
         let readiness = self.readiness.clone();
+        let websocket_shutdown = self.websocket_shutdown.clone();
         let signal = async move {
             shutdown.await;
             readiness.set_ready(false);
+            websocket_shutdown.send_replace(());
         };
         let result = axum::serve(self.listener, self.router)
             .with_graceful_shutdown(signal)
             .await;
         self.readiness.set_ready(false);
+        self.websocket_shutdown.send_replace(());
         self.lease.clear()?;
         result.map_err(|e| BootstrapError::io("serve loopback API", e))
     }

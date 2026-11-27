@@ -2,9 +2,9 @@ name: rust
 
 on:
   push:
-    paths: ["crates/**", "tools/**", "contracts/validators/rust/**", "contracts/json-schema/**", "contracts/fixtures/**", "Cargo.toml", "Cargo.lock", ".gitattributes", ".github/workflows/rust.yml"]
+    paths: ["apps/studio/runtime/**", "crates/**", "tools/**", "contracts/validators/rust/**", "contracts/json-schema/**", "contracts/fixtures/**", "Cargo.toml", "Cargo.lock", ".gitattributes", ".github/workflows/rust.yml"]
   pull_request:
-    paths: ["crates/**", "tools/**", "contracts/validators/rust/**", "contracts/json-schema/**", "contracts/fixtures/**", "Cargo.toml", "Cargo.lock", ".gitattributes", ".github/workflows/rust.yml"]
+    paths: ["apps/studio/runtime/**", "crates/**", "tools/**", "contracts/validators/rust/**", "contracts/json-schema/**", "contracts/fixtures/**", "Cargo.toml", "Cargo.lock", ".gitattributes", ".github/workflows/rust.yml"]
 
 jobs:
   rust-checks:
@@ -31,5 +31,6 @@ jobs:
       # Exercise the actual System.Speech child process, PCM bounds and timeout cleanup.
       - run: cargo clippy -p live-quiz-voice-runtime --all-targets --locked -- -D warnings
       - run: cargo test -p live-quiz-voice-runtime --locked
+      - run: cargo test -p live-quiz-studio-runtime --locked
       # Compile and lint the smoke test on Windows. Execution needs OBS and a desktop session.
       - run: cargo clippy -p live-quiz-local-api --test obs_voice --locked -- -D warnings

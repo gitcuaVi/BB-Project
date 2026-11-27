@@ -11,6 +11,8 @@
 3. [Live control](./plans/03-live-control.md)
 4. [Settings và secrets](./plans/04-settings-secrets.md)
 
+- [x] [08.01a — Local runtime composition](./plans/01a-local-runtime.md)
+
 ## Nghiệm thu module
 
 - Cài và chạy trên Windows target.

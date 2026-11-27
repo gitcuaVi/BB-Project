@@ -80,10 +80,9 @@ fn accept(
     let Ok(upgrade) = upgrade else {
         return StatusCode::BAD_REQUEST.into_response();
     };
-    let stream = api.stream;
     upgrade
         .max_message_size(MAX_CLIENT_MESSAGE_BYTES)
-        .on_upgrade(move |socket| serve(socket, stream))
+        .on_upgrade(move |socket| serve(socket, api))
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -153,20 +152,36 @@ pub(crate) fn parse_client_message(text: &str) -> Option<ClientMessage> {
     }
 }
 
-async fn serve(mut socket: WebSocket, stream: StateStream) {
+async fn serve(mut socket: WebSocket, api: StateSyncApi) {
+    let shutdown = async move {
+        match api.shutdown {
+            Some(mut signal) => {
+                let _ = signal.changed().await;
+            }
+            None => std::future::pending().await,
+        }
+    };
+    tokio::select! {
+        biased;
+        _ = shutdown => close(&mut socket, close_code::AWAY, "server shutting down").await,
+        () = sync(&mut socket, api.stream) => {}
+    }
+}
+
+async fn sync(socket: &mut WebSocket, stream: StateStream) {
     let Ok(Some(Ok(Message::Text(text)))) =
         tokio::time::timeout(HELLO_TIMEOUT, socket.recv()).await
     else {
-        close(&mut socket, close_code::POLICY, "hello required").await;
+        close(socket, close_code::POLICY, "hello required").await;
         return;
     };
     let Some(ClientMessage::Hello(cursor)) = parse_client_message(&text) else {
-        close(&mut socket, close_code::POLICY, "invalid hello").await;
+        close(socket, close_code::POLICY, "invalid hello").await;
         return;
     };
     let (initial, mut receiver) = stream.subscribe(cursor.as_ref());
     for message in initial {
-        if !send(&mut socket, message).await {
+        if !send(socket, message).await {
             return;
         }
     }
@@ -183,7 +198,7 @@ async fn serve(mut socket: WebSocket, stream: StateStream) {
                         continue;
                     }
                     Some(Ok(Message::Binary(_))) => {
-                        close(&mut socket, close_code::UNSUPPORTED, "text only").await;
+                        close(socket, close_code::UNSUPPORTED, "text only").await;
                         return;
                     }
                     Some(Ok(Message::Close(_)) | Err(_)) | None => return,
@@ -192,12 +207,12 @@ async fn serve(mut socket: WebSocket, stream: StateStream) {
                 match parse_client_message(&text) {
                     // hello lặp lại hoặc resync: snapshot mới; delta cũ trong hàng đợi bị client bỏ qua.
                     Some(_) => {
-                        if !send(&mut socket, stream.current_snapshot()).await {
+                        if !send(socket, stream.current_snapshot()).await {
                             return;
                         }
                     }
                     None => {
-                        close(&mut socket, close_code::POLICY, "invalid message").await;
+                        close(socket, close_code::POLICY, "invalid message").await;
                         return;
                     }
                 }
@@ -209,13 +224,13 @@ async fn serve(mut socket: WebSocket, stream: StateStream) {
                     Err(RecvError::Lagged(_)) => stream.current_snapshot(),
                     Err(RecvError::Closed) => return,
                 };
-                if !send(&mut socket, message).await {
+                if !send(socket, message).await {
                     return;
                 }
             }
             _ = heartbeat.tick() => {
                 if last_seen.elapsed() > IDLE_LIMIT {
-                    close(&mut socket, close_code::AWAY, "heartbeat timeout").await;
+                    close(socket, close_code::AWAY, "heartbeat timeout").await;
                     return;
                 }
                 let ping = tokio::time::timeout(

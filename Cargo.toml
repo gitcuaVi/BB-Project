@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/domain", "crates/game-engine", "crates/connector-core", "crates/persistence-sqlite", "crates/local-api", "crates/voice-runtime", "tools/event-simulator", "contracts/validators/rust"]
+members = ["crates/domain", "crates/game-engine", "crates/connector-core", "crates/persistence-sqlite", "crates/local-api", "crates/voice-runtime", "tools/event-simulator", "contracts/validators/rust", "apps/studio/runtime"]
 
 [workspace.package]
 edition = "2024"

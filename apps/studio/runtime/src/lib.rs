@@ -1,0 +1,239 @@
+//! Native Studio composition of the local Engine, SQLite, and loopback API.
+
+use live_quiz_game_engine::SessionEngine;
+use live_quiz_local_api::auth::{LocalAuth, LocalAuthError, LocalSessionToken};
+use live_quiz_local_api::commands::{
+    CommandApi, CommandRuntime, CommandRuntimeConfig, RuntimeClock, StoreFailure, SystemClock,
+};
+use live_quiz_local_api::sync::StateSyncApi;
+use live_quiz_local_api::voice::OverlayClientId;
+use live_quiz_local_api::{BootstrapConfig, BoundServer, OverlayAssets, RuntimeServices};
+use live_quiz_persistence_sqlite::{LocalDatabase, PersistenceError};
+use live_quiz_voice_runtime::{BreakerPolicy, ClipLibrary, FallbackSynthesizer};
+use std::error::Error;
+use std::fmt;
+use std::fs::OpenOptions;
+use std::net::SocketAddr;
+use std::path::PathBuf;
+use std::sync::Arc;
+use tokio::sync::oneshot;
+use tokio::task::{JoinHandle, spawn_blocking};
+
+#[derive(Debug)]
+pub struct RuntimeConfig {
+    pub data_dir: PathBuf,
+    pub overlay_dist: PathBuf,
+    pub preferred_port: Option<u16>,
+}
+
+#[derive(Debug)]
+pub enum RuntimeError {
+    AlreadyRunning,
+    Operation {
+        name: &'static str,
+        source: Box<dyn Error + Send + Sync>,
+    },
+    Cleanup {
+        primary: Box<RuntimeError>,
+        cleanup: Box<RuntimeError>,
+    },
+    StoppedBeforeBinding,
+}
+
+impl fmt::Display for RuntimeError {
+    fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::AlreadyRunning => {
+                out.write_str("the Studio runtime already owns this data directory")
+            }
+            Self::Operation { name, source } => write!(out, "{name}: {source}"),
+            Self::Cleanup { primary, cleanup } => {
+                write!(out, "{primary}; cleanup failed: {cleanup}")
+            }
+            Self::StoppedBeforeBinding => {
+                out.write_str("the Studio runtime stopped before binding")
+            }
+        }
+    }
+}
+
+impl Error for RuntimeError {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
+        match self {
+            Self::Operation { source, .. } => Some(source.as_ref()),
+            Self::Cleanup { primary, .. } => Some(primary.as_ref()),
+            Self::AlreadyRunning | Self::StoppedBeforeBinding => None,
+        }
+    }
+}
+
+#[derive(Debug)]
+pub struct StudioRuntime {
+    address: SocketAddr,
+    auth: LocalAuth,
+    control_token: LocalSessionToken,
+    // Dropping the sender also requests shutdown if the native app drops the handle.
+    stop: oneshot::Sender<()>,
+    serving: JoinHandle<Result<(), RuntimeError>>,
+}
+
+impl StudioRuntime {
+    pub async fn start(config: RuntimeConfig) -> Result<Self, RuntimeError> {
+        let (auth, control_token) = LocalAuth::generate().map_err(at("generate local grants"))?;
+        let (stop, stopped) = oneshot::channel();
+        let (started, address) = oneshot::channel();
+        let serving = tokio::spawn(serve_runtime(config, auth.clone(), started, stopped));
+        match address.await {
+            Ok(address) => Ok(Self {
+                address,
+                auth,
+                control_token,
+                stop,
+                serving,
+            }),
+            Err(_) => {
+                serving.await.map_err(at("join Studio runtime"))??;
+                Err(RuntimeError::StoppedBeforeBinding)
+            }
+        }
+    }
+
+    pub fn address(&self) -> SocketAddr {
+        self.address
+    }
+
+    pub fn control_token(&self) -> &LocalSessionToken {
+        &self.control_token
+    }
+
+    pub fn issue_overlay(
+        &self,
+        client: OverlayClientId,
+    ) -> Result<LocalSessionToken, LocalAuthError> {
+        self.auth.issue_overlay(client)
+    }
+
+    pub async fn shutdown(self) -> Result<(), RuntimeError> {
+        drop(self.stop);
+        self.serving.await.map_err(at("join Studio runtime"))?
+    }
+}
+
+async fn serve_runtime(
+    config: RuntimeConfig,
+    auth: LocalAuth,
+    started: oneshot::Sender<SocketAddr>,
+    stopped: oneshot::Receiver<()>,
+) -> Result<(), RuntimeError> {
+    let RuntimeConfig {
+        data_dir,
+        overlay_dist,
+        preferred_port,
+    } = config;
+    let discovery = data_dir.join("local-api.lock");
+    let (_lease, overlay, worker) = spawn_blocking(move || {
+        std::fs::create_dir_all(&data_dir).map_err(at("create Studio data directory"))?;
+        let lease = OpenOptions::new()
+            .create(true)
+            .truncate(false)
+            .read(true)
+            .write(true)
+            .open(data_dir.join("runtime.guard"))
+            .map_err(at("open Studio runtime lease"))?;
+        if let Err(error) = fs2::FileExt::try_lock_exclusive(&lease) {
+            if error.raw_os_error() == fs2::lock_contended_error().raw_os_error() {
+                return Err(RuntimeError::AlreadyRunning);
+            }
+            return Err(at("lock Studio runtime lease")(error));
+        }
+        let overlay = OverlayAssets::load(&overlay_dist).map_err(at("load Overlay bundle"))?;
+        let store = LocalDatabase::open(data_dir.join("local.sqlite"))
+            .map_err(at("open local database"))?;
+        let (engine, _recovery) =
+            SessionEngine::restore(store).map_err(at("restore local Engine"))?;
+        let clock = Arc::new(SystemClock::default());
+        let fallback_clock = clock.clone();
+        let voice = FallbackSynthesizer::new(
+            None,
+            ClipLibrary::chimes(),
+            BreakerPolicy::default(),
+            Arc::new(move || fallback_clock.monotonic_ms()),
+        );
+        let worker = CommandRuntime::spawn_with_voice(
+            engine,
+            classify_store,
+            clock,
+            CommandRuntimeConfig::standard().map_err(at("configure local Engine"))?,
+            Arc::new(voice),
+        )
+        .map_err(at("start local Engine worker"))?;
+        Ok((lease, overlay, worker))
+    })
+    .await
+    .map_err(at("join Studio startup"))??;
+
+    let services = RuntimeServices {
+        commands: Some(CommandApi::new(auth.clone(), worker.handle())),
+        state: Some(StateSyncApi::new(auth.clone(), worker.state_stream())),
+        voice: worker.voice_playback(auth),
+        events: None,
+    };
+    let serving = match BoundServer::bind(BootstrapConfig {
+        lock_path: discovery,
+        preferred_port,
+        overlay,
+        services,
+    })
+    .await
+    {
+        Ok(server) => {
+            // A cancelled start drops the other channels, so this still takes the shutdown path.
+            let _ = started.send(server.address());
+            server
+                .serve(async {
+                    let _ = stopped.await;
+                })
+                .await
+                .map_err(at("serve Local API"))
+        }
+        Err(error) => Err(at("bind Local API")(error)),
+    };
+    let checkpoint = spawn_blocking(move || {
+        let mut engine = worker.shutdown().map_err(at("stop local Engine worker"))?;
+        if engine
+            .session_view()
+            .is_some_and(|session| !session.state.is_terminal())
+        {
+            engine
+                .checkpoint_runtime()
+                .map_err(at("checkpoint local Engine"))?;
+        }
+        Ok(())
+    })
+    .await
+    .map_err(at("join Studio shutdown"))
+    .and_then(|result| result);
+    match (serving, checkpoint) {
+        (Err(primary), Err(cleanup)) => Err(RuntimeError::Cleanup {
+            primary: Box::new(primary),
+            cleanup: Box::new(cleanup),
+        }),
+        (Err(error), _) | (_, Err(error)) => Err(error),
+        (Ok(()), Ok(())) => Ok(()),
+    }
+}
+
+fn at<E: Error + Send + Sync + 'static>(name: &'static str) -> impl FnOnce(E) -> RuntimeError {
+    move |source| RuntimeError::Operation {
+        name,
+        source: Box::new(source),
+    }
+}
+
+fn classify_store(error: &PersistenceError) -> StoreFailure {
+    match error {
+        PersistenceError::GamePackUnavailable => StoreFailure::ContentUnavailable,
+        PersistenceError::SessionInUse => StoreFailure::SessionInUse,
+        _ => StoreFailure::Other,
+    }
+}

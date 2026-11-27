@@ -962,6 +962,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "live-quiz-studio-runtime"
+version = "0.1.0"
+dependencies = [
+ "fs2",
+ "futures-util",
+ "live-quiz-game-engine",
+ "live-quiz-local-api",
+ "live-quiz-persistence-sqlite",
+ "live-quiz-voice-runtime",
+ "reqwest",
+ "rusqlite",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tokio-tungstenite",
+]
+
+[[package]]
 name = "live-quiz-voice-runtime"
 version = "0.1.0"
 dependencies = [

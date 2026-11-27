@@ -1,0 +1,26 @@
+[package]
+name = "live-quiz-studio-runtime"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+fs2.workspace = true
+tokio.workspace = true
+live-quiz-game-engine.workspace = true
+live-quiz-local-api = { path = "../../../crates/local-api" }
+live-quiz-persistence-sqlite = { path = "../../../crates/persistence-sqlite" }
+live-quiz-voice-runtime = { path = "../../../crates/voice-runtime" }
+
+[dev-dependencies]
+futures-util = { version = "0.3", default-features = false, features = ["sink"] }
+reqwest.workspace = true
+rusqlite.workspace = true
+serde_json.workspace = true
+tempfile.workspace = true
+tokio-tungstenite = { version = "0.29", default-features = false, features = ["connect"] }
+
+[lints]
+workspace = true

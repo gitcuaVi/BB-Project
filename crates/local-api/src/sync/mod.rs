@@ -17,9 +17,14 @@ use crate::auth::LocalAuth;
 pub struct StateSyncApi {
     auth: LocalAuth,
     stream: StateStream,
+    pub(crate) shutdown: Option<tokio::sync::watch::Receiver<()>>,
 }
 impl StateSyncApi {
     pub fn new(auth: LocalAuth, stream: StateStream) -> Self {
-        Self { auth, stream }
+        Self {
+            auth,
+            stream,
+            shutdown: None,
+        }
     }
 }

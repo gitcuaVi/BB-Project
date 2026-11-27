@@ -23,6 +23,8 @@ Gói này không gồm:
 
 `/ws/overlay` yêu cầu role overlay, `/ws/control` yêu cầu role control. Token qua `?token=`, ngoại lệ duy nhất theo ADR 0022.
 
+Khi Local API shutdown, cả hai route gửi WebSocket close `1001` để client biết server đang dừng. [08.01a](../../../apps/studio/plans/01a-local-runtime.md)
+
 | Điều kiện | HTTP |
 |---|---|
 | Chưa cấu hình `StateSyncApi` | 503 |
