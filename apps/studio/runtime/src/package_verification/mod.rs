@@ -9,6 +9,7 @@ mod manifest;
 mod version;
 
 pub use manifest::{AccessTier, FileRole, MediaType, PackageFile, PackageManifest};
+pub(crate) use manifest::{is_opaque_id, is_sha256_hex, present_value};
 pub use version::StudioVersion;
 
 use base64::Engine as _;

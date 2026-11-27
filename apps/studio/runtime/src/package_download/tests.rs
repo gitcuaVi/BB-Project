@@ -76,7 +76,7 @@ impl Fixture {
     }
 }
 
-fn credentials() -> TestResult<DeviceCredentials> {
+pub(super) fn credentials() -> TestResult<DeviceCredentials> {
     let fixture: serde_json::Value = serde_json::from_str(include_str!(
         "../../../../../contracts/fixtures/device-token-response/valid/studio-scopes.json"
     ))?;
@@ -85,8 +85,8 @@ fn credentials() -> TestResult<DeviceCredentials> {
     )?)?)
 }
 
-struct Server {
-    origin: Url,
+pub(super) struct Server {
+    pub(super) origin: Url,
     task: JoinHandle<()>,
 }
 
@@ -96,7 +96,7 @@ impl Drop for Server {
     }
 }
 
-async fn serve(router: Router) -> TestResult<Server> {
+pub(super) async fn serve(router: Router) -> TestResult<Server> {
     let listener = TcpListener::bind("127.0.0.1:0").await?;
     let origin = Url::parse(&format!("http://{}", listener.local_addr()?))?;
     let task = tokio::spawn(async move {

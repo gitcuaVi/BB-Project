@@ -99,7 +99,7 @@ pub struct PackageManifest {
 
 /// An optional field may be absent but never `null`: the schema types it as a string, and
 /// reading `null` as absent would turn a signed `premium` slot into the `free` default.
-fn present_value<'de, D, T>(deserializer: D) -> Result<Option<T>, D::Error>
+pub(crate) fn present_value<'de, D, T>(deserializer: D) -> Result<Option<T>, D::Error>
 where
     D: serde::Deserializer<'de>,
     T: Deserialize<'de>,
@@ -183,7 +183,7 @@ impl PackageSignature {
     }
 }
 
-pub(super) fn is_opaque_id(value: &str) -> bool {
+pub(crate) fn is_opaque_id(value: &str) -> bool {
     has_chars(value, MAX_OPAQUE_ID_CHARS)
 }
 
@@ -192,7 +192,7 @@ fn has_chars(value: &str, max_chars: usize) -> bool {
     (1..=max_chars).contains(&value.chars().count())
 }
 
-fn is_sha256_hex(value: &str) -> bool {
+pub(crate) fn is_sha256_hex(value: &str) -> bool {
     value.len() == 64
         && value
             .bytes()

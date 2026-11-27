@@ -1,10 +1,11 @@
 //! Cloud artifact transport. Only a signed manifest can authorize file downloads.
 
+pub mod catalog;
 mod scratch;
 
 use crate::device_activation::{DeviceCredentials, https_origin};
 use crate::package_verification::{
-    PackageManifest, RejectReason, VerificationContext, verify_manifest,
+    PackageManifest, RejectReason, VerificationContext, is_sha256_hex, verify_manifest,
 };
 use reqwest::{Client, Response, StatusCode, Url, header};
 use std::{fmt, io, time::Duration};
@@ -120,7 +121,7 @@ impl PackageDownloadClient {
     ) -> Result<DownloadedManifest, DownloadError> {
         let published = context.published;
         let size = published.manifest_size_bytes;
-        if !(1..=MAX_MANIFEST_BYTES).contains(&size) || !is_sha256(&published.manifest_sha256) {
+        if !(1..=MAX_MANIFEST_BYTES).contains(&size) || !is_sha256_hex(&published.manifest_sha256) {
             return Err(DownloadError::InvalidMetadata);
         }
         let url = self.artifact_url(&published.package_id, &["manifest"])?;
@@ -246,13 +247,6 @@ impl PackageDownloadClient {
 
 fn etag(sha256: &str) -> String {
     format!("\"{sha256}\"")
-}
-
-fn is_sha256(digest: &str) -> bool {
-    digest.len() == 64
-        && digest
-            .bytes()
-            .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
 }
 
 fn transport(error: reqwest::Error) -> DownloadError {

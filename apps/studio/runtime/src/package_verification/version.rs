@@ -1,6 +1,6 @@
 //! `semantic_version` from the shared game vocabulary: published versions only, no pre-release.
 
-use std::cmp::Ordering;
+use std::{cmp::Ordering, fmt};
 
 const MAX_COMPONENT_DIGITS: usize = 9;
 
@@ -22,6 +22,13 @@ impl StudioVersion {
 impl Ord for StudioVersion {
     fn cmp(&self, other: &Self) -> Ordering {
         self.0.cmp(&other.0)
+    }
+}
+
+impl fmt::Display for StudioVersion {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let [major, minor, patch] = self.0;
+        write!(formatter, "{major}.{minor}.{patch}")
     }
 }
 
