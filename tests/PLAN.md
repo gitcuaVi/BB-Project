@@ -23,7 +23,7 @@
 - [x] 100 events/giây trong 60 giây. [15.03b](./plans/05-simulator-load.md)
 - [x] Burst 1.000 comment/2 giây. [15.03b](./plans/05-simulator-load.md)
 - [x] 10.000 users/session mô phỏng. [15.03b](./plans/05-simulator-load.md)
-- [ ] Overlay soak 4 giờ. Đã có harness [15.03a](./plans/04-obs-soak.md).
+- [x] Overlay soak 4 giờ trong OBS, đạt 241 lần kiểm. [15.03a](./plans/04-obs-soak.md)
 
 ### 15.04 — Security/recovery tests
 
