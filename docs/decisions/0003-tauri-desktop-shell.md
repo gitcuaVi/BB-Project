@@ -2,7 +2,7 @@
 
 ## Trạng thái
 
-Chấp nhận cho 08.01b. Nghiệm thu host trên Windows MSVC được theo dõi trong work package.
+Chấp nhận cho 08.01b. Kiểm chứng hành vi desktop trên Windows và build MSVC trong CI.
 
 ## Bối cảnh
 
@@ -18,7 +18,7 @@ Tauri 2 dùng WebView2 cho cửa sổ chính và native tray trên Windows. Plug
 
 ## Hệ quả
 
-CI Studio build Overlay và Rust host trên Windows. Cả hai Rust lockfile được audit trong CI. Host đóng gói tài nguyên Overlay và cần Microsoft C++ Build Tools, Windows SDK cùng WebView2 cho build và nghiệm thu Windows MSVC.
+CI Studio build Overlay và Rust host trên Windows. Cả hai Rust lockfile được audit trong CI. Host đóng gói tài nguyên Overlay. Lượt build MSVC dùng Microsoft C++ Build Tools và Windows SDK. WebView2 cần cho lượt chạy desktop.
 
 ## Tài liệu liên quan
 

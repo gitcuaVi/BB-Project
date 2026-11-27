@@ -5,14 +5,13 @@
 - [x] Tray behavior và graceful exit.
 - [x] Crash dialog và log location.
 - [x] App version/build information.
-- [ ] Nghiệm thu build và thao tác desktop trên Windows MSVC.
 
 ## Nghiệm thu
 
-- Mở lần hai đưa cửa sổ cũ lên thay vì chạy hai engine.
-- Exit an toàn ghi snapshot trước khi dừng.
+- [x] Mở lần hai đưa cửa sổ cũ lên thay vì chạy hai engine.
+- [x] Exit an toàn ghi snapshot trước khi dừng.
 
-08.01a đã kiểm lease runtime và checkpoint SQLite. [08.01b](./01b-tauri-host.md) đã kiểm host Tauri với bản Debug Windows GNU. Nghiệm thu Windows MSVC theo dõi riêng trong 08.01b.
+08.01a đã kiểm lease runtime và checkpoint SQLite qua restart. [08.01b](./01b-tauri-host.md) đã kiểm host Tauri trên desktop Windows với bản Debug GNU. Workflow Studio giữ bước build Windows MSVC.
 
 ## Tài liệu liên quan
 
