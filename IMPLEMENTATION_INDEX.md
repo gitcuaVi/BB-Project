@@ -30,7 +30,7 @@ Tài liệu này là điểm bắt đầu cho toàn bộ quá trình code. Kiế
 | 05 `[x]` | Local API (05.01–05.05, ingress, durable replay/cancel và emergency voice mute hoàn tất) | [crates/local-api/PLAN.md](./crates/local-api/PLAN.md) | Game Engine, Contracts |
 | 06 `[x]` | Event Simulator (06.01–06.03 hoàn tất) | [tools/event-simulator/PLAN.md](./tools/event-simulator/PLAN.md) | Contracts, Local API |
 | 07 `[x]` | OBS Overlay (Chromium E2E, OBS Browser Source ở hai độ phân giải và soak 4 giờ đạt) | [apps/overlay/PLAN.md](./apps/overlay/PLAN.md) | Contracts, Local API |
-| 08 `[~]` | Studio Desktop (08.01 Desktop shell và 08.02a checklist preflight đạt trên Windows) | [apps/studio/PLAN.md](./apps/studio/PLAN.md) | Local API, Overlay |
+| 08 `[~]` | Studio Desktop (08.01 Desktop shell đạt; 08.02a–b có checklist và kiểm preflight khi bắt đầu phiên) | [apps/studio/PLAN.md](./apps/studio/PLAN.md) | Local API, Overlay |
 | 09 | YouTube Connector | [crates/connector-youtube/PLAN.md](./crates/connector-youtube/PLAN.md) | Connector Core |
 | 10 `[~]` | Voice Runtime (10.01–10.02, 10.04 gồm replay, 10.05 Windows TTS hoàn tất; 10.03 bị chặn chờ OpenAI key) | [crates/voice-runtime/PLAN.md](./crates/voice-runtime/PLAN.md) | Game Engine, Overlay |
 | 11 | OBS Integration | [crates/obs-integration/PLAN.md](./crates/obs-integration/PLAN.md) | Studio, Voice Runtime |

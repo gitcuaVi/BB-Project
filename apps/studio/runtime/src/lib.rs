@@ -9,7 +9,9 @@ use live_quiz_local_api::commands::{
 };
 use live_quiz_local_api::sync::StateSyncApi;
 use live_quiz_local_api::voice::OverlayClientId;
-use live_quiz_local_api::{BootstrapConfig, BoundServer, OverlayAssets, RuntimeServices};
+use live_quiz_local_api::{
+    BootstrapConfig, BoundServer, OverlayAssets, Readiness, RuntimeServices,
+};
 use live_quiz_persistence_sqlite::{LocalDatabase, PersistenceError};
 use live_quiz_voice_runtime::{BreakerPolicy, ClipLibrary, FallbackSynthesizer};
 use preflight::{PreflightReport, VoiceAvailability};
@@ -74,6 +76,7 @@ impl Error for RuntimeError {
 pub struct StudioRuntime {
     address: SocketAddr,
     preflight: PreflightReport,
+    readiness: Readiness,
     auth: LocalAuth,
     control_token: LocalSessionToken,
     // Dropping the sender also requests shutdown if the native app drops the handle.
@@ -86,16 +89,22 @@ impl StudioRuntime {
         let (auth, control_token) = LocalAuth::generate().map_err(at("generate local grants"))?;
         let (stop, stopped) = oneshot::channel();
         let (started, address) = oneshot::channel();
-        let serving = tokio::spawn(serve_runtime(config, auth.clone(), started, stopped));
+        let preflight =
+            PreflightReport::evaluate(false, false, VoiceAvailability::FallbackOnly, false);
+        let readiness = Readiness::default();
+        readiness.set_ready(preflight.can_start());
+        let serving = tokio::spawn(serve_runtime(
+            config,
+            auth.clone(),
+            readiness.clone(),
+            started,
+            stopped,
+        ));
         match address.await {
             Ok(address) => Ok(Self {
                 address,
-                preflight: PreflightReport::evaluate(
-                    false,
-                    false,
-                    VoiceAvailability::FallbackOnly,
-                    false,
-                ),
+                preflight,
+                readiness,
                 auth,
                 control_token,
                 stop,
@@ -112,9 +121,15 @@ impl StudioRuntime {
         self.address
     }
 
-    /// Startup checks available before the connector, catalog and OBS adapters are configured.
+    /// Current checks from the Studio onboarding flow.
     pub fn preflight(&self) -> PreflightReport {
         self.preflight
+    }
+
+    /// Publish a report from trusted native onboarding and update admission for new sessions.
+    pub fn update_preflight(&mut self, report: PreflightReport) {
+        self.preflight = report;
+        self.readiness.set_ready(report.can_start());
     }
 
     pub fn control_token(&self) -> &LocalSessionToken {
@@ -137,6 +152,7 @@ impl StudioRuntime {
 async fn serve_runtime(
     config: RuntimeConfig,
     auth: LocalAuth,
+    readiness: Readiness,
     started: oneshot::Sender<SocketAddr>,
     stopped: oneshot::Receiver<()>,
 ) -> Result<(), RuntimeError> {
@@ -188,7 +204,9 @@ async fn serve_runtime(
     .map_err(at("join Studio startup"))??;
 
     let services = RuntimeServices {
-        commands: Some(CommandApi::new(auth.clone(), worker.handle())),
+        commands: Some(
+            CommandApi::new(auth.clone(), worker.handle()).with_start_readiness(readiness),
+        ),
         state: Some(StateSyncApi::new(auth.clone(), worker.state_stream())),
         voice: worker.voice_playback(auth),
         events: None,

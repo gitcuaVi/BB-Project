@@ -38,6 +38,7 @@ Không được activate package thiếu hoặc sửa published version.
 ```text
 Control UI → StartSession command
 Local API → authenticate + validate
+Studio preflight → Local API kiểm readiness cho lệnh mới
 Game Engine → pin content version
 Game Engine → persist SessionStarted
 Game Engine → emit snapshot
@@ -45,6 +46,8 @@ Overlay → render waiting/preparing
 ```
 
 Cloud không nằm trên đường start nếu entitlement/cache còn hợp lệ.
+
+Studio dùng checklist để công bố `/ready` và chặn `start_session` mới khi thiếu điều kiện. Local API kiểm trên Engine worker sau khi tìm receipt, nên khi reconnect, cùng `command_id` đã commit vẫn trả kết quả gốc. Engine kiểm đúng phiên bản pack và pin trong transaction. [08.02b](../../apps/studio/plans/02b-start-session-preflight.md)
 
 03.01 triển khai session lifecycle qua `SessionEngine` và core port `SessionStore`: không có phiên → active, active → paused, paused → active, active/paused → completed hoặc aborted. Adapter kiểm single-open-session và pinned ready pack trong transaction; metadata/audit/final snapshot commit thành công trước khi Engine publish state. Abort/Complete có final snapshot ngay cả zero-round, retry trả receipt gốc và không emit lại. UTC chỉ audit; revision giữ ordering. Xem [transition table và overlay behavior](../../crates/game-engine/plans/01-session-state.md).
 

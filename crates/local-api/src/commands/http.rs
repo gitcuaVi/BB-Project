@@ -1,7 +1,7 @@
 //! HTTP adapter: auth (401/403) → MIME/size (415/413) → parse → worker. Business outcome nằm
 //! trong body `GameCommandResult` với HTTP 200; HTTP status khác chỉ cho lỗi transport/auth.
 use super::{
-    CommandApi, EventIngressApi, SubmitError,
+    CommandApi, EventIngressApi, Reply, SubmitError,
     wire::{CommandResult, ErrorCode, MAX_COMMAND_BYTES, ParseError, parse_command},
 };
 use crate::auth::{AuthRejection, LocalAuth, LocalRole, bearer_from_headers};
@@ -83,9 +83,11 @@ async fn submit(State(api): State<Option<CommandApi>>, request: Request) -> Resp
         }
     };
     let command_id = command.command_id.clone();
-    match api.engine.submit(command).await {
-        Ok(reply) => Json(reply.result.to_json(reply.duplicate)).into_response(),
-        Err(SubmitError::Busy | SubmitError::Stopped) => {
+    match api.engine.submit(command, api.start_readiness()).await {
+        Ok(Reply::Completed { result, duplicate }) => {
+            Json(result.to_json(duplicate)).into_response()
+        }
+        Ok(Reply::PreflightBlocked) | Err(SubmitError::Busy | SubmitError::Stopped) => {
             StatusCode::SERVICE_UNAVAILABLE.into_response()
         }
         Err(SubmitError::Timeout) => {

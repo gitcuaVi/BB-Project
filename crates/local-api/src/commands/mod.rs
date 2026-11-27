@@ -21,7 +21,7 @@ use voice_bridge::VoiceBridge;
 /// Voice job chưa kết thúc tối đa (một job mỗi vòng; vài vòng chờ khi provider chậm).
 const VOICE_QUEUE_CAPACITY: usize = 8;
 
-use crate::auth::LocalAuth;
+use crate::{Readiness, auth::LocalAuth};
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
 use ingress::IngestOutcome;
 use live_quiz_domain::ids::ClockEpochId;
@@ -185,10 +185,21 @@ impl EngineHandle {
             .clone()
     }
 
-    pub(crate) async fn submit(&self, command: ParsedCommand) -> Result<Reply, SubmitError> {
+    pub(crate) async fn submit(
+        &self,
+        command: ParsedCommand,
+        start_readiness: Option<Readiness>,
+    ) -> Result<Reply, SubmitError> {
         let (reply, receiver) = tokio::sync::oneshot::channel();
-        self.request(Request::Execute { command, reply }, receiver)
-            .await
+        self.request(
+            Request::Execute {
+                command,
+                start_readiness,
+                reply,
+            },
+            receiver,
+        )
+        .await
     }
 
     /// Gửi một PlatformEvent JSON (≤ 16 KiB) cho Engine ingress và chờ kết quả xử lý.
@@ -356,10 +367,25 @@ where
 pub struct CommandApi {
     auth: LocalAuth,
     engine: EngineHandle,
+    start_readiness: Option<Readiness>,
 }
 impl CommandApi {
     pub fn new(auth: LocalAuth, engine: EngineHandle) -> Self {
-        Self { auth, engine }
+        Self {
+            auth,
+            engine,
+            start_readiness: None,
+        }
+    }
+
+    /// Require application readiness for new StartSession commands. The same flag serves `/ready`.
+    pub fn with_start_readiness(mut self, readiness: Readiness) -> Self {
+        self.start_readiness = Some(readiness);
+        self
+    }
+
+    pub(crate) fn start_readiness(&self) -> Option<Readiness> {
+        self.start_readiness.clone()
     }
 }
 

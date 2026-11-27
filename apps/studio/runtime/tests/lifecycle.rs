@@ -2,7 +2,7 @@
 mod support;
 
 use futures_util::{SinkExt, StreamExt};
-use live_quiz_studio_runtime::preflight::{CheckStatus, VoiceAvailability};
+use live_quiz_studio_runtime::preflight::{CheckStatus, PreflightReport, VoiceAvailability};
 use live_quiz_studio_runtime::{RuntimeConfig, RuntimeError, StudioRuntime};
 use std::{path::Path, time::Duration};
 use tokio::time::timeout;
@@ -100,20 +100,50 @@ async fn graceful_exit_preserves_session_for_restart_and_rotates_control_token()
     let root = folder.path();
     support::overlay_assets(root)?;
     drop(support::seeded_database(root)?);
-    let runtime = StudioRuntime::start(config(root)).await?;
+    let mut runtime = StudioRuntime::start(config(root)).await?;
     let client = reqwest::Client::builder().no_proxy().build()?;
     let token = runtime.control_token().expose().to_owned();
     let command = support::start_session("studio-test-session");
-    let response = client
-        .post(format!("http://{}/control/commands", runtime.address()))
-        .bearer_auth(&token)
-        .header("Content-Type", "application/json")
-        .body(command.to_string())
+    let submit = |runtime: &StudioRuntime, token: &str| {
+        client
+            .post(format!("http://{}/control/commands", runtime.address()))
+            .bearer_auth(token)
+            .header("Content-Type", "application/json")
+            .body(command.to_string())
+            .send()
+    };
+    for (connector, pack) in [(false, true), (true, false)] {
+        runtime.update_preflight(PreflightReport::evaluate(
+            connector,
+            pack,
+            VoiceAvailability::FallbackOnly,
+            false,
+        ));
+        assert_eq!(submit(&runtime, &token).await?.status(), 503);
+    }
+    runtime.update_preflight(PreflightReport::evaluate(
+        true,
+        true,
+        VoiceAvailability::FallbackOnly,
+        false,
+    ));
+    let ready = client
+        .get(format!("http://{}/ready", runtime.address()))
         .send()
-        .await?
-        .error_for_status()?;
+        .await?;
+    assert_eq!(ready.status(), 200);
+    let response = submit(&runtime, &token).await?.error_for_status()?;
     let reply: serde_json::Value = serde_json::from_str(&response.text().await?)?;
     assert_eq!(reply["outcome"], "accepted");
+    runtime.update_preflight(PreflightReport::evaluate(
+        false,
+        true,
+        VoiceAvailability::FallbackOnly,
+        false,
+    ));
+    let duplicate = submit(&runtime, &token).await?.error_for_status()?;
+    let reply: serde_json::Value = serde_json::from_str(&duplicate.text().await?)?;
+    assert_eq!(reply["outcome"], "duplicate");
     // Remove the automatic snapshot in this temporary store, keeping the session journal.
     let database = rusqlite::Connection::open(root.join("local.sqlite"))?;
     assert_eq!(database.execute("DELETE FROM runtime_snapshots", [])?, 1);
@@ -135,14 +165,15 @@ async fn graceful_exit_preserves_session_for_restart_and_rotates_control_token()
     drop(engine);
 
     let restarted = StudioRuntime::start(config(root)).await?;
-    let response = client
-        .post(format!("http://{}/control/commands", restarted.address()))
-        .bearer_auth(token)
-        .header("Content-Type", "application/json")
-        .body(command.to_string())
-        .send()
-        .await?;
+    let response = submit(&restarted, &token).await?;
     assert_eq!(response.status(), 401);
+    assert!(!restarted.preflight().can_start());
+    let replay = submit(&restarted, restarted.control_token().expose())
+        .await?
+        .error_for_status()?;
+    let reply: serde_json::Value = serde_json::from_str(&replay.text().await?)?;
+    assert_eq!(reply["outcome"], "duplicate");
+    assert_eq!(reply["original_outcome"], "accepted");
     restarted.shutdown().await?;
     Ok(())
 }

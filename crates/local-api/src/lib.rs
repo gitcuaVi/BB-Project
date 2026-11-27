@@ -76,7 +76,12 @@ impl BoundServer {
             .local_addr()
             .map_err(|e| BootstrapError::io("read loopback address", e))?;
         lease.publish(address.port())?;
-        let readiness = Readiness::default();
+        let readiness = config
+            .services
+            .commands
+            .as_ref()
+            .and_then(commands::CommandApi::start_readiness)
+            .unwrap_or_default();
         let (websocket_shutdown, shutdown) = watch::channel(());
         if let Some(state) = &mut config.services.state {
             state.shutdown = Some(shutdown);

@@ -7,6 +7,7 @@ use super::wire::{
     ParsedCommand, RoundAction,
 };
 use super::{CommandRuntimeConfig, EngineStore, RuntimeClock, StoreFailure};
+use crate::Readiness;
 use crate::sync::{StateStream, build_view};
 use live_quiz_domain::RoundId;
 use live_quiz_domain::{MonotonicMs, RoundState, ids::ClockEpochId};
@@ -43,6 +44,7 @@ pub(crate) enum Request {
     },
     Execute {
         command: ParsedCommand,
+        start_readiness: Option<Readiness>,
         reply: oneshot::Sender<Reply>,
     },
     Ingest {
@@ -63,9 +65,12 @@ pub(crate) enum Request {
 }
 
 #[derive(Debug)]
-pub(crate) struct Reply {
-    pub(crate) result: CommandResult,
-    pub(crate) duplicate: bool,
+pub(crate) enum Reply {
+    Completed {
+        result: CommandResult,
+        duplicate: bool,
+    },
+    PreflightBlocked,
 }
 
 /// Lỗi runtime gần nhất (poll/internal), để Studio hiển thị thay vì nuốt lỗi.
@@ -321,8 +326,12 @@ impl<S: EngineStore> Worker<S> {
                     // An HTTP timeout discards only the receiver, not the accepted receipt.
                     let _ = reply.send(result);
                 }
-                Ok(Request::Execute { command, reply }) => {
-                    let outcome = self.execute(command);
+                Ok(Request::Execute {
+                    command,
+                    start_readiness,
+                    reply,
+                }) => {
+                    let outcome = self.execute(command, start_readiness.as_ref());
                     // Delta phát trước khi trả kết quả để UI không thấy result trước state.
                     self.publish_if_changed();
                     // Caller đã timeout thì không còn receiver; kết quả vẫn nằm trong cache và
@@ -361,16 +370,16 @@ impl<S: EngineStore> Worker<S> {
         self.engine
     }
 
-    pub(crate) fn execute(&mut self, command: ParsedCommand) -> Reply {
+    fn execute(&mut self, command: ParsedCommand, start_readiness: Option<&Readiness>) -> Reply {
         let now = self.now_utc();
         if let Some((cached, result)) = self.cache.get(command.command_id.as_str()) {
             if *cached == command {
-                return Reply {
+                return Reply::Completed {
                     result: result.clone(),
                     duplicate: true,
                 };
             }
-            return Reply {
+            return Reply::Completed {
                 result: CommandResult::rejected(
                     command.command_id,
                     now,
@@ -379,7 +388,21 @@ impl<S: EngineStore> Worker<S> {
                 duplicate: false,
             };
         }
-        let (outcome, duplicate, processed_at) = match self.dispatch(&command, now) {
+        let dispatched = match self.engine.registered_command(&command.command_id) {
+            Ok(receipt) => {
+                let registered = receipt.is_some();
+                if !registered
+                    && matches!(command.action, CommandAction::StartSession { .. })
+                    && start_readiness.is_some_and(|readiness| !readiness.is_ready())
+                {
+                    // A transient preflight blocker must not consume the command ID.
+                    return Reply::PreflightBlocked;
+                }
+                self.dispatch(&command, now, registered)
+            }
+            Err(error) => Err(self.reject(error, &command.action)),
+        };
+        let (outcome, duplicate, processed_at) = match dispatched {
             Ok(accepted) => (
                 CommandOutcome::Accepted(accepted.effect),
                 accepted.replayed,
@@ -406,18 +429,15 @@ impl<S: EngineStore> Worker<S> {
         if cacheable {
             self.cache.insert(command, result.clone());
         }
-        Reply { result, duplicate }
+        Reply::Completed { result, duplicate }
     }
 
     fn dispatch(
         &mut self,
         command: &ParsedCommand,
         now: SessionTime,
+        registered: bool,
     ) -> Result<Accepted, Rejection> {
-        let registered = match self.engine.registered_command(&command.command_id) {
-            Ok(receipt) => receipt.is_some(),
-            Err(error) => return Err(self.reject(error, &command.action)),
-        };
         // Retry của command đã commit bỏ qua optimistic check: Engine trả receipt gốc.
         if !registered && let Some(expected) = command.expected_state {
             match self.current_state() {

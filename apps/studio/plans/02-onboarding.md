@@ -8,6 +8,7 @@
 - [x] Preflight checklist có blocker/warning.
 
 [08.02a](./02a-preflight-checklist.md) đã kiểm phân loại và hiển thị checklist trong desktop.
+[08.02b](./02b-start-session-preflight.md) nối checklist vào readiness và đường xử lý lệnh bắt đầu phiên.
 
 ## Nghiệm thu
 

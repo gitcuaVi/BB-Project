@@ -40,6 +40,7 @@ ADR đã chấp nhận:
 - [0029 — Runtime voice mute qua control endpoint độc lập](./0029-runtime-voice-mute-control.md)
 - [0030 — SQLite bundled có bản vá và Rust tối thiểu 1.89](./0030-patched-bundled-sqlite.md)
 - [0031 — Studio sở hữu vòng đời local runtime](./0031-studio-runtime-ownership.md)
+- [0032 — Readiness cho lệnh bắt đầu phiên Studio](./0032-studio-start-readiness.md)
 
 ## Tài liệu liên quan
 

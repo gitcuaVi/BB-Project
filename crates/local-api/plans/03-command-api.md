@@ -26,6 +26,7 @@ Gói này không gồm:
 | Điều kiện | HTTP |
 |---|---|
 | Chưa cấu hình `CommandApi` | 503 |
+| `start_session` mới khi ứng dụng bật preflight và chưa sẵn sàng | 503 |
 | Token sai | 401 |
 | Không phải role control | 403 |
 | Không phải `application/json` | 415 |
@@ -57,6 +58,7 @@ Parse đúng các ràng buộc if/then của schema:
   - Khác nội dung → `command_id_conflict`.
 - Không cache `internal_error`, `command_timeout`, lỗi validation và chính `command_id_conflict`, để retry được xử lý lại.
 - Command đã commit nhưng không còn trong cache (ví dụ sau restart) được Engine replay từ journal. Session command giữ `occurred_at` gốc. Round command dùng thời điểm tra cứu, vì `RoundEvent` không lưu UTC (ADR 0023).
+- Khi ứng dụng bật preflight, worker kiểm cờ sau khi đọc cache và receipt. HTTP 503 do preflight chưa nhận command để thực thi. Cùng ID có thể gửi lại khi sẵn sàng. [08.02b](../../../apps/studio/plans/02b-start-session-preflight.md)
 - `expected_state`:
   - Local API pre-check cả cặp session/round khi command chưa có receipt.
   - Engine nhận nửa liên quan (session_state hoặc round_state) để fingerprint vào journal.
