@@ -80,6 +80,7 @@ Connection bật `secure_delete=ON`; logical deletion vẫn chịu vòng đời 
 | 4 | `session_audit`, `session_final_snapshots` | Lifecycle revision/receipt/checksum và terminal snapshot, cascade theo live_sessions |
 | 5 | `round_audit` | Round sequence/receipt/checksum liên kết lifecycle revision và round projection |
 | 6 | `runtime_snapshots` | Runtime checkpoint version/checksum, causal lifecycle/round cursor, cascade theo owner session |
+| 7 | `package_assets` | Byte tài nguyên của gói đã xác minh, khóa theo package và asset ID |
 
 - `platform_events_dedup`: unique `(platform, event_id)`, kể cả event bị gửi lại ở session khác trong khi bản ghi cũ còn được giữ.
 - `answers_round_user`: `(round_id, platform_user_id)` cho tra cứu đáp án; identity vẫn bao gồm platform. Không có unique theo user/round vì policy cho phép nhiều lần trả lời thuộc domain.

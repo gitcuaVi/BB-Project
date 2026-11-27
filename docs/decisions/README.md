@@ -43,6 +43,7 @@ ADR đã chấp nhận:
 - [0032 — Readiness cho lệnh bắt đầu phiên Studio](./0032-studio-start-readiness.md)
 - [0033 — Credential thiết bị do Studio native sở hữu](./0033-studio-device-credential-vault.md)
 - [0034 — Xác minh content package trong Studio runtime](./0034-studio-package-verification.md)
+- [0035 — Cache nguyên tử cho content package](./0035-verified-package-cache.md)
 
 ## Tài liệu liên quan
 

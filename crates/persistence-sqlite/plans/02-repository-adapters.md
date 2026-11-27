@@ -6,6 +6,8 @@ Port thuần Rust cho lưu/đọc kết quả vòng. Adapter nhận kết quả 
 
 Repository content/session/answer/voice sẽ được bổ sung khi consumer tương ứng có command/type; không tạo CRUD tổng quát trước nhu cầu. Snapshot/checksum, generic event writer/replay thuộc 02.03; retention thuộc 02.04.
 
+Studio 08.02f bổ sung thao tác cache gói đã xác minh. Manifest, câu hỏi và tài nguyên ghi trong một transaction IMMEDIATE, với bảng tài nguyên ở migration 7. [08.02f](../../../apps/studio/plans/02f-verified-package-cache.md)
+
 ## Công việc
 
 - [x] Định nghĩa `RoundResultRepository` và `RoundSettlement` phía domain, không phụ thuộc SQLite.

@@ -4,6 +4,7 @@ mod error;
 mod event_log;
 mod idempotency;
 mod migrations;
+pub mod package_cache;
 pub mod privacy;
 mod recovery;
 mod repository;

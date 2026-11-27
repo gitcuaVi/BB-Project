@@ -8,6 +8,8 @@ pub enum PersistenceError {
     },
     SessionConflict,
     GamePackUnavailable,
+    CachedPackageConflict,
+    InvalidCachedPackage,
     SessionLifecycle {
         source: live_quiz_game_engine::SessionError,
     },
@@ -68,6 +70,9 @@ impl fmt::Display for PersistenceError {
             Self::GamePackUnavailable => {
                 formatter.write_str("requested game pack version is not ready")
             }
+            Self::CachedPackageConflict => formatter
+                .write_str("package conflicts with its cached identity, contents or lifecycle"),
+            Self::InvalidCachedPackage => formatter.write_str("invalid package cache input"),
             Self::SessionLifecycle { source } => {
                 write!(formatter, "invalid session lifecycle: {source}")
             }

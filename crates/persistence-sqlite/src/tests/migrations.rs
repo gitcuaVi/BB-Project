@@ -11,6 +11,7 @@ fn creates_every_required_table_and_repeated_migration_preserves_rows() -> TestR
         "content_packages",
         "game_packs",
         "questions",
+        "package_assets",
         "live_sessions",
         "rounds",
         "platform_events",
@@ -161,16 +162,18 @@ fn refuses_newer_schema_history_gaps_and_modified_migration_sources() -> TestRes
         ));
     }
     let mut database = LocalDatabase::in_memory()?;
-    database
-        .connection
-        .execute_batch("INSERT INTO schema_migrations VALUES (7,'future','','')")?;
+    let future = LATEST_SCHEMA_VERSION + 1;
+    database.connection.execute(
+        "INSERT INTO schema_migrations VALUES (?1,'future','','')",
+        [future],
+    )?;
     assert!(matches!(
         database.migrate_to(2),
-        Err(PersistenceError::NewerSchema { version: 7, .. })
+        Err(PersistenceError::NewerSchema { version, .. }) if version == future
     ));
     assert!(matches!(
-        database.migrate_to(7),
-        Err(PersistenceError::UnsupportedTarget { target: 7, .. })
+        database.migrate_to(future),
+        Err(PersistenceError::UnsupportedTarget { target, .. }) if target == future
     ));
     Ok(())
 }

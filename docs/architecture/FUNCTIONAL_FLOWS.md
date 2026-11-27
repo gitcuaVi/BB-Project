@@ -28,12 +28,14 @@ Streamer đăng nhập trang quản lý tài khoản và lấy mã kích hoạt.
 Studio → Cloud manifest(cursor)
 Cloud → changed packages + checksums
 Studio → download package/assets
-Persistence → verify checksum/signature
+Studio runtime → verify checksum/signature
 Persistence → transaction activate package
 Studio → cập nhật catalog local
 ```
 
 Không được activate package thiếu hoặc sửa published version.
+
+Gói đủ dữ liệu được ghi trong một transaction SQLite. Engine đọc từng version qua repository hiện tại. Retry của version đã lưu giữ nguyên trạng thái vòng đời. [08.02f](../../apps/studio/plans/02f-verified-package-cache.md)
 
 ## 3. Bắt đầu phiên live
 

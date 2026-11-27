@@ -12,6 +12,7 @@
 [08.02c](./02c-device-activation-client.md) triển khai client kích hoạt theo Cloud API v1.
 [08.02d](./02d-device-activation-desktop.md) nối client vào cửa sổ Studio và lưu credential trong Windows Credential Manager.
 [08.02e](./02e-package-verification.md) xác minh content package trước khi activate, phần đầu của mục chọn/download game pack.
+[08.02f](./02f-verified-package-cache.md) ghi gói đã xác minh vào cache SQLite và kiểm Engine đọc lại sau reopen.
 
 ## Nghiệm thu
 
