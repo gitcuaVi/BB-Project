@@ -2,11 +2,22 @@ use super::{ActivationService, ActivationUiError, DeviceOperation, Onboarding};
 use crate::device_vault::{DeviceVault, VaultError};
 use live_quiz_studio_runtime::{
     device_activation::{DeviceAccessError, DeviceCredentials, RefreshError},
-    package_download::{PackageDownloadClient, catalog::CatalogError},
+    pack_selection::PersistenceError,
+    package_download::{
+        PackageDownloadClient,
+        catalog::{
+            CatalogError,
+            browser::{CloudPackPage, cached_catalog_page},
+        },
+    },
     package_verification::StudioVersion,
 };
 use serde::Serialize;
-use std::{future::Future, path::Path, sync::Arc};
+use std::{
+    future::Future,
+    path::{Path, PathBuf},
+    sync::Arc,
+};
 use tauri::{AppHandle, Manager};
 
 #[derive(Serialize)]
@@ -16,17 +27,43 @@ pub(crate) struct CatalogSyncProgress {
 }
 
 #[tauri::command]
+pub(crate) async fn cloud_catalog_page(
+    app: AppHandle,
+    onboarding: tauri::State<'_, Onboarding>,
+    after: Option<String>,
+) -> Result<CloudPackPage, ActivationUiError> {
+    let service = onboarding.service.as_ref().map_err(|error| *error)?;
+    let origin = service.cloud.cloud_origin();
+    let database_path = catalog_data_dir(&app)?.join("local.sqlite");
+    let version = studio_release()?;
+    tauri::async_runtime::spawn_blocking(move || {
+        cached_catalog_page(&database_path, &origin, version, after.as_deref())
+            .map_err(catalog_error)
+    })
+    .await
+    .map_err(|_| ActivationUiError::new("catalog_storage_error"))?
+}
+
+#[tauri::command]
 pub(crate) async fn sync_cloud_catalog_page(
     app: AppHandle,
     onboarding: tauri::State<'_, Onboarding>,
 ) -> Result<CatalogSyncProgress, ActivationUiError> {
     let service = onboarding.service.as_ref().map_err(|error| *error)?;
     let operation = onboarding.begin_device_operation()?;
-    let data_dir = app
-        .path()
-        .app_local_data_dir()
-        .map_err(|_| ActivationUiError::new("catalog_storage_error"))?;
+    let data_dir = catalog_data_dir(&app)?;
     service.sync_catalog(&data_dir, &operation).await
+}
+
+fn catalog_data_dir(app: &AppHandle) -> Result<PathBuf, ActivationUiError> {
+    app.path()
+        .app_local_data_dir()
+        .map_err(|_| ActivationUiError::new("catalog_storage_error"))
+}
+
+fn studio_release() -> Result<StudioVersion, ActivationUiError> {
+    StudioVersion::parse(env!("CARGO_PKG_VERSION"))
+        .ok_or(ActivationUiError::new("studio_update_required"))
 }
 
 impl ActivationService {
@@ -37,8 +74,7 @@ impl ActivationService {
     ) -> Result<CatalogSyncProgress, ActivationUiError> {
         let client = PackageDownloadClient::new(&self.cloud.cloud_origin())
             .map_err(|_| ActivationUiError::new("catalog_unavailable"))?;
-        let version = StudioVersion::parse(env!("CARGO_PKG_VERSION"))
-            .ok_or(ActivationUiError::new("studio_update_required"))?;
+        let version = studio_release()?;
         let database_path = data_dir.join("local.sqlite");
         let database_path = database_path.as_path();
         let client = &client;
@@ -123,11 +159,19 @@ async fn catalog_result<T>(
         Err(CatalogError::DeviceAccess(DeviceAccessError::TokenExpired)) => {
             Err(ActivationUiError::new("cloud_access_expired"))
         }
-        Err(CatalogError::Persistence(_) | CatalogError::Worker(_)) => {
-            Err(ActivationUiError::new("catalog_storage_error"))
-        }
-        Err(_) => Err(ActivationUiError::new("catalog_unavailable")),
+        Err(error) => Err(catalog_error(error)),
     }
+}
+
+fn catalog_error(error: CatalogError) -> ActivationUiError {
+    ActivationUiError::new(match error {
+        CatalogError::Persistence(PersistenceError::CatalogOriginMismatch) => {
+            "catalog_origin_changed"
+        }
+        CatalogError::Persistence(_) | CatalogError::Worker(_) => "catalog_storage_error",
+        CatalogError::InvalidCursor => "catalog_page_invalid",
+        _ => "catalog_unavailable",
+    })
 }
 
 async fn vault_io<T: Send + 'static>(

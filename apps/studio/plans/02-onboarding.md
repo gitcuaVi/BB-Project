@@ -21,6 +21,7 @@
 [08.02k](./02k-staged-package-install.md) nối catalog với lượt tải có thể tiếp tục và ghi cache ở native runtime.
 [08.02l](./02l-device-token-refresh.md) gọi refresh thiết bị theo hợp đồng xoay vòng token.
 [08.02m](./02m-desktop-device-token-rotation.md) lưu token sau xoay vòng trong Credential Manager và thử lại lệnh đồng bộ catalog.
+[08.02n](./02n-cloud-catalog-browser.md) hiển thị catalog đã đồng bộ và trạng thái từng phiên bản trong cửa sổ Studio.
 
 ## Nghiệm thu
 

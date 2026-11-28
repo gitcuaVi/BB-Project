@@ -1,6 +1,6 @@
 {
   "identifier": "cloud-catalog",
-  "description": "Sync one page of Cloud catalog changes in the Studio window.",
+  "description": "Read cached Cloud packages and sync catalog changes in the Studio window.",
   "windows": ["main"],
-  "permissions": ["allow-sync-cloud-catalog-page"]
+  "permissions": ["allow-cloud-catalog-page", "allow-sync-cloud-catalog-page"]
 }

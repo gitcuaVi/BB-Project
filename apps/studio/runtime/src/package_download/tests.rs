@@ -269,6 +269,15 @@ async fn catalog_install_resumes_after_reopen_and_caches_verified_package() -> T
     let pack = LocalDatabase::open(&database_path)?
         .select_installed_pack(&fixture.published.package_id)?;
     assert_eq!(pack.version, fixture.published.game_pack_version);
+    let page = catalog::browser::cached_catalog_page(
+        &database_path,
+        &server.origin.origin().ascii_serialization(),
+        fixture.context()?.studio_version,
+        None,
+    )?;
+    assert!(
+        matches!(page.packs.as_slice(), [pack] if pack.is_installed && pack.package_id == fixture.published.package_id)
+    );
     let report = reopened
         .install_catalog_package(credentials()?, request()?)
         .await?;

@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="shell.css">
     <script type="module" src="device-activation.js"></script>
     <script type="module" src="pack-picker.js"></script>
+    <script type="module" src="cloud-catalog.js"></script>
   </head>
   <body>
     <main>
@@ -34,6 +35,15 @@
         <p id="pack-feedback" role="status" hidden></p>
         <button id="pack-refresh" type="button">Làm mới danh sách</button>
         <button id="pack-next" type="button" hidden>Trang tiếp</button>
+      </section>
+      <section aria-labelledby="catalog-heading">
+        <h2 id="catalog-heading">Bộ câu hỏi trên Cloud</h2>
+        <p id="catalog-status" role="status">Đang đọc catalog…</p>
+        <ul id="catalog-packs" class="catalog-packs" aria-label="Các phiên bản trên Cloud" hidden></ul>
+        <p id="catalog-feedback" role="status" hidden></p>
+        <button id="catalog-sync" type="button">Đồng bộ catalog</button>
+        <button id="catalog-first" type="button" hidden>Về trang đầu</button>
+        <button id="catalog-next" type="button" hidden>Trang tiếp</button>
       </section>
       <p>Dùng menu khay hệ thống để kiểm tra trước buổi live, xem nhật ký hoặc thoát Studio.</p>
     </main>

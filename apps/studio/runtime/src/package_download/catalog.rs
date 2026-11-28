@@ -1,5 +1,7 @@
 //! Typed pages of the Cloud package change feed.
 
+pub mod browser;
+
 use super::{DownloadError, MAX_MANIFEST_BYTES, PackageDownloadClient, transport};
 use crate::device_activation::{DeviceAccessError, DeviceCredentials, read_device_access_error};
 use crate::package_verification::{

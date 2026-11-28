@@ -92,4 +92,5 @@ form.addEventListener("submit", async (event) => {
 refresh.addEventListener("click", () => reload());
 next.addEventListener("click", () => reload(nextAfter));
 window.addEventListener("focus", () => reload(currentAfter));
+window.addEventListener("studio-packs-updated", () => reload());
 await reload();

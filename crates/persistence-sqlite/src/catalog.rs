@@ -3,6 +3,8 @@
 use crate::{LocalDatabase, PersistenceError, package_cache::PackageCacheInput};
 use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 
+const CATALOG_PAGE_SIZE: u32 = 25;
+
 #[derive(Debug, Clone, Copy)]
 pub struct CatalogSource<'a> {
     pub origin: &'a str,
@@ -46,7 +48,66 @@ pub struct CatalogPublication {
     pub minimum_studio_version: String,
 }
 
+#[derive(Debug)]
+pub struct CatalogPackEntry {
+    pub package_id: String,
+    pub game_pack_id: String,
+    pub game_pack_version: String,
+    pub minimum_studio_version: String,
+    pub is_deprecated: bool,
+    pub is_installed: bool,
+}
+
+#[derive(Debug)]
+pub struct CatalogPackPage {
+    pub packs: Vec<CatalogPackEntry>,
+    pub next_after: Option<String>,
+}
+
 impl LocalDatabase {
+    pub fn catalog_pack_page(
+        &mut self,
+        origin: &str,
+        after: Option<&str>,
+    ) -> Result<CatalogPackPage, PersistenceError> {
+        let transaction = self
+            .connection
+            .transaction()
+            .map_err(|source| PersistenceError::sql("begin catalog pack page", source))?;
+        check_origin(&transaction, origin)?;
+        let mut statement = transaction
+            .prepare(
+                "SELECT c.package_id,c.game_pack_id,c.game_pack_version,c.minimum_studio_version,
+                    c.status=1,coalesce(p.status IN ('ready','deprecated'),0)
+             FROM catalog_versions c JOIN catalog_source s ON s.singleton=c.source
+             LEFT JOIN content_packages p ON p.package_id=c.package_id
+             WHERE s.origin=?1 AND c.status IN (0,1) AND c.manifest_sha256 IS NOT NULL
+               AND (?2 IS NULL OR c.package_id>?2)
+             ORDER BY c.package_id LIMIT ?3",
+            )
+            .map_err(|source| PersistenceError::sql("prepare catalog pack page", source))?;
+        let mut packs = statement
+            .query_map(params![origin, after, CATALOG_PAGE_SIZE + 1], |row| {
+                Ok(CatalogPackEntry {
+                    package_id: row.get(0)?,
+                    game_pack_id: row.get(1)?,
+                    game_pack_version: row.get(2)?,
+                    minimum_studio_version: row.get(3)?,
+                    is_deprecated: row.get(4)?,
+                    is_installed: row.get(5)?,
+                })
+            })
+            .and_then(Iterator::collect::<rusqlite::Result<Vec<_>>>)
+            .map_err(|source| PersistenceError::sql("read catalog pack page", source))?;
+        let next_after = if packs.len() > CATALOG_PAGE_SIZE as usize {
+            packs.truncate(CATALOG_PAGE_SIZE as usize);
+            packs.last().map(|pack| pack.package_id.clone())
+        } else {
+            None
+        };
+        Ok(CatalogPackPage { packs, next_after })
+    }
+
     pub fn downloadable_catalog_package(
         &self,
         origin: &str,

@@ -51,19 +51,24 @@ form.addEventListener("submit", async (event) => {
   }
 });
 
-try {
-  const state = await invoke("activation_state");
-  if (state === "activated") {
-    showActivated();
-  } else if (state === "awaiting_code") {
-    status.textContent = "Lấy mã kích hoạt trên trang quản lý tài khoản rồi nhập vào Studio.";
-    form.hidden = false;
-  } else if (state === "reactivation_required") {
-    status.textContent = "Hãy kiểm tra thiết bị cũ trên trang quản lý tài khoản, lấy mã mới và kích hoạt lại Studio.";
-    form.hidden = false;
-  } else {
-    showError(null);
+async function loadActivationState() {
+  try {
+    const state = await invoke("activation_state");
+    if (state === "activated") {
+      showActivated();
+    } else if (state === "awaiting_code") {
+      status.textContent = "Lấy mã kích hoạt trên trang quản lý tài khoản rồi nhập vào Studio.";
+      form.hidden = false;
+    } else if (state === "reactivation_required") {
+      status.textContent = "Hãy kiểm tra thiết bị cũ trên trang quản lý tài khoản, lấy mã mới và kích hoạt lại Studio.";
+      form.hidden = false;
+    } else {
+      showError(null);
+    }
+  } catch (error) {
+    showError(error);
   }
-} catch (error) {
-  showError(error);
 }
+
+window.addEventListener("studio-device-activation-changed", loadActivationState);
+await loadActivationState();
