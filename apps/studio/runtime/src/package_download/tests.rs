@@ -11,6 +11,8 @@ use live_quiz_persistence_sqlite::{
 use std::{collections::BTreeMap, error::Error, sync::Arc};
 use tokio::{fs::OpenOptions, net::TcpListener, task::JoinHandle};
 
+mod offline;
+
 type TestResult<T = ()> = Result<T, Box<dyn Error>>;
 
 struct Fixture {
