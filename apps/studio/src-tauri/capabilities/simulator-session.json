@@ -2,5 +2,5 @@
   "identifier": "simulator-session",
   "description": "Read and control test sessions in the isolated Simulator profile.",
   "windows": ["main"],
-  "permissions": ["allow-simulator-session-status", "allow-start-simulator-session", "allow-abort-simulator-session"]
+  "permissions": ["allow-simulator-session-status", "allow-start-simulator-session", "allow-abort-simulator-session", "allow-run-simulator-round"]
 }

@@ -6,7 +6,7 @@ const script = readFileSync(new URL("../shell/simulator-session.js", import.meta
 let sequence = 0;
 
 async function runWindow(invoke) {
-  const elements = new Map(["session", "status", "feedback", "start", "abort"].map((id) => [id, {
+  const elements = new Map(["session", "status", "feedback", "start", "abort", "round", "answer", "run"].map((id) => [id, {
     hidden: true,
     listeners: new Map(),
     addEventListener(event, callback) { this.listeners.set(event, callback); },
@@ -40,9 +40,11 @@ test("starts the selected pack and confirms ending the exact open test session",
   assert.equal(element("session").hidden, false);
   assert.equal(element("status").textContent, "Sẵn sàng thử với <b>Gói thử</b>.");
   assert.equal(element("start").hidden, false);
+  assert.equal(element("round").hidden, true);
   await element("start").listeners.get("click")();
   assert.equal(element("start").hidden, true);
   assert.equal(element("abort").hidden, false);
+  assert.equal(element("round").hidden, false);
   window.confirm = () => false;
   await element("abort").listeners.get("click")();
   assert.deepEqual(calls, ["simulator_session_status", "start_simulator_session"]);
@@ -51,4 +53,33 @@ test("starts the selected pack and confirms ending the exact open test session",
   assert.equal(element("start").hidden, false);
   assert.equal(element("abort").hidden, true);
   assert.deepEqual(calls, ["simulator_session_status", "start_simulator_session", "abort_simulator_session"]);
+});
+
+test("submits one round for the displayed session and renders the Engine counts", async () => {
+  const calls = [];
+  let finishRound;
+  const { element } = await runWindow(async (command, params) => {
+    calls.push(command);
+    if (command === "simulator_session_status") {
+      return { selected_pack_title: "Gói thử", session_id: "test-session" };
+    }
+    assert.equal(command, "run_simulator_round");
+    assert.deepEqual(params, { sessionId: "test-session", answer: " lighter " });
+    return new Promise((resolve) => { finishRound = resolve; });
+  });
+  const submit = () => element("round").listeners.get("submit")({ preventDefault() {} });
+  element("answer").value = " ";
+  await submit();
+  assert.equal(element("feedback").textContent, "Nhập câu trả lời từ 1 đến 500 ký tự.");
+  element("answer").value = " lighter ";
+  const pending = submit();
+  assert.equal(element("run").disabled, true);
+  assert.equal(element("feedback").textContent, "Đang chạy vòng thử…");
+  await submit();
+  assert.deepEqual(calls, ["simulator_session_status", "run_simulator_round"]);
+  finishRound({ accepted_comments: 1, correct_viewers: 1, ignored_duplicate: true });
+  await pending;
+  assert.equal(element("run").disabled, false);
+  assert.equal(element("feedback").textContent,
+    "Đã nhận 1 câu trả lời. Có 1 người trả lời đúng. Đã bỏ qua event lặp.");
 });

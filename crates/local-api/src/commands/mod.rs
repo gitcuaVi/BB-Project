@@ -209,12 +209,14 @@ impl EngineHandle {
         &self,
         json: Vec<u8>,
         required_platform: Option<Platform>,
+        expected_round: Option<(live_quiz_domain::SessionId, live_quiz_domain::RoundId)>,
     ) -> Result<IngestOutcome, SubmitError> {
         let (reply, receiver) = tokio::sync::oneshot::channel();
         self.request(
             Request::Ingest {
                 json,
                 required_platform,
+                expected_round,
                 reply,
             },
             receiver,

@@ -2,11 +2,16 @@
 
 use super::{
     EngineHandle, Reply,
-    wire::{CommandAction, CommandOutcome, ParsedCommand},
+    ingress::IngestOutcome,
+    utc_text,
+    wire::{CommandAction, CommandOutcome, ParsedCommand, RoundAction},
+    worker::Request,
 };
 use crate::Readiness;
-use live_quiz_domain::SessionId;
-use live_quiz_game_engine::{AbortReason, CommandId, GamePackId, PackVersion, SessionTransition};
+use live_quiz_domain::{AnswerText, Platform, RoundId, SessionId};
+use live_quiz_game_engine::{
+    AbortReason, CommandId, GamePackId, PackVersion, SessionTransition, rounds::RoundView,
+};
 use std::fmt;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -70,6 +75,110 @@ impl NativeSessionControl {
             },
         )
         .await
+    }
+
+    pub async fn prepare_round(
+        &self,
+        command_id: CommandId,
+        session_id: SessionId,
+    ) -> Result<(), NativeSessionError> {
+        self.submit(
+            command_id,
+            CommandAction::PrepareRound {
+                session_id,
+                question_id: None,
+            },
+        )
+        .await
+    }
+
+    pub async fn start_round(
+        &self,
+        command_id: CommandId,
+        session_id: SessionId,
+        round_id: RoundId,
+    ) -> Result<(), NativeSessionError> {
+        self.submit(
+            command_id,
+            CommandAction::Round {
+                session_id,
+                round_id,
+                action: RoundAction::Start,
+            },
+        )
+        .await
+    }
+
+    pub async fn close_round(
+        &self,
+        command_id: CommandId,
+        session_id: SessionId,
+        round_id: RoundId,
+    ) -> Result<(), NativeSessionError> {
+        self.submit(
+            command_id,
+            CommandAction::Round {
+                session_id,
+                round_id,
+                action: RoundAction::Close,
+            },
+        )
+        .await
+    }
+
+    pub async fn round(
+        &self,
+        session_id: SessionId,
+        round_id: RoundId,
+    ) -> Result<RoundView, NativeSessionError> {
+        let (reply, receiver) = tokio::sync::oneshot::channel();
+        self.engine
+            .request(
+                Request::NativeRound {
+                    session_id,
+                    round_id,
+                    reply,
+                },
+                receiver,
+            )
+            .await
+            .map_err(|_| NativeSessionError::Unavailable)?
+            .ok_or(NativeSessionError::Rejected("stale_round"))
+    }
+
+    /// Replaying an event for this round uses the same dedup key and payload.
+    pub async fn submit_simulator_answer(
+        &self,
+        session_id: SessionId,
+        round_id: RoundId,
+        answer: &AnswerText,
+    ) -> Result<bool, NativeSessionError> {
+        let event = serde_json::json!({
+            "schema_version": 1,
+            "platform": "simulator",
+            "room_id": "sim-room-1",
+            "event_id": round_id.as_str(),
+            "event_type": "comment",
+            "user": { "platform_user_id": "studio-simulator-viewer", "display_name": "Người xem thử" },
+            "content": { "text": answer.as_str() },
+            "occurred_at": utc_text(0),
+            "local_received_at_monotonic_ms": 0,
+        });
+        match self
+            .engine
+            .ingest(
+                event.to_string().into_bytes(),
+                Some(Platform::Simulator),
+                Some((session_id, round_id)),
+            )
+            .await
+            .map_err(|_| NativeSessionError::Unavailable)?
+        {
+            IngestOutcome::Accepted("answer_buffered") => Ok(true),
+            IngestOutcome::Duplicate(_) => Ok(false),
+            IngestOutcome::Rejected(code) => Err(NativeSessionError::Rejected(code)),
+            _ => Err(NativeSessionError::Unavailable),
+        }
     }
 
     async fn submit(

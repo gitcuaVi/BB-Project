@@ -9,13 +9,13 @@ use super::wire::{
 use super::{CommandRuntimeConfig, EngineStore, RuntimeClock, StoreFailure};
 use crate::Readiness;
 use crate::sync::{StateStream, build_view};
-use live_quiz_domain::RoundId;
 use live_quiz_domain::{MonotonicMs, Platform, RoundState, ids::ClockEpochId};
+use live_quiz_domain::{RoundId, SessionId};
 use live_quiz_game_engine::rounds::VoiceCompletion;
 use live_quiz_game_engine::{
     EngineError, SessionCommand, SessionEngine, SessionError, SessionEvent, SessionState,
     SessionTime,
-    rounds::{RoundClock, RoundCommand, RoundError, RoundEvent, RoundTiming},
+    rounds::{RoundClock, RoundCommand, RoundError, RoundEvent, RoundTiming, RoundView},
 };
 use live_quiz_voice_runtime::{JobId, JobStatus, PlaybackObservation as QueueObservation};
 use serde_json::Value;
@@ -50,7 +50,13 @@ pub(crate) enum Request {
     Ingest {
         json: Vec<u8>,
         required_platform: Option<Platform>,
+        expected_round: Option<(SessionId, RoundId)>,
         reply: oneshot::Sender<super::ingress::IngestOutcome>,
+    },
+    NativeRound {
+        session_id: SessionId,
+        round_id: RoundId,
+        reply: oneshot::Sender<Option<RoundView>>,
     },
     /// Provider thread trả audio (WAV) hoặc lỗi cho job đang generating.
     VoiceGenerated {
@@ -342,12 +348,27 @@ impl<S: EngineStore> Worker<S> {
                 Ok(Request::Ingest {
                     json,
                     required_platform,
+                    expected_round,
                     reply,
                 }) => {
-                    let outcome = self.ingest(&json, required_platform);
+                    let outcome = match expected_round {
+                        Some((session_id, round_id))
+                            if self.native_round(&session_id, &round_id).is_none() =>
+                        {
+                            super::ingress::IngestOutcome::Rejected("stale_round")
+                        }
+                        _ => self.ingest(&json, required_platform),
+                    };
                     self.publish_if_changed();
                     // Như command: caller timeout thì kết quả không còn người nhận.
                     let _ = reply.send(outcome);
+                }
+                Ok(Request::NativeRound {
+                    session_id,
+                    round_id,
+                    reply,
+                }) => {
+                    let _ = reply.send(self.native_round(&session_id, &round_id));
                 }
                 Ok(Request::VoiceGenerated { id, audio }) => {
                     let failed = self
@@ -636,6 +657,19 @@ impl<S: EngineStore> Worker<S> {
                     self.record_error(&error);
                     break;
                 }
+            }
+        }
+    }
+
+    fn native_round(&self, session_id: &SessionId, round_id: &RoundId) -> Option<RoundView> {
+        self.engine
+            .session_view()
+            .filter(|session| session.session_id == session_id && !session.state.is_terminal())?;
+        match self.engine.round_view() {
+            Ok(round) => round.filter(|view| &view.round_id == round_id),
+            Err(error) => {
+                self.record_error(&error);
+                None
             }
         }
     }

@@ -8,6 +8,69 @@ use reqwest::{Client, Response, StatusCode};
 use serde_json::Value;
 
 #[tokio::test]
+async fn native_simulator_scenario_scores_once_and_persists_the_result() -> support::TestResult {
+    let folder = tempfile::tempdir()?;
+    let root = folder.path();
+    support::overlay_assets(root)?;
+    let profile = StudioMode::Simulator.data_dir(root);
+    std::fs::create_dir(&profile)?;
+    let mut store = support::seeded_database(&profile)?;
+    store.select_installed_pack("package-1")?;
+    drop(store);
+
+    let runtime = StudioRuntime::start_in_mode(config(root), StudioMode::Simulator).await?;
+    let controls = runtime
+        .simulator_sessions()
+        .ok_or("missing Simulator controls")?;
+    let old_session = controls
+        .start()
+        .await?
+        .session_id
+        .ok_or("missing first session")?;
+    controls.abort(&old_session).await?;
+    let session = controls
+        .start()
+        .await?
+        .session_id
+        .ok_or("missing second session")?;
+    assert!(matches!(
+        controls.run_round(&old_session, "lighter".into()).await,
+        Err(SimulatorSessionError::SessionChanged)
+    ));
+    assert!(matches!(
+        controls.run_round(&session, " ".into()).await,
+        Err(SimulatorSessionError::InvalidAnswer)
+    ));
+    let (result, concurrent) = tokio::join!(
+        controls.run_round(&session, " lighter ".into()),
+        controls.run_round(&session, "wrong".into()),
+    );
+    assert!(matches!(
+        concurrent,
+        Err(SimulatorSessionError::RoundRunning)
+    ));
+    let result = result?;
+    assert_eq!(result.accepted_comments, 1);
+    assert_eq!(result.correct_viewers, 1);
+    assert!(result.ignored_duplicate);
+    runtime.shutdown().await?;
+
+    let (engine, _) = SessionEngine::restore(LocalDatabase::open(profile.join("local.sqlite"))?)?;
+    let snapshot = engine.snapshot().ok_or("missing persisted session")?;
+    assert_eq!(snapshot.session_id().as_str(), session);
+    let participants = &snapshot.leaderboard().participants;
+    assert_eq!(participants.len(), 1);
+    assert_eq!(
+        participants[0].participant.key().user_id.as_str(),
+        "studio-simulator-viewer"
+    );
+    assert_eq!(participants[0].correct_answers_count.get(), 1);
+    assert!(participants[0].total_score.get() > 0);
+    assert!(!root.join("local.sqlite").exists());
+    Ok(())
+}
+
+#[tokio::test]
 async fn native_simulator_session_controls_are_idempotent_and_restore_open_sessions()
 -> support::TestResult {
     let folder = tempfile::tempdir()?;

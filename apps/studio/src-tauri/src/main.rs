@@ -349,7 +349,8 @@ fn main() {
             pack_picker::select_local_pack,
             simulator_session::simulator_session_status,
             simulator_session::start_simulator_session,
-            simulator_session::abort_simulator_session
+            simulator_session::abort_simulator_session,
+            simulator_session::run_simulator_round
         ]);
     let app = builder
         .setup(|app| {

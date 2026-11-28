@@ -1,5 +1,7 @@
 use crate::StudioLifetime;
-use live_quiz_studio_runtime::simulator_session::{SimulatorSessionStatus, SimulatorSessions};
+use live_quiz_studio_runtime::simulator_session::{
+    SimulatorRoundResult, SimulatorSessionStatus, SimulatorSessions,
+};
 use std::sync::PoisonError;
 use tauri::{AppHandle, Manager};
 
@@ -50,6 +52,19 @@ pub(crate) async fn abort_simulator_session(
     controls(&app)?
         .ok_or("simulator_disabled")?
         .abort(&session_id)
+        .await
+        .map_err(|error| error.code())
+}
+
+#[tauri::command]
+pub(crate) async fn run_simulator_round(
+    app: AppHandle,
+    session_id: String,
+    answer: String,
+) -> Result<SimulatorRoundResult, &'static str> {
+    controls(&app)?
+        .ok_or("simulator_disabled")?
+        .run_round(&session_id, answer)
         .await
         .map_err(|error| error.code())
 }

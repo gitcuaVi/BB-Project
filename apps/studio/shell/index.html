@@ -43,6 +43,11 @@
         <p id="simulator-status" role="status"></p>
         <button id="simulator-start" type="button" hidden>Bắt đầu phiên thử</button>
         <button id="simulator-abort" type="button" hidden>Kết thúc phiên thử</button>
+        <form id="simulator-round" hidden>
+          <label for="simulator-answer">Câu trả lời giả lập</label>
+          <input id="simulator-answer" required maxlength="1000" autocomplete="off">
+          <button id="simulator-run" type="submit">Chạy vòng thử</button>
+        </form>
         <p id="simulator-feedback" role="status" hidden></p>
       </section>
       <section aria-labelledby="catalog-heading">

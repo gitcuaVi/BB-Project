@@ -51,7 +51,7 @@ async fn ingest(State(api): State<Option<EventIngressApi>>, request: Request) ->
     };
     match api
         .engine
-        .ingest(body.to_vec(), api.required_platform)
+        .ingest(body.to_vec(), api.required_platform, None)
         .await
     {
         Ok(outcome) => {

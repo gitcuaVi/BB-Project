@@ -96,6 +96,7 @@ pub struct StudioRuntime {
     obs_browser_monitor: OverlayConnectionMonitor,
     obs_playback_confirmation: Option<OverlayConnectionGeneration>,
     simulator_control: Option<NativeSessionControl>,
+    simulator_round_slot: std::sync::Arc<tokio::sync::Semaphore>,
     // Dropping the sender also requests shutdown if the native app drops the handle.
     stop: oneshot::Sender<()>,
     serving: JoinHandle<Result<(), RuntimeError>>,
@@ -145,6 +146,7 @@ impl StudioRuntime {
                 obs_browser_monitor,
                 obs_playback_confirmation: None,
                 simulator_control,
+                simulator_round_slot: std::sync::Arc::new(tokio::sync::Semaphore::new(1)),
                 stop,
                 serving,
             }),

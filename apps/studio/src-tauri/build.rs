@@ -14,6 +14,7 @@ fn main() {
         "simulator_session_status",
         "start_simulator_session",
         "abort_simulator_session",
+        "run_simulator_round",
     ]);
     if let Err(error) =
         tauri_build::try_build(tauri_build::Attributes::new().app_manifest(manifest))
