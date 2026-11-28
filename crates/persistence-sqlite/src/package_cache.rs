@@ -3,6 +3,10 @@
 use crate::{LocalDatabase, PersistenceError};
 use live_quiz_domain::Question;
 use rusqlite::{OptionalExtension, Transaction, TransactionBehavior, params};
+use sha2::{Digest, Sha256};
+use std::{borrow::Cow, fs::File, io::Read, path::Path};
+
+const MAX_PACKAGE_FILE_BYTES: u64 = 100 * 1024 * 1024;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CachePackageOutcome {
@@ -20,7 +24,50 @@ pub struct PackageAsset<'a> {
     pub asset_id: &'a str,
     pub sha256: &'a str,
     pub media_type: &'a str,
-    pub bytes: &'a [u8],
+    pub content: PackageAssetContent<'a>,
+}
+
+pub enum PackageAssetContent<'a> {
+    Bytes(&'a [u8]),
+    Staged { path: &'a Path, size_bytes: u64 },
+}
+
+impl std::fmt::Debug for PackageAssetContent<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let size_bytes = match self {
+            Self::Bytes(bytes) => bytes.len() as u64,
+            Self::Staged { size_bytes, .. } => *size_bytes,
+        };
+        f.debug_struct("PackageAssetContent")
+            .field("size_bytes", &size_bytes)
+            .finish_non_exhaustive()
+    }
+}
+
+impl<'a> PackageAsset<'a> {
+    fn read_content(&self) -> Result<Cow<'a, [u8]>, PersistenceError> {
+        match self.content {
+            PackageAssetContent::Bytes(bytes) => Ok(Cow::Borrowed(bytes)),
+            PackageAssetContent::Staged { path, size_bytes } => {
+                if size_bytes > MAX_PACKAGE_FILE_BYTES {
+                    return Err(PersistenceError::InvalidCachedPackage);
+                }
+                let mut bytes = Vec::new();
+                File::open(path)
+                    .and_then(|file| file.take(size_bytes + 1).read_to_end(&mut bytes))
+                    .map_err(|source| PersistenceError::Io {
+                        operation: "read staged package asset",
+                        source,
+                    })?;
+                if bytes.len() as u64 != size_bytes
+                    || format!("{:x}", Sha256::digest(&bytes)) != self.sha256
+                {
+                    return Err(PersistenceError::InvalidCachedPackage);
+                }
+                Ok(Cow::Owned(bytes))
+            }
+        }
+    }
 }
 
 impl std::fmt::Debug for PackageAsset<'_> {
@@ -29,8 +76,7 @@ impl std::fmt::Debug for PackageAsset<'_> {
             .field("asset_id", &self.asset_id)
             .field("sha256", &self.sha256)
             .field("media_type", &self.media_type)
-            .field("size", &self.bytes.len())
-            .finish()
+            .finish_non_exhaustive()
     }
 }
 
@@ -61,6 +107,23 @@ impl LocalDatabase {
         &mut self,
         package: PackageCacheInput<'_>,
     ) -> Result<CachePackageOutcome, PersistenceError> {
+        self.cache_package_inner(package, None)
+    }
+
+    /// Recheck that the catalog still authorizes this exact manifest under the cache write lock.
+    pub fn cache_catalog_package(
+        &mut self,
+        origin: &str,
+        package: PackageCacheInput<'_>,
+    ) -> Result<CachePackageOutcome, PersistenceError> {
+        self.cache_package_inner(package, Some(origin))
+    }
+
+    fn cache_package_inner(
+        &mut self,
+        package: PackageCacheInput<'_>,
+        catalog_origin: Option<&str>,
+    ) -> Result<CachePackageOutcome, PersistenceError> {
         if !(1..=500).contains(&package.questions.len()) || package.assets.len() >= 2000 {
             return Err(PersistenceError::InvalidCachedPackage);
         }
@@ -69,6 +132,13 @@ impl LocalDatabase {
             .transaction_with_behavior(TransactionBehavior::Immediate)
             .map_err(|source| PersistenceError::sql("begin package cache write", source))?;
         crate::catalog::check_package_install(&transaction, &package)?;
+        if let Some(origin) = catalog_origin {
+            let publication =
+                crate::catalog::downloadable_package(&transaction, origin, package.package_id)?;
+            if publication.is_none_or(|entry| entry.manifest_sha256 != package.manifest_sha256) {
+                return Err(PersistenceError::GamePackUnavailable);
+            }
+        }
         match existing_package(&transaction, &package)? {
             ExistingPackage::Complete => return Ok(CachePackageOutcome::AlreadyCached),
             ExistingPackage::MissingAssets => {
@@ -190,13 +260,14 @@ fn write_assets(
         "INSERT INTO package_assets (package_id,asset_id,sha256,media_type,content) VALUES (?1,?2,?3,?4,?5)",
     ).map_err(|source| PersistenceError::sql("prepare package asset storage", source))?;
     for asset in assets {
+        let bytes = asset.read_content()?;
         insert
             .execute(params![
                 package_id,
                 asset.asset_id,
                 asset.sha256,
                 asset.media_type,
-                asset.bytes
+                bytes.as_ref()
             ])
             .map_err(|source| PersistenceError::sql("cache verified package asset", source))?;
     }

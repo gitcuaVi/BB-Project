@@ -2,6 +2,12 @@ use super::*;
 use crate::package_verification::{PublishedPackage, StudioVersion, TrustedSigningKeys};
 use axum::{Router, body::Body, http::HeaderMap, routing::get};
 use base64::{Engine as _, engine::general_purpose::STANDARD};
+use install::{InstallError, InstallRequest};
+use live_quiz_persistence_sqlite::{
+    LocalDatabase, PersistenceError,
+    catalog::{CatalogAction, CatalogChange, CatalogCommit, CatalogSource},
+    package_cache::CachePackageOutcome,
+};
 use std::{collections::BTreeMap, error::Error, sync::Arc};
 use tokio::{fs::OpenOptions, net::TcpListener, task::JoinHandle};
 
@@ -74,6 +80,46 @@ impl Fixture {
             }),
         )
     }
+
+    fn install_request(&self, data_dir: &std::path::Path) -> TestResult<InstallRequest> {
+        Ok(InstallRequest {
+            data_dir: data_dir.to_owned(),
+            package_id: self.published.package_id.clone(),
+            studio_version: self.context()?.studio_version,
+            trusted_keys: self.keys.clone(),
+        })
+    }
+}
+
+fn commit_catalog_change(
+    path: &std::path::Path,
+    origin: &str,
+    published: &PublishedPackage,
+    revoke: bool,
+) -> TestResult {
+    LocalDatabase::open(path)?.commit_catalog_page(CatalogCommit {
+        source: CatalogSource {
+            origin,
+            device_id: credentials()?.device_id(),
+        },
+        expected_cursor: revoke.then_some("published"),
+        next_cursor: if revoke { "revoked" } else { "published" },
+        changes: &[CatalogChange {
+            package_id: &published.package_id,
+            game_pack_id: &published.game_pack_id,
+            game_pack_version: &published.game_pack_version,
+            action: if revoke {
+                CatalogAction::Revoked
+            } else {
+                CatalogAction::Published {
+                    sha256: &published.manifest_sha256,
+                    size_bytes: published.manifest_size_bytes,
+                    minimum_studio_version: &published.minimum_studio_version,
+                }
+            },
+        }],
+    })?;
+    Ok(())
 }
 
 pub(super) fn credentials() -> TestResult<DeviceCredentials> {
@@ -116,12 +162,13 @@ async fn open_scratch(path: &std::path::Path) -> io::Result<File> {
 }
 
 #[tokio::test]
-async fn short_download_resumes_after_reopen_and_verified_package_can_be_cached() -> TestResult {
+async fn catalog_install_resumes_after_reopen_and_caches_verified_package() -> TestResult {
     use std::sync::atomic::{AtomicBool, Ordering};
     let fixture = Fixture::load()?;
-    let credentials = credentials()?;
     let files = Arc::new(fixture.files.clone());
     let is_first = Arc::new(AtomicBool::new(true));
+    let resumed = Arc::new(AtomicBool::new(false));
+    let ranged_response = resumed.clone();
     let router = fixture.manifest_route().route(
         "/v1/packages/{package_id}/files/{sha}",
         get(
@@ -150,6 +197,7 @@ async fn short_download_resumes_after_reopen_and_verified_package_can_be_cached(
                     );
                 }
                 if headers.contains_key(header::RANGE) {
+                    ranged_response.store(true, Ordering::Relaxed);
                     assert_eq!(
                         headers[header::RANGE].to_str().ok(),
                         Some(format!("bytes={half}-").as_str())
@@ -171,44 +219,173 @@ async fn short_download_resumes_after_reopen_and_verified_package_can_be_cached(
     );
     let server = serve(router).await?;
     let client = PackageDownloadClient::for_origin(server.origin.clone())?;
+    let directory = tempfile::tempdir()?;
+    let database_path = directory.path().join("local.sqlite");
+    let request = || fixture.install_request(directory.path());
+    assert!(matches!(
+        client
+            .install_catalog_package(credentials()?, request()?)
+            .await,
+        Err(InstallError::Unavailable)
+    ));
+    commit_catalog_change(
+        &database_path,
+        &server.origin.origin().ascii_serialization(),
+        &fixture.published,
+        false,
+    )?;
+    assert!(matches!(
+        client
+            .install_catalog_package(credentials()?, request()?)
+            .await,
+        Err(InstallError::Download(DownloadError::WrongSize))
+    ));
+    assert!(
+        LocalDatabase::open(&database_path)?
+            .installed_pack_page(None)?
+            .packs
+            .is_empty()
+    );
+    let stage = directory
+        .path()
+        .join("package-downloads")
+        .join(&fixture.published.manifest_sha256);
+    let manifest = verify_manifest(&fixture.manifest, fixture.context()?)?;
+    let first_file = manifest.files.first().ok_or("fixture file")?;
+    let part = crate::package_cache::staged_path(&stage, first_file);
+    assert_eq!(
+        tokio::fs::metadata(part).await?.len(),
+        first_file.size_bytes / 2
+    );
+
+    let reopened = PackageDownloadClient::for_origin(server.origin.clone())?;
+    let report = reopened
+        .install_catalog_package(credentials()?, request()?)
+        .await?;
+    assert!(resumed.load(Ordering::Relaxed));
+    assert_eq!(report.cache, CachePackageOutcome::Cached);
+    report.cleanup?;
+    assert!(!stage.exists());
+    let pack = LocalDatabase::open(&database_path)?
+        .select_installed_pack(&fixture.published.package_id)?;
+    assert_eq!(pack.version, fixture.published.game_pack_version);
+    let report = reopened
+        .install_catalog_package(credentials()?, request()?)
+        .await?;
+    assert_eq!(report.cache, CachePackageOutcome::AlreadyCached);
+    report.cleanup?;
+    Ok(())
+}
+
+#[tokio::test]
+async fn catalog_revocation_during_transfer_prevents_commit_and_retry() -> TestResult {
+    use std::sync::{
+        OnceLock,
+        atomic::{AtomicBool, Ordering},
+    };
+    let fixture = Fixture::load()?;
+    let directory = tempfile::tempdir()?;
+    let database_path = directory.path().join("local.sqlite");
+    let write_path = database_path.clone();
+    let origin = Arc::new(OnceLock::<String>::new());
+    let write_origin = origin.clone();
+    let revoked = Arc::new(AtomicBool::new(false));
+    let publication = fixture.published.clone();
+    let files = Arc::new(fixture.files.clone());
+    let router = fixture.manifest_route().route(
+        "/v1/packages/{package_id}/files/{sha}",
+        get(move |axum::extract::Path((_id, sha)): axum::extract::Path<(String, String)>| async move {
+            if !revoked.swap(true, Ordering::Relaxed) {
+                let result = tokio::task::spawn_blocking(move || {
+                    write_origin.get().is_some_and(|origin| commit_catalog_change(&write_path, origin, &publication, true).is_ok())
+                }).await;
+                assert!(matches!(result, Ok(true)));
+            }
+            let bytes = files.values().find(|bytes| crate::package_verification::sha256_hex(bytes) == sha).cloned().unwrap_or_default();
+            ([(header::ETAG, etag(&sha))], bytes)
+        }),
+    );
+    let server = serve(router).await?;
+    let url = server.origin.origin().ascii_serialization();
+    assert!(origin.set(url.clone()).is_ok());
+    commit_catalog_change(&database_path, &url, &fixture.published, false)?;
+    let client = PackageDownloadClient::for_origin(server.origin.clone())?;
+    let request = || fixture.install_request(directory.path());
+    assert!(matches!(
+        client
+            .install_catalog_package(credentials()?, request()?)
+            .await,
+        Err(InstallError::Cache(
+            crate::package_cache::PackageCacheError::Persistence(
+                PersistenceError::CachedPackageConflict
+            )
+        ))
+    ));
+    assert!(
+        LocalDatabase::open(&database_path)?
+            .installed_pack_page(None)?
+            .packs
+            .is_empty()
+    );
+    assert!(matches!(
+        client
+            .install_catalog_package(credentials()?, request()?)
+            .await,
+        Err(InstallError::Unavailable)
+    ));
+    Ok(())
+}
+
+#[tokio::test]
+async fn corrupted_staged_asset_rolls_back_cache_transaction() -> TestResult {
+    let fixture = Fixture::load()?;
+    let server = serve(fixture.manifest_route()).await?;
+    let client = PackageDownloadClient::for_origin(server.origin.clone())?;
     let downloaded = client
-        .download_manifest(&credentials, fixture.context()?)
+        .download_manifest(&credentials()?, fixture.context()?)
         .await?;
     let directory = tempfile::tempdir()?;
-    let mut complete = BTreeMap::new();
-    for (index, asset) in downloaded.manifest().files.iter().enumerate() {
-        let path = directory.path().join(index.to_string());
-        let mut scratch = open_scratch(&path).await?;
-        if index == 0 {
-            assert!(matches!(
-                client
-                    .download_file(&credentials, &downloaded, &asset.path, &mut scratch)
-                    .await,
-                Err(DownloadError::WrongSize)
-            ));
-            drop(scratch);
-            assert_eq!(
-                tokio::fs::metadata(&path).await?.len(),
-                asset.size_bytes / 2
-            );
-            scratch = open_scratch(&path).await?;
+    let database_path = directory.path().join("local.sqlite");
+    let origin = server.origin.origin().ascii_serialization();
+    commit_catalog_change(&database_path, &origin, &fixture.published, false)?;
+    let mut database = LocalDatabase::open(&database_path)?;
+    let stage = directory.path();
+    for file in &downloaded.manifest().files {
+        let mut bytes = fixture.files.get(&file.path).ok_or("fixture file")?.clone();
+        if file.asset_id.is_some() {
+            let first_byte = bytes.first_mut().ok_or("empty fixture asset")?;
+            *first_byte ^= 1;
         }
-        client
-            .download_file(&credentials, &downloaded, &asset.path, &mut scratch)
-            .await?;
-        complete.insert(asset.path.clone(), tokio::fs::read(&path).await?);
+        std::fs::write(crate::package_cache::staged_path(stage, file), bytes)?;
     }
-    let mut database = live_quiz_persistence_sqlite::LocalDatabase::in_memory()?;
-    let cached = crate::package_cache::verify_and_cache_package(
-        &mut database,
-        downloaded.bytes(),
-        &complete,
-        fixture.context()?,
-    )?;
-    assert_eq!(
-        cached,
-        live_quiz_persistence_sqlite::package_cache::CachePackageOutcome::Cached
-    );
+    let cache = |database: &mut LocalDatabase| {
+        crate::package_cache::cache_staged_package(
+            database,
+            &origin,
+            &downloaded,
+            &fixture.published.manifest_sha256,
+            stage,
+        )
+    };
+    assert!(matches!(
+        cache(&mut database),
+        Err(crate::package_cache::PackageCacheError::Persistence(
+            PersistenceError::InvalidCachedPackage
+        ))
+    ));
+    assert!(database.installed_pack_page(None)?.packs.is_empty());
+    for file in downloaded
+        .manifest()
+        .files
+        .iter()
+        .filter(|file| file.asset_id.is_some())
+    {
+        std::fs::write(
+            crate::package_cache::staged_path(stage, file),
+            fixture.files.get(&file.path).ok_or("fixture asset")?,
+        )?;
+    }
+    assert_eq!(cache(&mut database)?, CachePackageOutcome::Cached);
     Ok(())
 }
 

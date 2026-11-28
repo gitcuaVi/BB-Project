@@ -254,11 +254,18 @@ fn verify_content(
     manifest: &PackageManifest,
     files: &impl PackageFiles,
 ) -> Result<Vec<Question>, RejectReason> {
-    let content = manifest
+    let bytes = manifest
         .questions_file()
         .and_then(|file| files.file(&file.path))
-        .and_then(GamePackContent::parse)
         .ok_or(RejectReason::ContentInvalid)?;
+    verify_questions(manifest, bytes)
+}
+
+pub(crate) fn verify_questions(
+    manifest: &PackageManifest,
+    bytes: &[u8],
+) -> Result<Vec<Question>, RejectReason> {
+    let content = GamePackContent::parse(bytes).ok_or(RejectReason::ContentInvalid)?;
     let image_assets: HashSet<&str> = manifest
         .files
         .iter()

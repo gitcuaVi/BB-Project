@@ -1,6 +1,7 @@
 //! Cloud artifact transport. Only a signed manifest can authorize file downloads.
 
 pub mod catalog;
+pub mod install;
 mod scratch;
 
 use crate::device_activation::{DeviceCredentials, https_origin};

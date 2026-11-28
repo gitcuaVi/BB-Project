@@ -18,6 +18,7 @@
 [08.02h](./02h-cloud-catalog-page.md) đọc trang catalog Cloud và nhận diện cursor hết hạn.
 [08.02i](./02i-catalog-checkpoint.md) áp dụng trang và lưu cursor nguyên tử, giữ dấu thu hồi qua tải lại.
 [08.02j](./02j-local-pack-picker.md) chọn version đã tải trên desktop và kiểm lựa chọn trong preflight.
+[08.02k](./02k-staged-package-install.md) nối catalog với lượt tải có thể tiếp tục và ghi cache ở native runtime.
 
 ## Nghiệm thu
 

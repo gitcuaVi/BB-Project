@@ -36,7 +36,25 @@ pub enum CatalogAction<'a> {
     Revoked,
 }
 
+#[derive(Debug)]
+pub struct CatalogPublication {
+    pub package_id: String,
+    pub game_pack_id: String,
+    pub game_pack_version: String,
+    pub manifest_sha256: String,
+    pub manifest_size_bytes: u64,
+    pub minimum_studio_version: String,
+}
+
 impl LocalDatabase {
+    pub fn downloadable_catalog_package(
+        &self,
+        origin: &str,
+        package_id: &str,
+    ) -> Result<Option<CatalogPublication>, PersistenceError> {
+        downloadable_package(&self.connection, origin, package_id)
+    }
+
     pub fn catalog_cursor(
         &self,
         source: CatalogSource<'_>,
@@ -73,6 +91,35 @@ impl LocalDatabase {
             .commit()
             .map_err(|source| PersistenceError::sql("commit catalog page", source))
     }
+}
+
+pub(crate) fn downloadable_package(
+    connection: &Connection,
+    origin: &str,
+    package_id: &str,
+) -> Result<Option<CatalogPublication>, PersistenceError> {
+    check_origin(connection, origin)?;
+    connection
+        .query_row(
+            "SELECT c.package_id,c.game_pack_id,c.game_pack_version,c.manifest_sha256,
+                    c.manifest_size_bytes,c.minimum_studio_version
+             FROM catalog_versions c JOIN catalog_source s ON s.singleton=1
+             WHERE s.origin=?1 AND c.package_id=?2 AND c.status IN (0,1)
+               AND c.manifest_sha256 IS NOT NULL",
+            params![origin, package_id],
+            |row| {
+                Ok(CatalogPublication {
+                    package_id: row.get(0)?,
+                    game_pack_id: row.get(1)?,
+                    game_pack_version: row.get(2)?,
+                    manifest_sha256: row.get(3)?,
+                    manifest_size_bytes: u64::from(row.get::<_, u32>(4)?),
+                    minimum_studio_version: row.get(5)?,
+                })
+            },
+        )
+        .optional()
+        .map_err(|source| PersistenceError::sql("read downloadable catalog package", source))
 }
 
 fn check_origin(connection: &Connection, requested: &str) -> Result<(), PersistenceError> {
