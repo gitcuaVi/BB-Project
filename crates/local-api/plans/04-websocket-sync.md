@@ -25,6 +25,8 @@ Gói này không gồm:
 
 Khi Local API shutdown, cả hai route gửi WebSocket close `1001` để client biết server đang dừng. [08.01a](../../../apps/studio/plans/01a-local-runtime.md)
 
+Native host có thể theo dõi số kết nối đã bắt tay của một overlay client. Bộ đếm tăng sau khi gửi trạng thái ban đầu và giảm khi socket rời vòng lặp. [08.02r](../../../apps/studio/plans/02r-obs-browser-source-connection.md)
+
 | Điều kiện | HTTP |
 |---|---|
 | Chưa cấu hình `StateSyncApi` | 503 |

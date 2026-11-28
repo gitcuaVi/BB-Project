@@ -21,6 +21,7 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: apps/overlay/package-lock.json
+      - run: node --test "apps/studio/tests/*.test.mjs"
       - run: npm ci
         working-directory: apps/overlay
       - run: npm run build

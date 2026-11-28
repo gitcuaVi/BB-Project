@@ -53,6 +53,7 @@ ADR đã chấp nhận:
 - [0042 — Cửa sổ Studio đọc catalog Cloud từ cache SQLite](./0042-studio-cached-cloud-catalog.md)
 - [0043 — Studio cài gói Cloud với khóa công khai của bản build](./0043-studio-cloud-pack-install.md)
 - [0044 — Studio cấp URL OBS Browser Source theo lượt chạy](./0044-studio-obs-browser-source-url.md)
+- [0045 — Studio kiểm kết nối Browser Source qua state sync](./0045-studio-obs-browser-source-connection.md)
 
 ## Tài liệu liên quan
 

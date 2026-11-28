@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-test("copies via native IPC and reports clipboard failure without receiving the URL", async () => {
+test("copies via native IPC and shows Browser Source status without receiving the URL", async () => {
   let click;
+  let checkConnection;
   let attempts = 0;
   const copy = {
     disabled: false,
@@ -12,9 +13,16 @@ test("copies via native IPC and reports clipboard failure without receiving the 
       click = handler;
     },
   };
+  const check = { disabled: false, addEventListener: (_, handler) => { checkConnection = handler; } };
   const status = { hidden: true, textContent: "" };
-  globalThis.document = { querySelector: (selector) => selector === "#obs-copy-url" ? copy : status };
+  const elements = new Map([["#obs-copy-url", copy], ["#obs-check-connection", check], ["#obs-copy-status", status]]);
+  globalThis.document = { querySelector: (selector) => elements.get(selector) };
+  const connections = ["awaiting_url", "awaiting_connection", "connected"];
   globalThis.window = { __TAURI__: { core: { invoke: async (...args) => {
+    if (args[0] === "obs_browser_source_status") {
+      assert.equal(check.disabled, true);
+      return connections.shift();
+    }
     assert.deepEqual(args, ["copy_obs_browser_source"]);
     assert.equal(copy.disabled, true);
     attempts += 1;
@@ -30,4 +38,12 @@ test("copies via native IPC and reports clipboard failure without receiving the 
   assert.match(status.textContent, /Đã sao chép URL/);
   assert.equal(status.hidden, false);
   assert.equal(copy.disabled, false);
+
+  await checkConnection();
+  assert.match(status.textContent, /Hãy sao chép URL/);
+  await checkConnection();
+  assert.match(status.textContent, /Chưa nhận được kết nối/);
+  await checkConnection();
+  assert.match(status.textContent, /đã kết nối.*mixer OBS/);
+  assert.equal(check.disabled, false);
 });

@@ -27,6 +27,7 @@ Thiết lập Browser Source, kiểm tra OBS, điều khiển scene/audio có s�
 ### 11.04 — Diagnostics
 
 - [ ] Detect Browser Source offline/reload.
+  - [x] Studio kiểm kết nối hiện tại của Browser Source qua nút chẩn đoán. [08.02r](../../apps/studio/plans/02r-obs-browser-source-connection.md)
 - [ ] Test pattern và test tone.
 - [ ] Preflight status.
 

@@ -13,7 +13,7 @@ use live_quiz_local_api::auth::{LocalAuth, LocalAuthError, LocalSessionToken};
 use live_quiz_local_api::commands::{
     CommandApi, CommandRuntime, CommandRuntimeConfig, RuntimeClock, StoreFailure, SystemClock,
 };
-use live_quiz_local_api::sync::StateSyncApi;
+use live_quiz_local_api::sync::{OverlayConnectionMonitor, StateSyncApi};
 use live_quiz_local_api::voice::OverlayClientId;
 use live_quiz_local_api::{
     BootstrapConfig, BoundServer, OverlayAssets, Readiness, RuntimeServices,
@@ -87,6 +87,7 @@ pub struct StudioRuntime {
     auth: LocalAuth,
     control_token: LocalSessionToken,
     obs_browser_source: Option<browser_source::BrowserSourceUrl>,
+    obs_browser_monitor: OverlayConnectionMonitor,
     // Dropping the sender also requests shutdown if the native app drops the handle.
     stop: oneshot::Sender<()>,
     serving: JoinHandle<Result<(), RuntimeError>>,
@@ -99,10 +100,14 @@ impl StudioRuntime {
         let (started, address) = oneshot::channel();
         let database_path = config.data_dir.join("local.sqlite");
         let readiness = Readiness::default();
+        let obs_browser_monitor = browser_source::monitor()?;
         let serving = tokio::spawn(serve_runtime(
             config,
-            auth.clone(),
-            readiness.clone(),
+            RuntimeNetwork {
+                auth: auth.clone(),
+                readiness: readiness.clone(),
+                obs_browser_monitor: obs_browser_monitor.clone(),
+            },
             started,
             stopped,
         ));
@@ -120,6 +125,7 @@ impl StudioRuntime {
                 auth,
                 control_token,
                 obs_browser_source: None,
+                obs_browser_monitor,
                 stop,
                 serving,
             }),
@@ -162,13 +168,23 @@ impl StudioRuntime {
     }
 }
 
-async fn serve_runtime(
-    config: RuntimeConfig,
+struct RuntimeNetwork {
     auth: LocalAuth,
     readiness: Readiness,
+    obs_browser_monitor: OverlayConnectionMonitor,
+}
+
+async fn serve_runtime(
+    config: RuntimeConfig,
+    network: RuntimeNetwork,
     started: oneshot::Sender<(SocketAddr, bool)>,
     stopped: oneshot::Receiver<()>,
 ) -> Result<(), RuntimeError> {
+    let RuntimeNetwork {
+        auth,
+        readiness,
+        obs_browser_monitor,
+    } = network;
     let RuntimeConfig {
         data_dir,
         overlay_dist,
@@ -224,7 +240,10 @@ async fn serve_runtime(
         commands: Some(
             CommandApi::new(auth.clone(), worker.handle()).with_start_readiness(readiness),
         ),
-        state: Some(StateSyncApi::new(auth.clone(), worker.state_stream())),
+        state: Some(
+            StateSyncApi::new(auth.clone(), worker.state_stream())
+                .with_overlay_monitor(obs_browser_monitor),
+        ),
         voice: worker.voice_playback(auth),
         events: None,
     };

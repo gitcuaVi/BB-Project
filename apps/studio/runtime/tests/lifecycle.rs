@@ -2,6 +2,7 @@
 mod support;
 
 use futures_util::{SinkExt, StreamExt};
+use live_quiz_studio_runtime::browser_source::BrowserSourceStatus;
 use live_quiz_studio_runtime::preflight::{CheckStatus, PreflightReport, VoiceAvailability};
 use live_quiz_studio_runtime::{RuntimeConfig, RuntimeError, StudioRuntime};
 use std::{path::Path, time::Duration};
@@ -63,6 +64,98 @@ async fn browser_source_url_reuses_an_overlay_only_grant_and_expires_after_resta
     ));
     assert!(!restarted.browser_source_url()?.expose().contains(&token));
     restarted.shutdown().await?;
+    Ok(())
+}
+
+#[tokio::test]
+async fn browser_source_status_tracks_only_ready_obs_sockets_until_the_last_disconnect()
+-> support::TestResult {
+    use live_quiz_local_api::voice::OverlayClientId;
+    let folder = tempfile::tempdir()?;
+    support::overlay_assets(folder.path())?;
+    let mut runtime = StudioRuntime::start(config(folder.path())).await?;
+    assert_eq!(
+        runtime.browser_source_status(),
+        BrowserSourceStatus::AwaitingUrl
+    );
+    let url = reqwest::Url::parse(runtime.browser_source_url()?.expose())?;
+    let obs_token = url
+        .query_pairs()
+        .find(|(name, _)| name == "token")
+        .ok_or("overlay grant missing")?
+        .1
+        .into_owned();
+    let other_token = runtime.issue_overlay(OverlayClientId::new("other-overlay")?)?;
+    let socket_url = |token: &str| format!("ws://{}/ws/overlay?token={token}", runtime.address());
+    let (mut other, _) = connect_async(socket_url(other_token.expose())).await?;
+    let hello = Message::Text(r#"{"schema_version":1,"message_type":"hello"}"#.into());
+    other.send(hello.clone()).await?;
+    assert!(
+        timeout(Duration::from_secs(3), other.next())
+            .await?
+            .ok_or("missing overlay state")??
+            .is_text()
+    );
+    assert_eq!(
+        runtime.browser_source_status(),
+        BrowserSourceStatus::AwaitingConnection
+    );
+
+    let (mut first, _) = connect_async(socket_url(&obs_token)).await?;
+    assert_eq!(
+        runtime.browser_source_status(),
+        BrowserSourceStatus::AwaitingConnection
+    );
+    first.send(hello.clone()).await?;
+    assert!(
+        timeout(Duration::from_secs(3), first.next())
+            .await?
+            .ok_or("missing OBS state")??
+            .is_text()
+    );
+    wait_for_browser_source(&runtime, BrowserSourceStatus::Connected).await?;
+    let (mut second, _) = connect_async(socket_url(&obs_token)).await?;
+    // The second hello is handled in the live loop after the connection is counted.
+    for message in [hello.clone(), hello] {
+        second.send(message).await?;
+        assert!(
+            timeout(Duration::from_secs(3), second.next())
+                .await?
+                .ok_or("missing OBS state")??
+                .is_text()
+        );
+    }
+    first.close(None).await?;
+    use tokio_tungstenite::tungstenite::{Error, error::ProtocolError};
+    assert!(matches!(
+        timeout(Duration::from_secs(3), first.next()).await?,
+        None | Some(Ok(Message::Close(_)))
+            | Some(Err(Error::Protocol(
+                ProtocolError::ResetWithoutClosingHandshake
+            )))
+    ));
+    assert_eq!(
+        runtime.browser_source_status(),
+        BrowserSourceStatus::Connected
+    );
+    second.close(None).await?;
+    wait_for_browser_source(&runtime, BrowserSourceStatus::AwaitingConnection).await?;
+    assert_eq!(runtime.preflight().obs_playback, CheckStatus::Warning);
+    other.close(None).await?;
+    runtime.shutdown().await?;
+    Ok(())
+}
+
+async fn wait_for_browser_source(
+    runtime: &StudioRuntime,
+    status: BrowserSourceStatus,
+) -> support::TestResult {
+    timeout(Duration::from_secs(3), async {
+        while runtime.browser_source_status() != status {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    })
+    .await?;
     Ok(())
 }
 

@@ -1,7 +1,7 @@
 //! WebSocket `/ws/overlay` (role overlay) và `/ws/control` (role control).
 //! Token qua `?token=` là ngoại lệ duy nhất (browser không đặt được header WebSocket, ADR 0022).
 use super::{
-    StateSyncApi,
+    OverlayConnectionMonitor, StateSyncApi,
     stream::{Cursor, StateStream, StreamMessage},
 };
 use crate::auth::{AuthRejection, LocalRole};
@@ -72,17 +72,22 @@ fn accept(
     let Ok(Query(query)) = query else {
         return StatusCode::UNAUTHORIZED.into_response();
     };
-    match api.auth.require(&query.token, role) {
-        Ok(_) => {}
+    let principal = match api.auth.require(&query.token, role) {
+        Ok(principal) => principal,
         Err(AuthRejection::Unauthenticated) => return StatusCode::UNAUTHORIZED.into_response(),
         Err(AuthRejection::WrongRole) => return StatusCode::FORBIDDEN.into_response(),
-    }
+    };
     let Ok(upgrade) = upgrade else {
         return StatusCode::BAD_REQUEST.into_response();
     };
+    let monitor = api
+        .overlay_monitor
+        .as_ref()
+        .filter(|monitor| monitor.monitors(&principal))
+        .cloned();
     upgrade
         .max_message_size(MAX_CLIENT_MESSAGE_BYTES)
-        .on_upgrade(move |socket| serve(socket, api))
+        .on_upgrade(move |socket| serve(socket, api, monitor))
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -152,7 +157,11 @@ pub(crate) fn parse_client_message(text: &str) -> Option<ClientMessage> {
     }
 }
 
-async fn serve(mut socket: WebSocket, api: StateSyncApi) {
+async fn serve(
+    mut socket: WebSocket,
+    api: StateSyncApi,
+    monitor: Option<OverlayConnectionMonitor>,
+) {
     let shutdown = async move {
         match api.shutdown {
             Some(mut signal) => {
@@ -164,11 +173,15 @@ async fn serve(mut socket: WebSocket, api: StateSyncApi) {
     tokio::select! {
         biased;
         _ = shutdown => close(&mut socket, close_code::AWAY, "server shutting down").await,
-        () = sync(&mut socket, api.stream) => {}
+        () = sync(&mut socket, api.stream, monitor) => {}
     }
 }
 
-async fn sync(socket: &mut WebSocket, stream: StateStream) {
+async fn sync(
+    socket: &mut WebSocket,
+    stream: StateStream,
+    monitor: Option<OverlayConnectionMonitor>,
+) {
     let Ok(Some(Ok(Message::Text(text)))) =
         tokio::time::timeout(HELLO_TIMEOUT, socket.recv()).await
     else {
@@ -185,6 +198,7 @@ async fn sync(socket: &mut WebSocket, stream: StateStream) {
             return;
         }
     }
+    let _presence = monitor.as_ref().map(OverlayConnectionMonitor::connected);
     let mut heartbeat = tokio::time::interval(HEARTBEAT_INTERVAL);
     heartbeat.tick().await;
     let mut last_seen = tokio::time::Instant::now();

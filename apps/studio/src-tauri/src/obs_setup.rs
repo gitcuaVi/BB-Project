@@ -1,5 +1,6 @@
 use crate::StudioLifetime;
 use clipboard_win::{Clipboard, empty, options::NoClear, raw, register_format};
+use live_quiz_studio_runtime::{StudioRuntime, browser_source::BrowserSourceStatus};
 use std::sync::PoisonError;
 use tauri::{AppHandle, Manager, WebviewWindow};
 
@@ -8,7 +9,12 @@ const PRIVATE_CLIPBOARD_FORMAT: &str = "ExcludeClipboardContentFromMonitorProces
 #[tauri::command]
 pub(crate) async fn copy_obs_browser_source(window: WebviewWindow) -> Result<(), &'static str> {
     tauri::async_runtime::spawn_blocking(move || {
-        let url = source_url(window.app_handle())?;
+        let url = with_runtime(window.app_handle(), |runtime| {
+            runtime
+                .browser_source_url()
+                .map(|url| url.expose().to_owned())
+                .map_err(|_| "obs_source_unavailable")
+        })?;
         let owner = window.hwnd().map_err(|_| "obs_clipboard_unavailable")?;
         let marker =
             register_format(PRIVATE_CLIPBOARD_FORMAT).ok_or("obs_clipboard_unavailable")?;
@@ -22,15 +28,24 @@ pub(crate) async fn copy_obs_browser_source(window: WebviewWindow) -> Result<(),
     .map_err(|_| "obs_clipboard_unavailable")?
 }
 
-fn source_url(app: &AppHandle) -> Result<String, &'static str> {
+#[tauri::command]
+pub(crate) async fn obs_browser_source_status(
+    app: AppHandle,
+) -> Result<BrowserSourceStatus, &'static str> {
+    tauri::async_runtime::spawn_blocking(move || {
+        with_runtime(&app, |runtime| Ok(runtime.browser_source_status()))
+    })
+    .await
+    .map_err(|_| "runtime_unavailable")?
+}
+
+fn with_runtime<T>(
+    app: &AppHandle,
+    action: impl FnOnce(&mut StudioRuntime) -> Result<T, &'static str>,
+) -> Result<T, &'static str> {
     let state = app
         .try_state::<StudioLifetime>()
         .ok_or("runtime_unavailable")?;
     let mut runtime = state.runtime.lock().unwrap_or_else(PoisonError::into_inner);
-    runtime
-        .as_mut()
-        .ok_or("runtime_unavailable")?
-        .browser_source_url()
-        .map(|url| url.expose().to_owned())
-        .map_err(|_| "obs_source_unavailable")
+    action(runtime.as_mut().ok_or("runtime_unavailable")?)
 }
