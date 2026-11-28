@@ -5,6 +5,7 @@ fn main() {
         "sync_cloud_catalog_page",
         "cloud_catalog_page",
         "install_cloud_pack",
+        "copy_obs_browser_source",
         "pack_picker_page",
         "select_local_pack",
     ]);

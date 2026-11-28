@@ -3,6 +3,8 @@
 #[cfg(windows)]
 mod device_vault;
 #[cfg(windows)]
+mod obs_setup;
+#[cfg(windows)]
 mod onboarding;
 mod pack_picker;
 
@@ -308,6 +310,7 @@ fn main() {
             onboarding::cloud_catalog::sync_cloud_catalog_page,
             onboarding::cloud_catalog::cloud_catalog_page,
             onboarding::cloud_catalog::download::install_cloud_pack,
+            obs_setup::copy_obs_browser_source,
             pack_picker::pack_picker_page,
             pack_picker::select_local_pack
         ]);

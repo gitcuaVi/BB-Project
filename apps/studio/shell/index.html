@@ -8,6 +8,7 @@
     <script type="module" src="device-activation.js"></script>
     <script type="module" src="pack-picker.js"></script>
     <script type="module" src="cloud-catalog.js"></script>
+    <script type="module" src="obs-setup.js"></script>
   </head>
   <body>
     <main>
@@ -44,6 +45,17 @@
         <button id="catalog-sync" type="button">Đồng bộ catalog</button>
         <button id="catalog-first" type="button" hidden>Về trang đầu</button>
         <button id="catalog-next" type="button" hidden>Trang tiếp</button>
+      </section>
+      <section aria-labelledby="obs-heading">
+        <h2 id="obs-heading">OBS Browser Source</h2>
+        <ol>
+          <li>Trong OBS, thêm nguồn Browser và tắt <strong>Local file</strong>.</li>
+          <li>Dán URL đã sao chép vào ô URL. Đặt chiều rộng 1080 và chiều cao 1920.</li>
+          <li>Bật <strong>Control audio via OBS</strong> để đưa âm thanh vào mixer OBS.</li>
+        </ol>
+        <p>Sao chép và dán lại URL sau khi thoát rồi mở lại Studio.</p>
+        <button id="obs-copy-url" type="button">Sao chép URL cho OBS</button>
+        <p id="obs-copy-status" role="status" hidden></p>
       </section>
       <p>Dùng menu khay hệ thống để kiểm tra trước buổi live, xem nhật ký hoặc thoát Studio.</p>
     </main>

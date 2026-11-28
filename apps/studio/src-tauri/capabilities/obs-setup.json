@@ -1,0 +1,6 @@
+{
+  "identifier": "obs-setup",
+  "description": "Copy the current Studio overlay URL for OBS Browser Source.",
+  "windows": ["main"],
+  "permissions": ["allow-copy-obs-browser-source"]
+}

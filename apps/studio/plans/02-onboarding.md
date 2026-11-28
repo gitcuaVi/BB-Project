@@ -24,6 +24,7 @@
 [08.02n](./02n-cloud-catalog-browser.md) hiển thị catalog đã đồng bộ và trạng thái từng phiên bản trong cửa sổ Studio.
 [08.02o](./02o-cloud-pack-download.md) tải gói đã ký qua IPC và cập nhật hai danh sách sau khi cài.
 [08.02p](./02p-cloud-pack-offline.md) kiểm dùng gói đã cài qua Local API và khôi phục phiên pin đúng version sau khi Cloud dừng.
+[08.02q](./02q-obs-browser-source-setup.md) cấp và sao chép URL Browser Source qua host Windows.
 
 ## Nghiệm thu
 

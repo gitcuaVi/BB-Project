@@ -17,6 +17,56 @@ fn config(root: &Path) -> RuntimeConfig {
 }
 
 #[tokio::test]
+async fn browser_source_url_reuses_an_overlay_only_grant_and_expires_after_restart()
+-> support::TestResult {
+    let folder = tempfile::tempdir()?;
+    support::overlay_assets(folder.path())?;
+    let mut runtime = StudioRuntime::start(config(folder.path())).await?;
+    let issued = runtime.browser_source_url()?;
+    let url = reqwest::Url::parse(issued.expose())?;
+    let token = url
+        .query_pairs()
+        .find(|(name, _)| name == "token")
+        .ok_or("overlay grant missing")?
+        .1
+        .into_owned();
+    assert!(!format!("{issued:?}").contains(&token));
+    assert_eq!(url.scheme(), "http");
+    assert_eq!(url.host_str(), Some("127.0.0.1"));
+    assert_eq!(url.port(), Some(runtime.address().port()));
+    assert_eq!(url.path(), "/overlay/");
+    assert!(
+        url.query_pairs()
+            .any(|(name, value)| name == "client" && value == "obs-main")
+    );
+    assert!(runtime.browser_source_url()?.expose() == url.as_str());
+
+    let ws_url = |address| format!("ws://{address}/ws/overlay?token={token}");
+    let (mut socket, response) = connect_async(ws_url(runtime.address())).await?;
+    assert_eq!(response.status(), 101);
+    socket.close(None).await?;
+    let web = reqwest::Client::builder().no_proxy().build()?;
+    let response = web
+        .post(format!("http://{}/control/commands", runtime.address()))
+        .bearer_auth(&token)
+        .header("Content-Type", "application/json")
+        .body(support::start_session("obs-overlay-cannot-control").to_string())
+        .send()
+        .await?;
+    assert_eq!(response.status(), 403);
+    runtime.shutdown().await?;
+
+    let mut restarted = StudioRuntime::start(config(folder.path())).await?;
+    assert!(matches!(
+        connect_async(ws_url(restarted.address())).await,
+        Err(tokio_tungstenite::tungstenite::Error::Http(response)) if response.status() == 401
+    ));
+    assert!(!restarted.browser_source_url()?.expose().contains(&token));
+    restarted.shutdown().await?;
+    Ok(())
+}
+
+#[tokio::test]
 async fn picker_persists_selection_and_revocation_clears_preflight() -> support::TestResult {
     use live_quiz_persistence_sqlite::{
         LocalDatabase, PersistenceError,

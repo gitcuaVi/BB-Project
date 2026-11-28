@@ -1,0 +1,36 @@
+use crate::StudioLifetime;
+use clipboard_win::{Clipboard, empty, options::NoClear, raw, register_format};
+use std::sync::PoisonError;
+use tauri::{AppHandle, Manager, WebviewWindow};
+
+const PRIVATE_CLIPBOARD_FORMAT: &str = "ExcludeClipboardContentFromMonitorProcessing";
+
+#[tauri::command]
+pub(crate) async fn copy_obs_browser_source(window: WebviewWindow) -> Result<(), &'static str> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let url = source_url(window.app_handle())?;
+        let owner = window.hwnd().map_err(|_| "obs_clipboard_unavailable")?;
+        let marker =
+            register_format(PRIVATE_CLIPBOARD_FORMAT).ok_or("obs_clipboard_unavailable")?;
+        let _clipboard = Clipboard::new_attempts_for(owner.0.cast(), 10)
+            .map_err(|_| "obs_clipboard_unavailable")?;
+        empty().map_err(|_| "obs_clipboard_unavailable")?;
+        raw::set_without_clear(marker.get(), &[0]).map_err(|_| "obs_clipboard_unavailable")?;
+        raw::set_string_with(&url, NoClear).map_err(|_| "obs_clipboard_unavailable")
+    })
+    .await
+    .map_err(|_| "obs_clipboard_unavailable")?
+}
+
+fn source_url(app: &AppHandle) -> Result<String, &'static str> {
+    let state = app
+        .try_state::<StudioLifetime>()
+        .ok_or("runtime_unavailable")?;
+    let mut runtime = state.runtime.lock().unwrap_or_else(PoisonError::into_inner);
+    runtime
+        .as_mut()
+        .ok_or("runtime_unavailable")?
+        .browser_source_url()
+        .map(|url| url.expose().to_owned())
+        .map_err(|_| "obs_source_unavailable")
+}

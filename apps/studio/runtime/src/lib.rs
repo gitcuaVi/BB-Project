@@ -1,5 +1,6 @@
 //! Native Studio composition of the local Engine, SQLite, and loopback API.
 
+pub mod browser_source;
 pub mod device_activation;
 pub mod pack_selection;
 pub mod package_cache;
@@ -85,6 +86,7 @@ pub struct StudioRuntime {
     readiness: Readiness,
     auth: LocalAuth,
     control_token: LocalSessionToken,
+    obs_browser_source: Option<browser_source::BrowserSourceUrl>,
     // Dropping the sender also requests shutdown if the native app drops the handle.
     stop: oneshot::Sender<()>,
     serving: JoinHandle<Result<(), RuntimeError>>,
@@ -117,6 +119,7 @@ impl StudioRuntime {
                 readiness,
                 auth,
                 control_token,
+                obs_browser_source: None,
                 stop,
                 serving,
             }),

@@ -8,8 +8,8 @@ Thiết lập Browser Source, kiểm tra OBS, điều khiển scene/audio có s�
 
 ### 11.01 — Browser Source setup
 
-- [ ] Sinh local overlay URL/token: `http://127.0.0.1:<port>/overlay/?token=<overlay token>&client=<client_id>` (token từ `LocalAuth::issue_overlay(client_id)`; `client` cần cho voice ACK, xem Overlay 07.05).
-- [ ] Hướng dẫn hoặc tạo source 1080×1920.
+- [x] Sinh local overlay URL/token với client ID dùng cho voice ACK. [Studio 08.02q](../../apps/studio/plans/02q-obs-browser-source-setup.md)
+- [x] Hướng dẫn thiết lập Browser Source 1080 × 1920 trong Studio.
 - [ ] Bật control audio via OBS.
 
 ### 11.02 — OBS WebSocket client
