@@ -1,0 +1,12 @@
+:root { color-scheme: dark; font-family: system-ui, sans-serif; background: #141d2a; color: #edf6ff; }
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; }
+main { box-sizing: border-box; width: min(92vw, 70vh); padding: 4%; border: 3px solid #edf6ff; }
+h1 { font-size: clamp(1.5rem, 7vw, 5rem); margin-block-start: 0; }
+p, button { font-size: clamp(1rem, 3vw, 2rem); }
+.pattern { display: grid; grid-template-columns: repeat(3, 1fr); height: 24vh; }
+.pattern span:nth-child(1) { background: #fd5464; }
+.pattern span:nth-child(2) { background: #29d8c4; }
+.pattern span:nth-child(3) { background: #edf6ff; }
+button { padding: 0.4em 0.9em; border: 0; border-radius: 0.3em; color: #141d2a; background: #29d8c4; cursor: pointer; }
+button:disabled { opacity: 0.7; cursor: wait; }
+#tone-status { min-height: 2em; }

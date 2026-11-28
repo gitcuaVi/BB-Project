@@ -8,13 +8,26 @@ const PRIVATE_CLIPBOARD_FORMAT: &str = "ExcludeClipboardContentFromMonitorProces
 
 #[tauri::command]
 pub(crate) async fn copy_obs_browser_source(window: WebviewWindow) -> Result<(), &'static str> {
+    copy_obs_url(window, |runtime| {
+        runtime
+            .browser_source_url()
+            .map(|url| url.expose().to_owned())
+            .map_err(|_| "obs_source_unavailable")
+    })
+    .await
+}
+
+#[tauri::command]
+pub(crate) async fn copy_obs_diagnostics_url(window: WebviewWindow) -> Result<(), &'static str> {
+    copy_obs_url(window, |runtime| Ok(runtime.obs_diagnostics_url())).await
+}
+
+async fn copy_obs_url(
+    window: WebviewWindow,
+    url: impl FnOnce(&mut StudioRuntime) -> Result<String, &'static str> + Send + 'static,
+) -> Result<(), &'static str> {
     tauri::async_runtime::spawn_blocking(move || {
-        let url = with_runtime(window.app_handle(), |runtime| {
-            runtime
-                .browser_source_url()
-                .map(|url| url.expose().to_owned())
-                .map_err(|_| "obs_source_unavailable")
-        })?;
+        let url = with_runtime(window.app_handle(), url)?;
         let owner = window.hwnd().map_err(|_| "obs_clipboard_unavailable")?;
         let marker =
             register_format(PRIVATE_CLIPBOARD_FORMAT).ok_or("obs_clipboard_unavailable")?;

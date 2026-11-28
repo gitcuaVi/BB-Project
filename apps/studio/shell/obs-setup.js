@@ -1,12 +1,12 @@
 const copy = document.querySelector("#obs-copy-url");
 const check = document.querySelector("#obs-check-connection");
+const diagnostics = document.querySelector("#obs-copy-diagnostics");
 const status = document.querySelector("#obs-copy-status");
 const invoke = window.__TAURI__?.core?.invoke;
 
 async function reportResult(action, errorMessage) {
   if (copy.disabled) return;
-  copy.disabled = true;
-  check.disabled = true;
+  for (const control of [copy, check, diagnostics]) control.disabled = true;
   status.hidden = true;
   try {
     status.textContent = await action();
@@ -14,17 +14,23 @@ async function reportResult(action, errorMessage) {
     status.textContent = errorMessage(error);
   } finally {
     status.hidden = false;
-    copy.disabled = false;
-    check.disabled = false;
+    for (const control of [copy, check, diagnostics]) control.disabled = false;
   }
 }
+
+const copyError = (error) => error === "obs_clipboard_unavailable"
+  ? "Không thể sao chép vào clipboard. Hãy thử lại."
+  : "Studio chưa sẵn sàng cấp URL cho OBS.";
 
 copy.addEventListener("click", () => reportResult(async () => {
   await invoke("copy_obs_browser_source");
   return "Đã sao chép URL. Dán vào trường URL của nguồn Browser trong OBS.";
-}, (error) => error === "obs_clipboard_unavailable"
-  ? "Không thể sao chép vào clipboard. Hãy thử lại."
-  : "Studio chưa sẵn sàng cấp URL cho OBS."));
+}, copyError));
+
+diagnostics.addEventListener("click", () => reportResult(async () => {
+  await invoke("copy_obs_diagnostics_url");
+  return "Đã sao chép URL kiểm thử. Trang sẽ hiện mẫu hình và phát một âm ngắn khi mở.";
+}, copyError));
 
 const connectionMessages = {
   awaiting_url: "Hãy sao chép URL và thêm Browser Source trong OBS.",

@@ -54,6 +54,7 @@ ADR đã chấp nhận:
 - [0043 — Studio cài gói Cloud với khóa công khai của bản build](./0043-studio-cloud-pack-install.md)
 - [0044 — Studio cấp URL OBS Browser Source theo lượt chạy](./0044-studio-obs-browser-source-url.md)
 - [0045 — Studio kiểm kết nối Browser Source qua state sync](./0045-studio-obs-browser-source-connection.md)
+- [0046 — Studio thử hình và âm trên một Browser Source tạm](./0046-studio-obs-diagnostics-page.md)
 
 ## Tài liệu liên quan
 

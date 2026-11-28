@@ -311,6 +311,7 @@ fn main() {
             onboarding::cloud_catalog::cloud_catalog_page,
             onboarding::cloud_catalog::download::install_cloud_pack,
             obs_setup::copy_obs_browser_source,
+            obs_setup::copy_obs_diagnostics_url,
             obs_setup::obs_browser_source_status,
             pack_picker::pack_picker_page,
             pack_picker::select_local_pack

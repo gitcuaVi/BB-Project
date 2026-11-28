@@ -25,6 +25,12 @@ export default defineConfig({
   build: {
     target: "es2022",
     sourcemap: true,
+    rolldownOptions: {
+      input: {
+        overlay: fileURLToPath(new URL("./index.html", import.meta.url)),
+        diagnostics: fileURLToPath(new URL("./obs-diagnostics.html", import.meta.url)),
+      },
+    },
   },
   test: {
     environment: "jsdom",

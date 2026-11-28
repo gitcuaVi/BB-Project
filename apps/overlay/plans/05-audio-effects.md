@@ -11,6 +11,7 @@
 - [x] Replay 03.07: job ID mới trong cùng round phát một lần qua playing delta; status cũ không dừng replay, snapshot không tự phát; showing_result → announcing giữ result và không mở timer. 128 Overlay test pass, typecheck/lint/build sạch (2026-11-25).
 - [x] Effect đúng/sai/winner/gift có cooldown.
 - [x] Emergency mute (00.06/05.05): control endpoint dừng queue/provider output và phát terminal voice status v1. Overlay dừng audio/fetch theo status; snapshot sau bỏ lỡ delta hoặc runtime restart còn dừng current audio/xóa queue kể cả job khác ID/null. Unmute cần job/replay mới. Không đổi schema game-view của consumer cũ.
+- [x] Trang kiểm hình 9:16 và âm thử xuất trong bundle production. [Studio 08.02s](../../studio/plans/02s-obs-overlay-audio-test.md)
 
 ## Nghiệm thu
 

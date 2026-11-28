@@ -6,6 +6,7 @@ fn main() {
         "cloud_catalog_page",
         "install_cloud_pack",
         "copy_obs_browser_source",
+        "copy_obs_diagnostics_url",
         "obs_browser_source_status",
         "pack_picker_page",
         "select_local_pack",

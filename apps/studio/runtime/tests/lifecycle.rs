@@ -23,6 +23,10 @@ async fn browser_source_url_reuses_an_overlay_only_grant_and_expires_after_resta
     let folder = tempfile::tempdir()?;
     support::overlay_assets(folder.path())?;
     let mut runtime = StudioRuntime::start(config(folder.path())).await?;
+    let diagnostics = reqwest::Url::parse(&runtime.obs_diagnostics_url())?;
+    assert_eq!(diagnostics.port(), Some(runtime.address().port()));
+    assert_eq!(diagnostics.path(), "/overlay/obs-diagnostics.html");
+    assert!(diagnostics.query().is_none());
     let issued = runtime.browser_source_url()?;
     let url = reqwest::Url::parse(issued.expose())?;
     let token = url

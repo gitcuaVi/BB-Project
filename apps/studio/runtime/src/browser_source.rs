@@ -36,6 +36,11 @@ impl fmt::Debug for BrowserSourceUrl {
 }
 
 impl StudioRuntime {
+    /// Address for a temporary OBS source with a test pattern and tone.
+    pub fn obs_diagnostics_url(&self) -> String {
+        format!("http://{}/overlay/obs-diagnostics.html", self.address)
+    }
+
     pub fn browser_source_status(&self) -> BrowserSourceStatus {
         if self.obs_browser_source.is_none() {
             BrowserSourceStatus::AwaitingUrl

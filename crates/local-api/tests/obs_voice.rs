@@ -1,5 +1,7 @@
 //! 15.02b Windows smoke test for the OBS audio mixer and Browser Source.
 #![cfg(windows)]
+#[path = "obs_voice/diagnostics.rs"]
+mod diagnostics;
 #[path = "obs_voice/soak.rs"]
 mod soak;
 mod support;

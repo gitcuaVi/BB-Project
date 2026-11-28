@@ -3,7 +3,7 @@
 - [x] Đăng nhập/activate device. Đăng nhập trên trang quản lý tài khoản; Studio nhận mã kích hoạt ([08.02c](./02c-device-activation-client.md), [08.02d](./02d-device-activation-desktop.md)).
 - [ ] Kết nối platform.
 - [ ] Kiểm tra OBS và Browser Source.
-- [ ] Test overlay và audio.
+- [x] Test overlay và audio ([08.02s](./02s-obs-overlay-audio-test.md)).
 - [x] Chọn game pack đã tải.
 - [x] Tải game pack từ catalog Cloud trong cửa sổ Studio ([08.02o](./02o-cloud-pack-download.md)).
 - [x] Preflight checklist có blocker/warning.
@@ -26,6 +26,7 @@
 [08.02p](./02p-cloud-pack-offline.md) kiểm dùng gói đã cài qua Local API và khôi phục phiên pin đúng version sau khi Cloud dừng.
 [08.02q](./02q-obs-browser-source-setup.md) cấp và sao chép URL Browser Source qua host Windows.
 [08.02r](./02r-obs-browser-source-connection.md) kiểm Browser Source đã bắt tay với Local API và báo khi mất kết nối.
+[08.02s](./02s-obs-overlay-audio-test.md) sao chép URL mẫu hình và âm riêng cho scene thử trong OBS.
 
 ## Nghiệm thu
 
