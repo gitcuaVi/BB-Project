@@ -1,6 +1,7 @@
 //! Native Studio composition of the local Engine, SQLite, and loopback API.
 
 pub mod device_activation;
+pub mod pack_selection;
 pub mod package_cache;
 pub mod package_download;
 pub mod package_verification;
@@ -79,6 +80,7 @@ impl Error for RuntimeError {
 #[derive(Debug)]
 pub struct StudioRuntime {
     address: SocketAddr,
+    database_path: PathBuf,
     preflight: PreflightReport,
     readiness: Readiness,
     auth: LocalAuth,
@@ -93,10 +95,8 @@ impl StudioRuntime {
         let (auth, control_token) = LocalAuth::generate().map_err(at("generate local grants"))?;
         let (stop, stopped) = oneshot::channel();
         let (started, address) = oneshot::channel();
-        let preflight =
-            PreflightReport::evaluate(false, false, VoiceAvailability::FallbackOnly, false);
+        let database_path = config.data_dir.join("local.sqlite");
         let readiness = Readiness::default();
-        readiness.set_ready(preflight.can_start());
         let serving = tokio::spawn(serve_runtime(
             config,
             auth.clone(),
@@ -105,9 +105,15 @@ impl StudioRuntime {
             stopped,
         ));
         match address.await {
-            Ok(address) => Ok(Self {
+            Ok((address, has_selected_pack)) => Ok(Self {
                 address,
-                preflight,
+                database_path,
+                preflight: PreflightReport::evaluate(
+                    false,
+                    has_selected_pack,
+                    VoiceAvailability::FallbackOnly,
+                    false,
+                ),
                 readiness,
                 auth,
                 control_token,
@@ -157,7 +163,7 @@ async fn serve_runtime(
     config: RuntimeConfig,
     auth: LocalAuth,
     readiness: Readiness,
-    started: oneshot::Sender<SocketAddr>,
+    started: oneshot::Sender<(SocketAddr, bool)>,
     stopped: oneshot::Receiver<()>,
 ) -> Result<(), RuntimeError> {
     let RuntimeConfig {
@@ -166,7 +172,7 @@ async fn serve_runtime(
         preferred_port,
     } = config;
     let discovery = data_dir.join("local-api.lock");
-    let (_lease, overlay, worker) = spawn_blocking(move || {
+    let (_lease, overlay, worker, has_selected_pack) = spawn_blocking(move || {
         std::fs::create_dir_all(&data_dir).map_err(at("create Studio data directory"))?;
         let lease = OpenOptions::new()
             .create(true)
@@ -184,6 +190,10 @@ async fn serve_runtime(
         let overlay = OverlayAssets::load(&overlay_dist).map_err(at("load Overlay bundle"))?;
         let store = LocalDatabase::open(data_dir.join("local.sqlite"))
             .map_err(at("open local database"))?;
+        let has_selected_pack = store
+            .selected_pack()
+            .map_err(at("read selected package"))?
+            .is_some();
         let (engine, _recovery) =
             SessionEngine::restore(store).map_err(at("restore local Engine"))?;
         let clock = Arc::new(SystemClock::default());
@@ -202,7 +212,7 @@ async fn serve_runtime(
             Arc::new(voice),
         )
         .map_err(at("start local Engine worker"))?;
-        Ok((lease, overlay, worker))
+        Ok((lease, overlay, worker, has_selected_pack))
     })
     .await
     .map_err(at("join Studio startup"))??;
@@ -225,7 +235,7 @@ async fn serve_runtime(
     {
         Ok(server) => {
             // A cancelled start drops the other channels, so this still takes the shutdown path.
-            let _ = started.send(server.address());
+            let _ = started.send((server.address(), has_selected_pack));
             server
                 .serve(async {
                     let _ = stopped.await;

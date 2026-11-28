@@ -17,6 +17,107 @@ fn config(root: &Path) -> RuntimeConfig {
 }
 
 #[tokio::test]
+async fn picker_persists_selection_and_revocation_clears_preflight() -> support::TestResult {
+    use live_quiz_persistence_sqlite::{
+        LocalDatabase, PersistenceError,
+        catalog::{CatalogAction, CatalogChange, CatalogCommit, CatalogSource},
+    };
+    let directory = tempfile::tempdir()?;
+    let root = directory.path();
+    support::overlay_assets(root)?;
+    drop(support::seeded_database(root)?);
+    let mut runtime = StudioRuntime::start(config(root)).await?;
+    let page = runtime.pack_picker_page(None)?;
+    assert_eq!(page.packs.len(), 1);
+    assert!(page.selected.is_none());
+    let selected = runtime.select_pack("package-1")?;
+    assert_eq!(selected.version, "1.0.0");
+    assert_eq!(runtime.select_pack("package-1")?, selected);
+    assert!(matches!(
+        runtime.select_pack("unknown"),
+        Err(PersistenceError::GamePackUnavailable)
+    ));
+    assert_eq!(runtime.preflight().game_pack, CheckStatus::Passed);
+    assert!(!runtime.preflight().can_start());
+    runtime.shutdown().await?;
+
+    let mut runtime = StudioRuntime::start(config(root)).await?;
+    assert_eq!(runtime.preflight().game_pack, CheckStatus::Passed);
+    assert_eq!(runtime.pack_picker_page(None)?.selected, Some(selected));
+    let mut database = LocalDatabase::open(root.join("local.sqlite"))?;
+    let source = CatalogSource {
+        origin: "https://catalog.test",
+        device_id: "demo-device",
+    };
+    let change = |action| CatalogChange {
+        package_id: "package-1",
+        game_pack_id: "pack-1",
+        game_pack_version: "1.0.0",
+        action,
+    };
+    database.commit_catalog_page(CatalogCommit {
+        source,
+        expected_cursor: None,
+        next_cursor: "deprecated",
+        changes: &[change(CatalogAction::Deprecated)],
+    })?;
+    assert!(
+        runtime
+            .pack_picker_page(None)?
+            .selected
+            .ok_or("selection missing")?
+            .is_deprecated
+    );
+    database.commit_catalog_page(CatalogCommit {
+        source,
+        expected_cursor: Some("deprecated"),
+        next_cursor: "revoked",
+        changes: &[change(CatalogAction::Revoked)],
+    })?;
+    assert!(matches!(
+        runtime.select_pack("package-1"),
+        Err(PersistenceError::GamePackUnavailable)
+    ));
+    assert_eq!(runtime.preflight().game_pack, CheckStatus::Blocker);
+    let page = runtime.pack_picker_page(None)?;
+    assert!(page.packs.is_empty());
+    assert!(page.selected.is_none());
+    let sql = rusqlite::Connection::open(root.join("local.sqlite"))?;
+    let selected: Option<String> =
+        sql.query_row("SELECT selected_package_id FROM app_settings", [], |row| {
+            row.get(0)
+        })?;
+    assert!(selected.is_none());
+    runtime.shutdown().await?;
+    Ok(())
+}
+
+#[test]
+fn installed_pack_pages_have_no_gaps_and_omit_packs_without_enabled_questions()
+-> support::TestResult {
+    let directory = tempfile::tempdir()?;
+    let root = directory.path();
+    let mut database = support::seeded_database(root)?;
+    let sql = rusqlite::Connection::open(root.join("local.sqlite"))?;
+    for number in 2..=29 {
+        let id = format!("package-{number:02}");
+        sql.execute("INSERT INTO content_packages SELECT ?1, ?1, game_pack_version, manifest_json, manifest_sha256, status
+            FROM content_packages WHERE package_id='package-1'", [&id])?;
+        sql.execute("INSERT INTO game_packs SELECT ?1,title,category_id FROM game_packs WHERE package_id='package-1'", [&id])?;
+        if number != 29 {
+            sql.execute("INSERT INTO questions SELECT ?1,question_id,position,question_json FROM questions WHERE package_id='package-1'", [&id])?;
+        }
+    }
+    let first = database.installed_pack_page(None)?;
+    let second = database.installed_pack_page(first.next_after.as_deref())?;
+    assert_eq!(first.packs.len(), 25);
+    assert_eq!(second.packs.len(), 3);
+    assert!(second.next_after.is_none());
+    assert!(first.packs.last().ok_or("last package")?.package_id < second.packs[0].package_id);
+    Ok(())
+}
+
+#[tokio::test]
 async fn failed_start_releases_lease_and_leaves_database_untouched() -> support::TestResult {
     let folder = tempfile::tempdir()?;
     let root = folder.path();

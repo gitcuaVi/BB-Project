@@ -5,14 +5,14 @@ use live_quiz_game_engine::{
 };
 use rusqlite::{Connection, OptionalExtension, params};
 
-pub(super) fn load_pack(
+pub(crate) fn load_pack(
     connection: &Connection,
     id: &GamePackId,
     version: &PackVersion,
 ) -> Result<PinnedGamePack, PersistenceError> {
     let record:Option<(String,String)>=connection.query_row(
         "SELECT p.package_id,g.title FROM content_packages p JOIN game_packs g ON g.package_id=p.package_id
-         WHERE p.game_pack_id=?1 AND p.game_pack_version=?2 AND p.status='ready'",
+         WHERE p.game_pack_id=?1 AND p.game_pack_version=?2 AND p.status IN ('ready','deprecated')",
         params![id.as_str(),version.as_str()],|row|Ok((row.get(0)?,row.get(1)?)),
     ).optional().map_err(|source|PersistenceError::sql("load ready session pack",source))?;
     let (package_id, title) = record.ok_or(PersistenceError::GamePackUnavailable)?;

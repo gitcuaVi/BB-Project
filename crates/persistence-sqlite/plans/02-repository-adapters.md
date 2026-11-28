@@ -10,6 +10,8 @@ Studio 08.02f bổ sung thao tác cache gói đã xác minh. Manifest, câu hỏ
 
 Studio 08.02i lưu change catalog và cursor cùng transaction bằng migration 8. Dấu thu hồi chặn cả gói đã cache và thao tác cài đặt đến muộn. [08.02i](../../../apps/studio/plans/02i-catalog-checkpoint.md)
 
+Studio 08.02j đọc metadata theo trang và lưu package đã chọn bằng migration 9. Adapter xác minh package qua repository Engine trước khi ghi lựa chọn. [08.02j](../../../apps/studio/plans/02j-local-pack-picker.md)
+
 ## Công việc
 
 - [x] Định nghĩa `RoundResultRepository` và `RoundSettlement` phía domain, không phụ thuộc SQLite.

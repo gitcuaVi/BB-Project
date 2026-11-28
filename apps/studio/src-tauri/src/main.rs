@@ -4,6 +4,7 @@
 mod device_vault;
 #[cfg(windows)]
 mod onboarding;
+mod pack_picker;
 
 use live_quiz_studio_runtime::preflight::{CheckStatus, VoiceAvailability};
 use live_quiz_studio_runtime::{RuntimeConfig, StudioRuntime};
@@ -124,18 +125,28 @@ fn show_failure(app: &AppHandle, heading: &str, detail: &dyn Error, exit_code: i
 }
 
 fn show_preflight(app: &AppHandle) {
-    let Some(lifetime) = app.try_state::<StudioLifetime>() else {
-        return;
-    };
-    let report = lifetime
-        .runtime
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .as_ref()
-        .map(StudioRuntime::preflight);
-    let Some(report) = report else {
-        return;
-    };
+    let app = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        match pack_picker::with_runtime(&app, |runtime| {
+            runtime.refresh_pack_check()?;
+            Ok(runtime.preflight())
+        }) {
+            Ok(report) => show_preflight_report(&app, report),
+            Err("pack_storage_error") => app
+                .dialog()
+                .message("Không thể kiểm tra bộ câu hỏi đã chọn.")
+                .title("Kiểm tra trước buổi live")
+                .kind(MessageDialogKind::Error)
+                .show(|_| {}),
+            Err(_) => (),
+        }
+    });
+}
+
+fn show_preflight_report(
+    app: &AppHandle,
+    report: live_quiz_studio_runtime::preflight::PreflightReport,
+) {
     let heading = if report.can_start() {
         "Sẵn sàng bắt đầu buổi live."
     } else {
@@ -293,7 +304,9 @@ fn main() {
         .manage(onboarding::Onboarding::from_environment())
         .invoke_handler(tauri::generate_handler![
             onboarding::activation_state,
-            onboarding::activate_device
+            onboarding::activate_device,
+            pack_picker::pack_picker_page,
+            pack_picker::select_local_pack
         ]);
     let app = builder
         .setup(|app| {

@@ -1,0 +1,6 @@
+{
+  "identifier": "local-pack-picker",
+  "description": "List installed pack metadata and select a local pack from the Studio window.",
+  "windows": ["main"],
+  "permissions": ["allow-pack-picker-page", "allow-select-local-pack"]
+}

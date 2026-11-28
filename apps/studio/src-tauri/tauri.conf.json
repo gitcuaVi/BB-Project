@@ -12,14 +12,14 @@
         "label": "main",
         "title": "Live Quiz Studio",
         "width": 740,
-        "height": 460,
+        "height": 620,
         "minWidth": 460,
         "minHeight": 360,
         "visible": false
       }
     ],
     "security": {
-      "capabilities": ["device-activation"],
+      "capabilities": ["device-activation", "local-pack-picker"],
       "csp": "default-src 'none'; script-src 'self'; style-src 'self'; connect-src ipc: http://ipc.localhost; base-uri 'none'; form-action 'none'"
     }
   },

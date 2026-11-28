@@ -82,6 +82,7 @@ Connection bật `secure_delete=ON`; logical deletion vẫn chịu vòng đời 
 | 6 | `runtime_snapshots` | Runtime checkpoint version/checksum, causal lifecycle/round cursor, cascade theo owner session |
 | 7 | `package_assets` | Byte tài nguyên của gói đã xác minh, khóa theo package và asset ID |
 | 8 | `catalog_source`, `catalog_cursors`, `catalog_versions` | Cloud origin của cache, cursor theo thiết bị và metadata cùng trạng thái từng version |
+| 9 | `app_settings.selected_package_id` | Package đã cài được chọn cho phiên mới |
 
 - `platform_events_dedup`: unique `(platform, event_id)`, kể cả event bị gửi lại ở session khác trong khi bản ghi cũ còn được giữ.
 - `answers_round_user`: `(round_id, platform_user_id)` cho tra cứu đáp án; identity vẫn bao gồm platform. Không có unique theo user/round vì policy cho phép nhiều lần trả lời thuộc domain.

@@ -173,6 +173,13 @@ fn apply_change(
             [change.package_id],
         )
         .map_err(|source| PersistenceError::sql("revoke cached package", source))?;
+    connection
+        .execute(
+            "UPDATE app_settings SET selected_package_id=NULL WHERE selected_package_id=?1
+           AND EXISTS(SELECT 1 FROM catalog_versions WHERE package_id=?1 AND status=2)",
+            [change.package_id],
+        )
+        .map_err(|source| PersistenceError::sql("clear revoked package selection", source))?;
     Ok(())
 }
 

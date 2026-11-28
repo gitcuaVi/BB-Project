@@ -1,6 +1,10 @@
 fn main() {
-    let manifest =
-        tauri_build::AppManifest::new().commands(&["activation_state", "activate_device"]);
+    let manifest = tauri_build::AppManifest::new().commands(&[
+        "activation_state",
+        "activate_device",
+        "pack_picker_page",
+        "select_local_pack",
+    ]);
     if let Err(error) =
         tauri_build::try_build(tauri_build::Attributes::new().app_manifest(manifest))
     {

@@ -6,6 +6,7 @@
     <title>Live Quiz Studio</title>
     <link rel="stylesheet" href="shell.css">
     <script type="module" src="device-activation.js"></script>
+    <script type="module" src="pack-picker.js"></script>
   </head>
   <body>
     <main>
@@ -21,6 +22,18 @@
           <input id="activation-code" type="password" required minlength="9" maxlength="9" autocomplete="one-time-code" placeholder="XXXX-XXXX">
           <button type="submit">Kích hoạt</button>
         </form>
+      </section>
+      <section aria-labelledby="pack-heading">
+        <h2 id="pack-heading">Bộ câu hỏi đã tải</h2>
+        <p id="pack-selection" role="status">Đang kiểm tra bộ câu hỏi…</p>
+        <form id="pack-picker" hidden>
+          <label for="installed-packs">Phiên bản</label>
+          <select id="installed-packs" required></select>
+          <button type="submit">Chọn bộ câu hỏi</button>
+        </form>
+        <p id="pack-feedback" role="status" hidden></p>
+        <button id="pack-refresh" type="button">Làm mới danh sách</button>
+        <button id="pack-next" type="button" hidden>Trang tiếp</button>
       </section>
       <p>Dùng menu khay hệ thống để kiểm tra trước buổi live, xem nhật ký hoặc thoát Studio.</p>
     </main>

@@ -4,7 +4,8 @@
 - [ ] Kết nối platform.
 - [ ] Kiểm tra OBS và Browser Source.
 - [ ] Test overlay và audio.
-- [ ] Chọn/download game pack.
+- [x] Chọn game pack đã tải.
+- [ ] Tải game pack từ catalog Cloud trong cửa sổ Studio.
 - [x] Preflight checklist có blocker/warning.
 
 [08.02a](./02a-preflight-checklist.md) đã kiểm phân loại và hiển thị checklist trong desktop.
@@ -16,6 +17,7 @@
 [08.02g](./02g-resumable-package-download.md) tải manifest đã ký và tiếp tục tải từng file theo Range.
 [08.02h](./02h-cloud-catalog-page.md) đọc trang catalog Cloud và nhận diện cursor hết hạn.
 [08.02i](./02i-catalog-checkpoint.md) áp dụng trang và lưu cursor nguyên tử, giữ dấu thu hồi qua tải lại.
+[08.02j](./02j-local-pack-picker.md) chọn version đã tải trên desktop và kiểm lựa chọn trong preflight.
 
 ## Nghiệm thu
 

@@ -25,17 +25,17 @@ p { max-width: 48ch; color: #b9c6d7; }
 h2 { margin: 1.25rem 0 0.25rem; font-size: 1.25rem; }
 
 form { max-width: 24rem; }
-label, input { display: block; }
+label, input, select { display: block; }
 label { margin-block-start: 0.65rem; }
 
-input, button {
+input, select, button {
   box-sizing: border-box;
   border-radius: 0.35rem;
   font: inherit;
   padding: 0.35rem 0.65rem;
 }
 
-input {
+input, select {
   width: 100%;
   background: #182434;
   color: inherit;
@@ -50,7 +50,9 @@ button {
   font-weight: 600;
 }
 
-button:disabled { opacity: 0.6; }
+button:disabled, select:disabled { opacity: 0.6; }
+
+[hidden] { display: none !important; }
 
 .status {
   display: flex;
