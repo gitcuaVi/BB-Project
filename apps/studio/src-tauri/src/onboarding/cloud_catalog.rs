@@ -20,6 +20,8 @@ use std::{
 };
 use tauri::{AppHandle, Manager};
 
+pub(crate) mod download;
+
 #[derive(Serialize)]
 pub(crate) struct CatalogSyncProgress {
     has_more: bool,
@@ -78,7 +80,7 @@ impl ActivationService {
         let database_path = data_dir.join("local.sqlite");
         let database_path = database_path.as_path();
         let client = &client;
-        let page = with_catalog_device(
+        let page = with_device_credentials(
             &self.vault,
             operation,
             |current| async move { self.cloud.refresh(&current).await },
@@ -86,6 +88,7 @@ impl ActivationService {
                 client
                     .sync_catalog_page(database_path, &credentials, version)
                     .await
+                    .map_err(DeviceRequestError::from)
             },
         )
         .await?;
@@ -96,26 +99,40 @@ impl ActivationService {
     }
 }
 
-async fn with_catalog_device<T, Refresh, Sync>(
+enum DeviceRequestError {
+    Access(DeviceAccessError),
+    Operation(ActivationUiError),
+}
+
+impl From<CatalogError> for DeviceRequestError {
+    fn from(error: CatalogError) -> Self {
+        match error {
+            CatalogError::DeviceAccess(error) => Self::Access(error),
+            error => Self::Operation(catalog_error(error)),
+        }
+    }
+}
+
+async fn with_device_credentials<T, Refresh, Request>(
     vault: &DeviceVault,
     operation: &Arc<DeviceOperation>,
     refresh: impl FnOnce(Arc<DeviceCredentials>) -> Refresh,
-    mut sync: impl FnMut(Arc<DeviceCredentials>) -> Sync,
+    mut request: impl FnMut(Arc<DeviceCredentials>) -> Request,
 ) -> Result<T, ActivationUiError>
 where
     Refresh: Future<Output = Result<DeviceCredentials, RefreshError>>,
-    Sync: Future<Output = Result<T, CatalogError>>,
+    Request: Future<Output = Result<T, DeviceRequestError>>,
 {
     let credentials = vault_io(vault, operation, DeviceVault::load)
         .await?
         .ok_or(ActivationUiError::new("activation_required"))?;
     let credentials = Arc::new(credentials);
-    let result = sync(credentials.clone()).await;
+    let result = request(credentials.clone()).await;
     if !matches!(
         result,
-        Err(CatalogError::DeviceAccess(DeviceAccessError::TokenExpired))
+        Err(DeviceRequestError::Access(DeviceAccessError::TokenExpired))
     ) {
-        return catalog_result(vault, operation, result).await;
+        return device_request_result(vault, operation, result).await;
     }
     vault_io(vault, operation, DeviceVault::begin_refresh).await?;
     match refresh(credentials).await {
@@ -126,7 +143,7 @@ where
             })
             .await
             .map_err(|_| ActivationUiError::new("refresh_not_saved"))?;
-            catalog_result(vault, operation, sync(Arc::new(saved)).await).await
+            device_request_result(vault, operation, request(Arc::new(saved)).await).await
         }
         Err(RefreshError::RateLimited { retry_after }) => {
             vault_io(vault, operation, DeviceVault::restore_rate_limited_refresh).await?;
@@ -142,24 +159,24 @@ where
     }
 }
 
-async fn catalog_result<T>(
+async fn device_request_result<T>(
     vault: &DeviceVault,
     operation: &Arc<DeviceOperation>,
-    result: Result<T, CatalogError>,
+    result: Result<T, DeviceRequestError>,
 ) -> Result<T, ActivationUiError> {
     match result {
         Ok(page) => Ok(page),
-        Err(CatalogError::DeviceAccess(
+        Err(DeviceRequestError::Access(
             DeviceAccessError::InvalidToken | DeviceAccessError::DeviceRevoked,
         )) => {
             // The next activation may replace this credential. A revoked device is never refreshed.
             vault_io(vault, operation, DeviceVault::begin_refresh).await?;
             Err(ActivationUiError::new("activation_required"))
         }
-        Err(CatalogError::DeviceAccess(DeviceAccessError::TokenExpired)) => {
+        Err(DeviceRequestError::Access(DeviceAccessError::TokenExpired)) => {
             Err(ActivationUiError::new("cloud_access_expired"))
         }
-        Err(error) => Err(catalog_error(error)),
+        Err(DeviceRequestError::Operation(error)) => Err(error),
     }
 }
 

@@ -9,10 +9,15 @@ const invoke = window.__TAURI__?.core?.invoke;
 let nextAfter = null;
 let currentAfter = null;
 let busy = false;
+let updatesPending = false;
 
 function lock(isBusy) {
   busy = isBusy;
   for (const control of [choices, choose, refresh, next]) control.disabled = isBusy;
+  if (!isBusy && updatesPending) {
+    updatesPending = false;
+    void reload();
+  }
 }
 
 function showFeedback(message) {
@@ -92,5 +97,8 @@ form.addEventListener("submit", async (event) => {
 refresh.addEventListener("click", () => reload());
 next.addEventListener("click", () => reload(nextAfter));
 window.addEventListener("focus", () => reload(currentAfter));
-window.addEventListener("studio-packs-updated", () => reload());
+window.addEventListener("studio-packs-updated", () => {
+  if (busy) updatesPending = true;
+  else void reload();
+});
 await reload();

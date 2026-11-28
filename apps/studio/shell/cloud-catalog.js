@@ -8,11 +8,13 @@ const invoke = window.__TAURI__?.core?.invoke;
 const syncBatchSize = 10;
 
 let nextAfter = null;
+let currentAfter = null;
 let busy = false;
+let downloadButtons = [];
 
 function lock(isBusy) {
   busy = isBusy;
-  for (const control of [syncButton, first, next]) control.disabled = isBusy;
+  for (const control of [syncButton, first, next, ...downloadButtons]) control.disabled = isBusy;
 }
 
 function isPack(pack) {
@@ -30,26 +32,42 @@ function packLabel(pack) {
   return labels.join(" · ");
 }
 
-function errorMessage(error) {
+function errorMessage(error, fallback) {
   const messages = {
     cloud_unconfigured: "Studio chưa được cấu hình địa chỉ Cloud.",
     cloud_origin_invalid: "Địa chỉ Cloud của Studio không hợp lệ.",
     catalog_origin_changed: "Catalog cục bộ thuộc một địa chỉ Cloud khác.",
     catalog_storage_error: "Không thể đọc hoặc lưu catalog cục bộ.",
-    activation_required: "Hãy kích hoạt thiết bị trước khi đồng bộ catalog.",
+    activation_required: "Hãy kích hoạt thiết bị để tiếp tục.",
     refresh_uncertain: "Hãy lấy mã mới để kích hoạt lại thiết bị.",
     refresh_not_saved: "Studio không lưu được token mới. Hãy kích hoạt lại thiết bị.",
     activation_in_progress: "Studio đang xử lý yêu cầu Cloud của thiết bị.",
+    cloud_access_expired: "Quyền truy cập Cloud đã hết hạn. Hãy thử lại.",
+    package_keys_unconfigured: "Bản Studio này chưa có khóa xác minh gói Cloud.",
+    package_keys_invalid: "Cấu hình khóa xác minh gói Cloud của bản Studio này không hợp lệ.",
+    package_access_denied: "Thiết bị này không có quyền tải gói.",
+    package_unavailable: "Phiên bản này không còn tải được. Hãy đồng bộ catalog.",
+    package_install_busy: "Studio đang cài một gói khác.",
+    package_verification_failed: "Gói tải về không vượt qua bước xác minh.",
+    package_storage_error: "Không thể lưu gói trên máy này.",
+    studio_update_required: "Hãy cập nhật Studio để tải gói này.",
   };
   if (error?.code === "rate_limited" && Number.isSafeInteger(error.retry_after_s)) {
-    return `Hãy đồng bộ lại sau ${error.retry_after_s} giây.`;
+    return `Hãy thử lại sau ${error.retry_after_s} giây.`;
   }
-  return Object.hasOwn(messages, error?.code) ? messages[error.code] : "Không thể đồng bộ catalog Cloud lúc này.";
+  return Object.hasOwn(messages, error?.code) ? messages[error.code] : fallback;
 }
 
 function showFeedback(message) {
   feedback.textContent = message;
   feedback.hidden = message === "";
+}
+
+function showCloudError(error, fallback) {
+  showFeedback(errorMessage(error, fallback));
+  if (["activation_required", "refresh_uncertain", "refresh_not_saved"].includes(error?.code)) {
+    window.dispatchEvent(new Event("studio-device-activation-changed"));
+  }
 }
 
 async function loadPage(after = null) {
@@ -60,12 +78,24 @@ async function loadPage(after = null) {
       throw new Error("Invalid cached catalog page");
     }
     nextAfter = page.next_after;
+    currentAfter = after;
     next.hidden = nextAfter === null;
     first.hidden = after === null;
     list.replaceChildren();
+    downloadButtons = [];
     for (const pack of page.packs) {
       const item = document.createElement("li");
       item.textContent = packLabel(pack);
+      if (!pack.is_installed && !pack.requires_studio_update) {
+        const download = document.createElement("button");
+        download.type = "button";
+        download.textContent = "Tải gói";
+        download.setAttribute("aria-label", `Tải ${pack.game_pack_id} phiên bản ${pack.game_pack_version}`);
+        download.disabled = busy;
+        download.addEventListener("click", () => installPack(pack));
+        downloadButtons.push(download);
+        item.append(download);
+      }
       list.append(item);
     }
     list.hidden = page.packs.length === 0;
@@ -75,6 +105,26 @@ async function loadPage(after = null) {
     status.textContent = ["cloud_unconfigured", "cloud_origin_invalid", "catalog_origin_changed"].includes(error?.code)
       ? errorMessage(error) : "Không thể đọc catalog cục bộ.";
     syncButton.hidden = ["cloud_unconfigured", "cloud_origin_invalid", "catalog_origin_changed"].includes(error?.code);
+  }
+}
+
+async function installPack(pack) {
+  if (busy) return;
+  lock(true);
+  showFeedback(`Đang tải ${pack.game_pack_id} · v${pack.game_pack_version}…`);
+  try {
+    const result = await invoke("install_cloud_pack", { packageId: pack.package_id });
+    if (typeof result?.cleanup_pending !== "boolean") throw new Error("Invalid installation receipt");
+    showFeedback(result.cleanup_pending
+      ? "Đã cài gói. Studio chưa dọn được tệp tải tạm."
+      : "Đã cài gói. Bạn có thể chọn trong danh sách bộ câu hỏi đã tải.");
+    window.dispatchEvent(new Event("studio-packs-updated"));
+    await loadPage(currentAfter);
+  } catch (error) {
+    showCloudError(error, "Không thể tải gói. Bấm tải lại để tiếp tục.");
+    if (error?.code === "package_unavailable") await loadPage(currentAfter);
+  } finally {
+    lock(false);
   }
 }
 
@@ -104,10 +154,7 @@ async function syncCatalog() {
     }
     showFeedback(hasMore ? "Catalog còn phiên bản để đồng bộ." : "Đã đồng bộ catalog.");
   } catch (error) {
-    showFeedback(errorMessage(error));
-    if (["activation_required", "refresh_uncertain", "refresh_not_saved"].includes(error?.code)) {
-      window.dispatchEvent(new Event("studio-device-activation-changed"));
-    }
+    showCloudError(error, "Không thể đồng bộ catalog Cloud lúc này.");
   } finally {
     if (changedCount > 0) window.dispatchEvent(new Event("studio-packs-updated"));
     await loadPage();

@@ -2,8 +2,8 @@ use super::*;
 use crate::device_vault::tests::{FixtureVault, device_credentials};
 use std::{cell::Cell, time::Duration};
 
-fn expired() -> CatalogError {
-    CatalogError::DeviceAccess(DeviceAccessError::TokenExpired)
+fn expired() -> DeviceRequestError {
+    CatalogError::DeviceAccess(DeviceAccessError::TokenExpired).into()
 }
 
 fn operation() -> Arc<DeviceOperation> {
@@ -27,7 +27,7 @@ fn retries_catalog_once_after_rotated_credentials_are_durable() {
     let reopened = &reopened;
     let original = &original;
 
-    let page = tauri::async_runtime::block_on(with_catalog_device(
+    let page = tauri::async_runtime::block_on(with_device_credentials(
         &vault.0,
         &operation(),
         |current| async move {
@@ -66,7 +66,7 @@ fn rate_limit_restores_previous_record_for_a_later_attempt() {
         .0
         .save_activation(&original)
         .expect("initial activation");
-    let error = tauri::async_runtime::block_on(with_catalog_device::<(), _, _>(
+    let error = tauri::async_runtime::block_on(with_device_credentials::<(), _, _>(
         &vault.0,
         &operation(),
         |_| async {
@@ -97,7 +97,7 @@ fn unknown_refresh_outcome_prevents_another_request_after_restart() {
         .0
         .save_activation(&original)
         .expect("initial activation");
-    let error = tauri::async_runtime::block_on(with_catalog_device::<(), _, _>(
+    let error = tauri::async_runtime::block_on(with_device_credentials::<(), _, _>(
         &vault.0,
         &operation(),
         |_| async { Err(RefreshError::Uncertain) },
@@ -106,7 +106,7 @@ fn unknown_refresh_outcome_prevents_another_request_after_restart() {
     .expect_err("unknown refresh");
     assert_eq!(error.code, "refresh_uncertain");
 
-    let result = tauri::async_runtime::block_on(with_catalog_device::<(), _, _>(
+    let result = tauri::async_runtime::block_on(with_device_credentials::<(), _, _>(
         &vault.reopen(),
         &operation(),
         |_| async { panic!("refresh token may already be consumed") },
@@ -125,11 +125,11 @@ fn revoked_access_skips_refresh_and_requires_reactivation() {
         .0
         .save_activation(&device_credentials("studio-fixture", ('A', 'B'), 64))
         .expect("initial activation");
-    let result = tauri::async_runtime::block_on(with_catalog_device::<(), _, _>(
+    let result = tauri::async_runtime::block_on(with_device_credentials::<(), _, _>(
         &vault.0,
         &operation(),
         |_| async { panic!("revoked devices cannot refresh") },
-        |_| async { Err(CatalogError::DeviceAccess(DeviceAccessError::DeviceRevoked)) },
+        |_| async { Err(CatalogError::DeviceAccess(DeviceAccessError::DeviceRevoked).into()) },
     ));
     assert_eq!(
         result.expect_err("device revoked").code,

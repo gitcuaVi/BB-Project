@@ -4,7 +4,9 @@ pub mod catalog;
 pub mod install;
 mod scratch;
 
-use crate::device_activation::{DeviceCredentials, https_origin};
+use crate::device_activation::{
+    DeviceAccessError, DeviceCredentials, https_origin, read_device_access_error,
+};
 use crate::package_verification::{
     PackageManifest, RejectReason, VerificationContext, is_sha256_hex, verify_manifest,
 };
@@ -22,6 +24,7 @@ pub enum DownloadError {
     Transport,
     Timeout,
     HttpStatus(u16),
+    DeviceAccess(DeviceAccessError),
     InvalidRedirect,
     InvalidHeaders,
     WrongSize,
@@ -42,6 +45,7 @@ impl fmt::Display for DownloadError {
             Self::Transport => f.write_str("package download connection failed"),
             Self::Timeout => f.write_str("package download timed out"),
             Self::HttpStatus(status) => write!(f, "package download returned HTTP {status}"),
+            Self::DeviceAccess(error) => error.fmt(f),
             Self::InvalidRedirect => f.write_str("unexpected package download redirect"),
             Self::InvalidHeaders => f.write_str("invalid package download headers"),
             Self::WrongSize => {
@@ -60,6 +64,7 @@ impl std::error::Error for DownloadError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
             Self::Verification(reason) => Some(reason),
+            Self::DeviceAccess(error) => Some(error),
             Self::Scratch { source, .. } => Some(source),
             _ => None,
         }
@@ -242,7 +247,14 @@ impl PackageDownloadClient {
                 .header(header::RANGE, bytes)
                 .header(header::IF_RANGE, *tag);
         }
-        request.send().await.map_err(transport)
+        let response = request.send().await.map_err(transport)?;
+        if is_cloud && response.status() == StatusCode::UNAUTHORIZED {
+            return Err(match read_device_access_error(response).await {
+                Ok(error) => DownloadError::DeviceAccess(error),
+                Err(_) => DownloadError::HttpStatus(401),
+            });
+        }
+        Ok(response)
     }
 }
 

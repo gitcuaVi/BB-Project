@@ -17,13 +17,14 @@ use std::{
     fs::{self, File, Metadata, OpenOptions},
     io,
     path::{Path, PathBuf},
+    sync::Arc,
 };
 use tokio::{
     sync::oneshot,
     task::{JoinError, spawn_blocking},
 };
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct InstallRequest {
     pub data_dir: PathBuf,
     pub package_id: String,
@@ -79,10 +80,11 @@ impl PackageDownloadClient {
     /// Dropping this future stops installation at the next safe file boundary.
     pub async fn install_catalog_package(
         &self,
-        credentials: DeviceCredentials,
+        credentials: impl Into<Arc<DeviceCredentials>>,
         request: InstallRequest,
     ) -> Result<InstallReport, InstallError> {
         let client = self.clone();
+        let credentials = credentials.into();
         let (_caller, mut cancellation) = oneshot::channel();
         tokio::spawn(async move {
             client

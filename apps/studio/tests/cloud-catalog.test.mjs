@@ -15,6 +15,7 @@ class Element {
   addEventListener(event, handler) { this.#handlers.set(event, handler); }
   replaceChildren() { this.children = []; }
   append(element) { this.children.push(element); }
+  setAttribute() {}
   click() { return this.#handlers.get("click")(); }
 }
 
@@ -53,6 +54,7 @@ test("renders pack metadata as text and navigates cached pages", async () => {
       : { packs: [pack({ game_pack_version: "2.0.0", is_installed: false, is_deprecated: false, requires_studio_update: false })], next_after: null };
   });
   assert.equal(control("packs").children[0].textContent, "<b>fixture</b> · v1.2.0 · Đã tải · Bản cũ · Cần cập nhật Studio");
+  assert.equal(control("packs").children[0].children.length, 0);
   assert.equal(control("next").hidden, false);
   await control("next").click();
   assert.equal(control("packs").children[0].textContent, "<b>fixture</b> · v2.0.0");
@@ -60,6 +62,34 @@ test("renders pack metadata as text and navigates cached pages", async () => {
   assert.equal(control("first").hidden, false);
   await control("first").click();
   assert.deepEqual(cursors, [null, "fixture-pack-1", null]);
+});
+
+test("retries an interrupted install and refreshes both lists after the native receipt", async () => {
+  let attempts = 0;
+  let updates = 0;
+  let installed = false;
+  const { control, events } = await runWindow(async (command, params) => {
+    if (command === "cloud_catalog_page") return {
+      packs: [pack({ is_installed: installed, requires_studio_update: false })], next_after: null,
+    };
+    assert.equal(command, "install_cloud_pack");
+    assert.deepEqual(params, { packageId: "fixture-pack-1" });
+    attempts += 1;
+    assert.equal(control("sync").disabled, true);
+    if (attempts === 1) throw { code: "package_download_failed" };
+    installed = true;
+    return { cleanup_pending: false };
+  });
+  events.addEventListener("studio-packs-updated", () => { updates += 1; });
+  const download = control("packs").children[0].children[0];
+  await download.click();
+  assert.match(control("feedback").textContent, /Bấm tải lại/);
+  assert.equal(download.disabled, false);
+  assert.equal(updates, 0);
+  await download.click();
+  assert.equal(updates, 1);
+  assert.equal(control("packs").children[0].children.length, 0);
+  assert.match(control("packs").children[0].textContent, /Đã tải/);
 });
 
 test("sync respects batch size and leaves the cached list visible after an interrupted batch", async () => {

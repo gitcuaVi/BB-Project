@@ -161,12 +161,19 @@ async fn open_scratch(path: &std::path::Path) -> io::Result<File> {
         .await
 }
 
+fn expired_response() -> Body {
+    Body::from(
+        r#"{"schema_version":1,"request_id":"fixture-request","error":{"code":"token_expired","category":"unauthorized","is_retryable":false}}"#,
+    )
+}
+
 #[tokio::test]
 async fn catalog_install_resumes_after_reopen_and_caches_verified_package() -> TestResult {
     use std::sync::atomic::{AtomicBool, Ordering};
     let fixture = Fixture::load()?;
     let files = Arc::new(fixture.files.clone());
     let is_first = Arc::new(AtomicBool::new(true));
+    let expire_first_range = Arc::new(AtomicBool::new(true));
     let resumed = Arc::new(AtomicBool::new(false));
     let ranged_response = resumed.clone();
     let router = fixture.manifest_route().route(
@@ -197,6 +204,16 @@ async fn catalog_install_resumes_after_reopen_and_caches_verified_package() -> T
                     );
                 }
                 if headers.contains_key(header::RANGE) {
+                    if expire_first_range.swap(false, Ordering::Relaxed) {
+                        reply.insert(
+                            header::CONTENT_TYPE,
+                            header::HeaderValue::from_static("application/json"),
+                        );
+                        return (StatusCode::UNAUTHORIZED, reply, expired_response());
+                    }
+                    assert!(headers.get(header::AUTHORIZATION).is_some_and(|value| {
+                        value == "Bearer fixture-rotated-access-token-0000000000000000000"
+                    }));
                     ranged_response.store(true, Ordering::Relaxed);
                     assert_eq!(
                         headers[header::RANGE].to_str().ok(),
@@ -254,13 +271,30 @@ async fn catalog_install_resumes_after_reopen_and_caches_verified_package() -> T
     let first_file = manifest.files.first().ok_or("fixture file")?;
     let part = crate::package_cache::staged_path(&stage, first_file);
     assert_eq!(
-        tokio::fs::metadata(part).await?.len(),
+        tokio::fs::metadata(&part).await?.len(),
         first_file.size_bytes / 2
     );
 
     let reopened = PackageDownloadClient::for_origin(server.origin.clone())?;
+    assert!(matches!(
+        reopened
+            .install_catalog_package(credentials()?, request()?)
+            .await,
+        Err(InstallError::Download(DownloadError::DeviceAccess(
+            DeviceAccessError::TokenExpired
+        )))
+    ));
+    assert_eq!(
+        tokio::fs::metadata(part).await?.len(),
+        first_file.size_bytes / 2
+    );
+    let mut rotated: serde_json::Value = serde_json::from_slice(&credentials()?.to_vault_bytes()?)?;
+    rotated["access_token"] = "fixture-rotated-access-token-0000000000000000000".into();
+    let rotated = Arc::new(DeviceCredentials::from_vault_bytes(&serde_json::to_vec(
+        &rotated,
+    )?)?);
     let report = reopened
-        .install_catalog_package(credentials()?, request()?)
+        .install_catalog_package(rotated, request()?)
         .await?;
     assert!(resumed.load(Ordering::Relaxed));
     assert_eq!(report.cache, CachePackageOutcome::Cached);
@@ -489,17 +523,27 @@ async fn invalid_range_preserves_prefix_and_full_response_replaces_it() -> TestR
 
 #[tokio::test]
 async fn redirect_to_another_origin_never_forwards_bearer() -> TestResult {
+    use std::sync::atomic::{AtomicBool, Ordering};
     let fixture = Fixture::load()?;
     let parsed = verify_manifest(&fixture.manifest, fixture.context()?)?;
     let asset = parsed.files.first().ok_or("fixture asset")?;
     let expected = fixture.files[&asset.path].clone();
     let bytes = expected.clone();
     let tag = etag(&asset.sha256);
+    let reject_next = Arc::new(AtomicBool::new(false));
+    let rejection = reject_next.clone();
     let cdn = serve(Router::new().route(
         "/signed-file",
         get(move |headers: HeaderMap| async move {
             assert!(!headers.contains_key(header::AUTHORIZATION));
-            ([(header::ETAG, tag)], bytes)
+            if rejection.load(Ordering::Relaxed) {
+                return (
+                    StatusCode::UNAUTHORIZED,
+                    [(header::CONTENT_TYPE, "application/json".to_owned())],
+                    expired_response(),
+                );
+            }
+            (StatusCode::OK, [(header::ETAG, tag)], Body::from(bytes))
         }),
     ))
     .await?;
@@ -527,5 +571,13 @@ async fn redirect_to_another_origin_never_forwards_bearer() -> TestResult {
         .download_file(&credentials, &downloaded, &asset.path, &mut scratch)
         .await?;
     assert_eq!(tokio::fs::read(&path).await?, expected);
+    reject_next.store(true, Ordering::Relaxed);
+    scratch.set_len(0).await?;
+    assert!(matches!(
+        client
+            .download_file(&credentials, &downloaded, &asset.path, &mut scratch)
+            .await,
+        Err(DownloadError::HttpStatus(401))
+    ));
     Ok(())
 }

@@ -5,7 +5,7 @@
 - [ ] Kiểm tra OBS và Browser Source.
 - [ ] Test overlay và audio.
 - [x] Chọn game pack đã tải.
-- [ ] Tải game pack từ catalog Cloud trong cửa sổ Studio.
+- [x] Tải game pack từ catalog Cloud trong cửa sổ Studio ([08.02o](./02o-cloud-pack-download.md)).
 - [x] Preflight checklist có blocker/warning.
 
 [08.02a](./02a-preflight-checklist.md) đã kiểm phân loại và hiển thị checklist trong desktop.
@@ -22,6 +22,7 @@
 [08.02l](./02l-device-token-refresh.md) gọi refresh thiết bị theo hợp đồng xoay vòng token.
 [08.02m](./02m-desktop-device-token-rotation.md) lưu token sau xoay vòng trong Credential Manager và thử lại lệnh đồng bộ catalog.
 [08.02n](./02n-cloud-catalog-browser.md) hiển thị catalog đã đồng bộ và trạng thái từng phiên bản trong cửa sổ Studio.
+[08.02o](./02o-cloud-pack-download.md) tải gói đã ký qua IPC và cập nhật hai danh sách sau khi cài.
 
 ## Nghiệm thu
 

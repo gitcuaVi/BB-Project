@@ -51,6 +51,7 @@ ADR đã chấp nhận:
 - [0040 — Studio xử lý refresh token như thao tác dùng một lần](./0040-studio-device-token-refresh.md)
 - [0041 — Studio lưu dấu xoay vòng token trong Credential Manager](./0041-studio-durable-device-token-rotation.md)
 - [0042 — Cửa sổ Studio đọc catalog Cloud từ cache SQLite](./0042-studio-cached-cloud-catalog.md)
+- [0043 — Studio cài gói Cloud với khóa công khai của bản build](./0043-studio-cloud-pack-install.md)
 
 ## Tài liệu liên quan
 

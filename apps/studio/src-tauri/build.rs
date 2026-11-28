@@ -4,6 +4,7 @@ fn main() {
         "activate_device",
         "sync_cloud_catalog_page",
         "cloud_catalog_page",
+        "install_cloud_pack",
         "pack_picker_page",
         "select_local_pack",
     ]);
