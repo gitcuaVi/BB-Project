@@ -20,7 +20,7 @@ function showError(error) {
     studio_update_required: "Hãy cập nhật Studio trước khi kích hoạt.",
     activation_uncertain: "Cloud chưa xác nhận kết quả. Hãy kiểm tra thiết bị trên trang quản lý tài khoản trước khi dùng mã mới.",
     cloud_response_invalid: "Studio không đọc được phản hồi kích hoạt từ Cloud.",
-    activation_in_progress: "Studio đang xử lý yêu cầu kích hoạt.",
+    activation_in_progress: "Studio đang xử lý yêu cầu Cloud của thiết bị.",
     vault_failed: "Studio không đọc hoặc lưu được thông tin kích hoạt trong Windows Credential Manager.",
     activation_not_saved: "Mã kích hoạt đã được dùng nhưng Studio không lưu được thông tin thiết bị. Hãy xóa thiết bị này trên trang quản lý tài khoản rồi kích hoạt lại bằng mã mới.",
   };
@@ -57,6 +57,9 @@ try {
     showActivated();
   } else if (state === "awaiting_code") {
     status.textContent = "Lấy mã kích hoạt trên trang quản lý tài khoản rồi nhập vào Studio.";
+    form.hidden = false;
+  } else if (state === "reactivation_required") {
+    status.textContent = "Hãy kiểm tra thiết bị cũ trên trang quản lý tài khoản, lấy mã mới và kích hoạt lại Studio.";
     form.hidden = false;
   } else {
     showError(null);

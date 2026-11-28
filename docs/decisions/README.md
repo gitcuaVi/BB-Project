@@ -49,6 +49,7 @@ ADR đã chấp nhận:
 - [0038 — Studio lưu lựa chọn theo package ID](./0038-studio-local-pack-selection.md)
 - [0039 — Studio dùng đĩa làm bộ đệm tải gói Cloud](./0039-studio-package-staging.md)
 - [0040 — Studio xử lý refresh token như thao tác dùng một lần](./0040-studio-device-token-refresh.md)
+- [0041 — Studio lưu dấu xoay vòng token trong Credential Manager](./0041-studio-durable-device-token-rotation.md)
 
 ## Tài liệu liên quan
 

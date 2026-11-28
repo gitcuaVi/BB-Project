@@ -1,0 +1,6 @@
+{
+  "identifier": "cloud-catalog",
+  "description": "Sync one page of Cloud catalog changes in the Studio window.",
+  "windows": ["main"],
+  "permissions": ["allow-sync-cloud-catalog-page"]
+}

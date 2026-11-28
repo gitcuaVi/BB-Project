@@ -305,6 +305,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             onboarding::activation_state,
             onboarding::activate_device,
+            onboarding::cloud_catalog::sync_cloud_catalog_page,
             pack_picker::pack_picker_page,
             pack_picker::select_local_pack
         ]);

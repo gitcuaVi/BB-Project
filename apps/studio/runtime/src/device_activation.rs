@@ -83,6 +83,25 @@ impl fmt::Display for RefreshError {
 
 impl std::error::Error for RefreshError {}
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DeviceAccessError {
+    InvalidToken,
+    TokenExpired,
+    DeviceRevoked,
+}
+
+impl fmt::Display for DeviceAccessError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::InvalidToken => f.write_str("Cloud rejected the access token"),
+            Self::TokenExpired => f.write_str("Cloud access token has expired"),
+            Self::DeviceRevoked => f.write_str("Cloud revoked this device"),
+        }
+    }
+}
+
+impl std::error::Error for DeviceAccessError {}
+
 #[derive(Clone)]
 pub struct DeviceActivationClient {
     endpoint: Url,
@@ -176,26 +195,12 @@ impl DeviceActivationClient {
         if let Some(retry_after) = detail.rate_limit(status) {
             return Err(RefreshError::RateLimited { retry_after });
         }
-        Err(
-            match (
-                status,
-                detail.code.as_str(),
-                detail.category.as_str(),
-                detail.is_retryable,
-                detail.retry_after_s,
-            ) {
-                (StatusCode::UNAUTHORIZED, "invalid_token", "unauthorized", false, None) => {
-                    RefreshError::InvalidToken
-                }
-                (StatusCode::UNAUTHORIZED, "token_expired", "unauthorized", false, None) => {
-                    RefreshError::TokenExpired
-                }
-                (StatusCode::UNAUTHORIZED, "device_revoked", "unauthorized", false, None) => {
-                    RefreshError::DeviceRevoked
-                }
-                _ => RefreshError::Uncertain,
-            },
-        )
+        Err(match detail.device_rejection(status) {
+            Some(DeviceAccessError::InvalidToken) => RefreshError::InvalidToken,
+            Some(DeviceAccessError::TokenExpired) => RefreshError::TokenExpired,
+            Some(DeviceAccessError::DeviceRevoked) => RefreshError::DeviceRevoked,
+            None => RefreshError::Uncertain,
+        })
     }
 
     async fn post_json(
@@ -398,6 +403,22 @@ struct CloudErrorDetail {
 }
 
 impl CloudErrorDetail {
+    fn device_rejection(&self, status: StatusCode) -> Option<DeviceAccessError> {
+        if status != StatusCode::UNAUTHORIZED
+            || self.category != "unauthorized"
+            || self.is_retryable
+            || self.retry_after_s.is_some()
+        {
+            return None;
+        }
+        match self.code.as_str() {
+            "invalid_token" => Some(DeviceAccessError::InvalidToken),
+            "token_expired" => Some(DeviceAccessError::TokenExpired),
+            "device_revoked" => Some(DeviceAccessError::DeviceRevoked),
+            _ => None,
+        }
+    }
+
     fn rate_limit(&self, status: StatusCode) -> Option<Duration> {
         match (
             status,
@@ -416,6 +437,16 @@ impl CloudErrorDetail {
             _ => None,
         }
     }
+}
+
+pub(crate) async fn read_device_access_error(
+    response: reqwest::Response,
+) -> Result<DeviceAccessError, ActivationError> {
+    let status = response.status();
+    let body = read_json_body(response).await?;
+    parse_cloud_error(&body)?
+        .device_rejection(status)
+        .ok_or(ActivationError::InvalidResponse)
 }
 
 async fn decode_response(

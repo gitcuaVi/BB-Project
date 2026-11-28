@@ -2,6 +2,7 @@ fn main() {
     let manifest = tauri_build::AppManifest::new().commands(&[
         "activation_state",
         "activate_device",
+        "sync_cloud_catalog_page",
         "pack_picker_page",
         "select_local_pack",
     ]);

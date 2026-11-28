@@ -1,7 +1,7 @@
 //! Typed pages of the Cloud package change feed.
 
 use super::{DownloadError, MAX_MANIFEST_BYTES, PackageDownloadClient, transport};
-use crate::device_activation::DeviceCredentials;
+use crate::device_activation::{DeviceAccessError, DeviceCredentials, read_device_access_error};
 use crate::package_verification::{
     PublishedPackage, StudioVersion, is_opaque_id, is_sha256_hex, present_value,
 };
@@ -22,6 +22,7 @@ pub enum CatalogError {
     InvalidCursor,
     CursorExpired,
     InvalidPage,
+    DeviceAccess(DeviceAccessError),
     Transport(DownloadError),
     Persistence(PersistenceError),
     Worker(tokio::task::JoinError),
@@ -33,6 +34,7 @@ impl fmt::Display for CatalogError {
             Self::InvalidCursor => f.write_str("invalid catalog cursor"),
             Self::CursorExpired => f.write_str("Cloud catalog cursor expired"),
             Self::InvalidPage => f.write_str("invalid Cloud catalog page"),
+            Self::DeviceAccess(error) => error.fmt(f),
             Self::Transport(error) => write!(f, "read Cloud catalog: {error}"),
             Self::Persistence(error) => write!(f, "persist Cloud catalog: {error}"),
             Self::Worker(error) => write!(f, "catalog persistence task failed: {error}"),
@@ -44,6 +46,7 @@ impl std::error::Error for CatalogError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
             Self::Transport(error) => Some(error),
+            Self::DeviceAccess(error) => Some(error),
             Self::Persistence(error) => Some(error),
             Self::Worker(error) => Some(error),
             _ => None,
@@ -185,6 +188,10 @@ impl PackageDownloadClient {
             .map_err(|error| CatalogError::Transport(transport(error)))?;
         match response.status() {
             StatusCode::OK => decode_page(&read_json(response).await?),
+            StatusCode::UNAUTHORIZED => Err(match read_device_access_error(response).await {
+                Ok(error) => CatalogError::DeviceAccess(error),
+                Err(_) => CatalogError::Transport(DownloadError::HttpStatus(401)),
+            }),
             StatusCode::GONE => {
                 let body = read_json(response).await?;
                 let envelope: CursorErrorEnvelope =

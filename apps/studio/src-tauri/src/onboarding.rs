@@ -3,13 +3,18 @@ use live_quiz_studio_runtime::device_activation::{
     ActivationError, DeviceActivationClient, DeviceCredentials,
 };
 use serde::Serialize;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{
+    Arc,
+    atomic::{AtomicBool, Ordering},
+};
+
+pub(crate) mod cloud_catalog;
 
 const CLOUD_ORIGIN_VARIABLE: &str = "LIVE_QUIZ_CLOUD_ORIGIN";
 
 pub(crate) struct Onboarding {
     service: Result<ActivationService, ActivationUiError>,
-    is_activating: AtomicBool,
+    is_device_operation_in_progress: Arc<AtomicBool>,
 }
 
 struct ActivationService {
@@ -34,8 +39,17 @@ impl Onboarding {
         };
         Self {
             service,
-            is_activating: AtomicBool::new(false),
+            is_device_operation_in_progress: Arc::new(AtomicBool::new(false)),
         }
+    }
+
+    fn begin_device_operation(&self) -> Result<Arc<DeviceOperation>, ActivationUiError> {
+        self.is_device_operation_in_progress
+            .compare_exchange(false, true, Ordering::Acquire, Ordering::Relaxed)
+            .map_err(|_| ActivationUiError::new("activation_in_progress"))?;
+        Ok(Arc::new(DeviceOperation(
+            self.is_device_operation_in_progress.clone(),
+        )))
     }
 }
 
@@ -48,13 +62,11 @@ impl ActivationService {
 
     async fn state(&self) -> Result<ActivationState, ActivationUiError> {
         let vault = self.vault.clone();
-        tauri::async_runtime::spawn_blocking(move || {
-            let is_activated = vault.load()?.is_some();
-            Ok(if is_activated {
-                ActivationState::Activated
-            } else {
-                ActivationState::AwaitingCode
-            })
+        tauri::async_runtime::spawn_blocking(move || match vault.load() {
+            Ok(Some(_)) => Ok(ActivationState::Activated),
+            Ok(None) => Ok(ActivationState::AwaitingCode),
+            Err(VaultError::ActivationRequired) => Ok(ActivationState::ReactivationRequired),
+            Err(error) => Err(error.into()),
         })
         .await
         .map_err(|_| ActivationUiError::new("vault_failed"))?
@@ -66,9 +78,10 @@ impl ActivationService {
 pub(crate) enum ActivationState {
     Activated,
     AwaitingCode,
+    ReactivationRequired,
 }
 
-#[derive(Clone, Copy, Serialize)]
+#[derive(Debug, Clone, Copy, Serialize)]
 pub(crate) struct ActivationUiError {
     code: &'static str,
     retry_after_s: Option<u64>,
@@ -87,6 +100,7 @@ impl From<VaultError> for ActivationUiError {
     fn from(error: VaultError) -> Self {
         match error {
             VaultError::AlreadyActivated => Self::new("already_activated"),
+            VaultError::ActivationRequired => Self::new("activation_required"),
             VaultError::InvalidRecord | VaultError::Unavailable => Self::new("vault_failed"),
         }
     }
@@ -119,9 +133,9 @@ impl From<ActivationError> for ActivationUiError {
     }
 }
 
-struct ActivationInProgress<'a>(&'a AtomicBool);
+struct DeviceOperation(Arc<AtomicBool>);
 
-impl Drop for ActivationInProgress<'_> {
+impl Drop for DeviceOperation {
     fn drop(&mut self) {
         self.0.store(false, Ordering::Release);
     }
@@ -131,6 +145,7 @@ impl Drop for ActivationInProgress<'_> {
 pub(crate) async fn activation_state(
     onboarding: tauri::State<'_, Onboarding>,
 ) -> Result<ActivationState, ActivationUiError> {
+    let _operation = onboarding.begin_device_operation()?;
     onboarding
         .service
         .as_ref()
@@ -146,14 +161,7 @@ pub(crate) async fn activate_device(
     device_name: String,
 ) -> Result<(), ActivationUiError> {
     let service = onboarding.service.as_ref().map_err(|error| *error)?;
-    if onboarding
-        .is_activating
-        .compare_exchange(false, true, Ordering::Acquire, Ordering::Relaxed)
-        .is_err()
-    {
-        return Err(ActivationUiError::new("activation_in_progress"));
-    }
-    let _guard = ActivationInProgress(&onboarding.is_activating);
+    let operation = onboarding.begin_device_operation()?;
     if matches!(service.state().await?, ActivationState::Activated) {
         return Err(ActivationUiError::new("already_activated"));
     }
@@ -162,9 +170,12 @@ pub(crate) async fn activate_device(
         .activate(&activation_code, &device_name, env!("CARGO_PKG_VERSION"))
         .await?;
     let vault = service.vault.clone();
-    tauri::async_runtime::spawn_blocking(move || save_issued_credentials(&vault, &credentials))
-        .await
-        .map_err(|_| ActivationUiError::new(ISSUED_NOT_SAVED))?
+    tauri::async_runtime::spawn_blocking(move || {
+        let _operation = operation;
+        save_issued_credentials(&vault, &credentials)
+    })
+    .await
+    .map_err(|_| ActivationUiError::new(ISSUED_NOT_SAVED))?
 }
 
 /// Cloud has already consumed the code and registered the device, so any failure here
@@ -235,6 +246,21 @@ mod tests {
     #[test]
     fn https_origin_enables_activation() {
         assert!(setup_error(Ok("https://cloud.example.test".to_owned())).is_none());
+    }
+
+    #[test]
+    fn device_operation_stays_busy_while_blocking_work_owns_its_permit() {
+        let onboarding = Onboarding::from_origin_setting(Err(std::env::VarError::NotPresent));
+        let caller = onboarding
+            .begin_device_operation()
+            .expect("acquire first operation");
+        let worker = caller.clone();
+        drop(caller);
+        assert!(
+            matches!(onboarding.begin_device_operation(), Err(error) if error.code == "activation_in_progress")
+        );
+        drop(worker);
+        assert!(onboarding.begin_device_operation().is_ok());
     }
 
     #[test]

@@ -11,6 +11,12 @@ pub(crate) enum VaultError {
     Unavailable,
     InvalidRecord,
     AlreadyActivated,
+    ActivationRequired,
+}
+
+enum VaultMarker {
+    Active(u8),
+    RefreshPending(u8),
 }
 
 #[derive(Clone)]
@@ -43,16 +49,29 @@ impl DeviceVault {
     }
 
     pub(crate) fn load(&self) -> Result<Option<DeviceCredentials>, VaultError> {
+        match self.marker()? {
+            Some(VaultMarker::Active(count)) => self.read_parts(count).map(Some),
+            Some(VaultMarker::RefreshPending(_)) => Err(VaultError::ActivationRequired),
+            None => Ok(None),
+        }
+    }
+
+    fn marker(&self) -> Result<Option<VaultMarker>, VaultError> {
         let header = match self.entry("active")?.get_secret() {
             Ok(header) => header,
             Err(KeyringError::NoEntry) => return Ok(None),
             Err(_) => return Err(VaultError::Unavailable),
         };
-        let [count @ 1..=MAX_CHUNKS] = header.as_slice() else {
-            return Err(VaultError::InvalidRecord);
-        };
+        match header.as_slice() {
+            [count @ 1..=MAX_CHUNKS] => Ok(Some(VaultMarker::Active(*count))),
+            [0, count @ 1..=MAX_CHUNKS] => Ok(Some(VaultMarker::RefreshPending(*count))),
+            _ => Err(VaultError::InvalidRecord),
+        }
+    }
+
+    fn read_parts(&self, count: u8) -> Result<DeviceCredentials, VaultError> {
         let mut bundle = Vec::new();
-        for index in 0..*count {
+        for index in 0..count {
             let chunk = self
                 .entry(&format!("part-{index}"))?
                 .get_secret()
@@ -62,24 +81,49 @@ impl DeviceVault {
                 })?;
             if chunk.is_empty()
                 || chunk.len() > CHUNK_SIZE
-                || (index + 1 < *count && chunk.len() != CHUNK_SIZE)
+                || (index + 1 < count && chunk.len() != CHUNK_SIZE)
             {
                 return Err(VaultError::InvalidRecord);
             }
             bundle.extend(chunk);
         }
-        DeviceCredentials::from_vault_bytes(&bundle)
-            .map(Some)
-            .map_err(|_| VaultError::InvalidRecord)
+        DeviceCredentials::from_vault_bytes(&bundle).map_err(|_| VaultError::InvalidRecord)
     }
 
     pub(crate) fn save_activation(
         &self,
         credentials: &DeviceCredentials,
     ) -> Result<(), VaultError> {
-        if self.load()?.is_some() {
+        if matches!(self.marker()?, Some(VaultMarker::Active(_))) {
             return Err(VaultError::AlreadyActivated);
         }
+        self.write_parts_and_publish(credentials)
+    }
+
+    /// The host serializes device operations. Publish this before sending the one-use refresh token.
+    pub(crate) fn begin_refresh(&self) -> Result<(), VaultError> {
+        match self.marker()? {
+            Some(VaultMarker::Active(count)) => self.set_marker(&[0, count]),
+            _ => Err(VaultError::ActivationRequired),
+        }
+    }
+
+    /// The caller has definite confirmation that Cloud left the previous token untouched.
+    pub(crate) fn restore_rate_limited_refresh(&self) -> Result<(), VaultError> {
+        let Some(VaultMarker::RefreshPending(count)) = self.marker()? else {
+            return Err(VaultError::InvalidRecord);
+        };
+        self.set_marker(&[count])
+    }
+
+    pub(crate) fn save_refresh(&self, credentials: &DeviceCredentials) -> Result<(), VaultError> {
+        if !matches!(self.marker()?, Some(VaultMarker::RefreshPending(_))) {
+            return Err(VaultError::InvalidRecord);
+        }
+        self.write_parts_and_publish(credentials)
+    }
+
+    fn write_parts_and_publish(&self, credentials: &DeviceCredentials) -> Result<(), VaultError> {
         let bundle = credentials
             .to_vault_bytes()
             .map_err(|_| VaultError::InvalidRecord)?;
@@ -88,39 +132,91 @@ impl DeviceVault {
         if !(1..=MAX_CHUNKS).contains(&count) {
             return Err(VaultError::InvalidRecord);
         }
-        // A previous interrupted activation can leave a longer unpublished bundle.
+        // An interrupted write or a previous bundle can leave unused parts.
         for index in count..MAX_CHUNKS {
             self.delete(&format!("part-{index}"))?;
         }
-        // The host serializes activation. Publish the marker only after every part was saved.
         for (index, chunk) in chunks.enumerate() {
             self.entry(&format!("part-{index}"))?
                 .set_secret(chunk)
                 .map_err(|_| VaultError::Unavailable)?;
         }
+        self.set_marker(&[count])
+    }
+
+    fn set_marker(&self, marker: &[u8]) -> Result<(), VaultError> {
         self.entry("active")?
-            .set_secret(&[count])
+            .set_secret(marker)
             .map_err(|_| VaultError::Unavailable)
     }
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
-    use std::time::{SystemTime, UNIX_EPOCH};
+    use std::{
+        sync::{
+            Mutex, MutexGuard, PoisonError,
+            atomic::{AtomicUsize, Ordering},
+        },
+        time::{SystemTime, UNIX_EPOCH},
+    };
+
+    static FIXTURE_SERIAL: AtomicUsize = AtomicUsize::new(0);
+    static WINDOWS_VAULT_TESTS: Mutex<()> = Mutex::new(());
 
     fn fixture_vault() -> Result<DeviceVault, VaultError> {
         let serial = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map_err(|_| VaultError::Unavailable)?
             .as_nanos();
+        let sequence = FIXTURE_SERIAL.fetch_add(1, Ordering::Relaxed);
         DeviceVault::new(&format!(
-            "https://fixture-{}-{serial}.test.invalid",
+            "https://fixture-{}-{serial}-{sequence}.test.invalid",
             std::process::id()
         ))
     }
 
-    struct FixtureVault(DeviceVault);
+    pub(crate) struct FixtureVault(
+        pub(crate) DeviceVault,
+        #[allow(dead_code)] MutexGuard<'static, ()>,
+    );
+
+    impl FixtureVault {
+        pub(crate) fn new() -> Self {
+            // The Windows vault used by these integration tests exhibits inconsistent reads
+            // under concurrent fixture writes, even when target names differ.
+            let guard = WINDOWS_VAULT_TESTS
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner);
+            Self(fixture_vault().expect("test vault"), guard)
+        }
+
+        pub(crate) fn reopen(&self) -> DeviceVault {
+            DeviceVault {
+                store: Store::new().expect("reopen store"),
+                prefix: self.0.prefix.clone(),
+            }
+        }
+    }
+
+    pub(crate) fn device_credentials(
+        device_id: &str,
+        token_bytes: (char, char),
+        len: usize,
+    ) -> DeviceCredentials {
+        let mut fixture: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../../contracts/fixtures/device-token-response/valid/studio-scopes.json"
+        ))
+        .expect("token fixture");
+        let (access, refresh) = token_bytes;
+        fixture["message"]["device_id"] = device_id.into();
+        fixture["message"]["access_token"] = access.to_string().repeat(len).into();
+        fixture["message"]["refresh_token"] = refresh.to_string().repeat(len).into();
+        let bytes = serde_json::to_vec(&fixture["message"]).expect("encode test fixture");
+        DeviceCredentials::from_vault_bytes(&bytes).expect("valid fixture")
+    }
+
     impl Drop for FixtureVault {
         fn drop(&mut self) {
             for name in std::iter::once("active".to_owned())
@@ -135,15 +231,8 @@ mod tests {
 
     #[test]
     fn persists_supported_token_sizes_and_commits_after_all_parts() {
-        let vault = FixtureVault(fixture_vault().expect("test vault"));
-        let mut fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../../contracts/fixtures/device-token-response/valid/studio-scopes.json"
-        ))
-        .expect("token fixture");
-        fixture["message"]["access_token"] = "A".repeat(4096).into();
-        fixture["message"]["refresh_token"] = "B".repeat(4096).into();
-        let bytes = serde_json::to_vec(&fixture["message"]).expect("encode test fixture");
-        let credentials = DeviceCredentials::from_vault_bytes(&bytes).expect("valid fixture");
+        let vault = FixtureVault::new();
+        let credentials = device_credentials("fixture-device", ('A', 'B'), 4096);
 
         vault
             .0
@@ -161,10 +250,7 @@ mod tests {
             .save_activation(&credentials)
             .expect("commit credential bundle");
         assert!(matches!(orphan.get_secret(), Err(KeyringError::NoEntry)));
-        let reopened = DeviceVault {
-            store: Store::new().expect("reopen store"),
-            prefix: vault.0.prefix.clone(),
-        };
+        let reopened = vault.reopen();
         let saved = reopened
             .load()
             .expect("read active record")
@@ -176,5 +262,53 @@ mod tests {
             reopened.save_activation(&credentials),
             Err(VaultError::AlreadyActivated)
         );
+    }
+
+    #[test]
+    fn interrupted_multi_part_refresh_blocks_reuse_and_allows_new_activation() {
+        let vault = FixtureVault::new();
+        let original = device_credentials("original-device", ('A', 'B'), 4096);
+        vault
+            .0
+            .save_activation(&original)
+            .expect("initial activation");
+        vault.0.begin_refresh().expect("record pending refresh");
+        // Simulate termination after overwriting the first part of the retired bundle.
+        vault
+            .0
+            .entry("part-0")
+            .expect("part entry")
+            .set_secret(b"partial replacement")
+            .expect("stage new part");
+
+        let reopened = vault.reopen();
+        assert!(matches!(
+            reopened.load(),
+            Err(VaultError::ActivationRequired)
+        ));
+        assert_eq!(
+            reopened.begin_refresh(),
+            Err(VaultError::ActivationRequired)
+        );
+
+        let replacement = device_credentials("replacement-device", ('C', 'D'), 64);
+        reopened
+            .save_activation(&replacement)
+            .expect("reactivation");
+        let loaded = vault
+            .reopen()
+            .load()
+            .expect("read after restart")
+            .expect("active device");
+        assert_eq!(loaded.device_id(), replacement.device_id());
+        assert!(loaded.expose_refresh_token() == replacement.expose_refresh_token());
+        assert!(matches!(
+            vault
+                .0
+                .entry("part-1")
+                .expect("old part entry")
+                .get_secret(),
+            Err(KeyringError::NoEntry)
+        ));
     }
 }

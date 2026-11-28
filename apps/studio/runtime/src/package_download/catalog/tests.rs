@@ -80,6 +80,48 @@ async fn same_opaque_cursor_replays_ordered_changes_and_sends_studio_version() -
 }
 
 #[tokio::test]
+async fn unauthorized_catalog_reports_only_valid_cloud_device_rejections() -> TestResult {
+    let version = StudioVersion::parse("1.7.12").ok_or("Studio version")?;
+    let token = credentials()?;
+    for (code, category, expected) in [
+        (
+            "token_expired",
+            "unauthorized",
+            Some(DeviceAccessError::TokenExpired),
+        ),
+        (
+            "device_revoked",
+            "unauthorized",
+            Some(DeviceAccessError::DeviceRevoked),
+        ),
+        (
+            "invalid_token",
+            "unauthorized",
+            Some(DeviceAccessError::InvalidToken),
+        ),
+        ("token_expired", "conflict", None),
+    ] {
+        let mut message = fixture("cloud-api-error/valid/device-revoked.json")?;
+        message["error"]["code"] = code.into();
+        message["error"]["category"] = category.into();
+        let router = Router::new().route(
+            "/v1/sync/changes",
+            get(move || async move { (StatusCode::UNAUTHORIZED, Json(message)) }),
+        );
+        let server = serve(router).await?;
+        let client = PackageDownloadClient::for_origin(server.origin.clone())?;
+        match client.read_catalog_page(&token, version, None).await {
+            Err(CatalogError::DeviceAccess(actual)) => assert_eq!(Some(actual), expected),
+            Err(CatalogError::Transport(DownloadError::HttpStatus(401))) => {
+                assert_eq!(expected, None)
+            }
+            other => return Err(format!("unexpected catalog result: {other:?}").into()),
+        }
+    }
+    Ok(())
+}
+
+#[tokio::test]
 async fn gone_with_cloud_error_reports_cursor_expired() -> TestResult {
     let message = fixture("cloud-api-error/valid/sync-cursor-expired.json")?;
     let router = Router::new().route(
