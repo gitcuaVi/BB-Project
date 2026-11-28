@@ -8,6 +8,7 @@ fn main() {
         "copy_obs_browser_source",
         "copy_obs_diagnostics_url",
         "obs_browser_source_status",
+        "set_obs_playback_confirmation",
         "pack_picker_page",
         "select_local_pack",
     ]);

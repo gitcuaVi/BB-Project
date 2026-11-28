@@ -29,7 +29,7 @@ Thiết lập Browser Source, kiểm tra OBS, điều khiển scene/audio có s�
 - [ ] Detect Browser Source offline/reload.
   - [x] Studio kiểm kết nối hiện tại của Browser Source qua nút chẩn đoán. [08.02r](../../apps/studio/plans/02r-obs-browser-source-connection.md)
 - [x] Test pattern và test tone. [08.02s](../../apps/studio/plans/02s-obs-overlay-audio-test.md)
-- [ ] Preflight status.
+- [x] Studio preflight hiển thị xác nhận playback của người vận hành. [08.02t](../../apps/studio/plans/02t-obs-playback-preflight.md)
 
 ## Nghiệm thu
 

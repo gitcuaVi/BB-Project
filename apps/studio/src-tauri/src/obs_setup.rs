@@ -52,6 +52,23 @@ pub(crate) async fn obs_browser_source_status(
     .map_err(|_| "runtime_unavailable")?
 }
 
+#[tauri::command]
+pub(crate) async fn set_obs_playback_confirmation(
+    app: AppHandle,
+    confirmed: bool,
+) -> Result<BrowserSourceStatus, &'static str> {
+    tauri::async_runtime::spawn_blocking(move || {
+        with_runtime(&app, |runtime| {
+            runtime
+                .set_obs_playback_confirmation(confirmed)
+                .map_err(|_| "obs_browser_source_disconnected")?;
+            Ok(runtime.browser_source_status())
+        })
+    })
+    .await
+    .map_err(|_| "runtime_unavailable")?
+}
+
 fn with_runtime<T>(
     app: &AppHandle,
     action: impl FnOnce(&mut StudioRuntime) -> Result<T, &'static str>,

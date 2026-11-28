@@ -39,7 +39,7 @@ impl StudioRuntime {
     }
 
     fn set_pack_readiness(&mut self, has_selected_pack: bool) {
-        let mut report = self.preflight();
+        let mut report = self.preflight;
         report.game_pack = if has_selected_pack {
             CheckStatus::Passed
         } else {

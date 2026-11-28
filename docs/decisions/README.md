@@ -55,6 +55,7 @@ ADR đã chấp nhận:
 - [0044 — Studio cấp URL OBS Browser Source theo lượt chạy](./0044-studio-obs-browser-source-url.md)
 - [0045 — Studio kiểm kết nối Browser Source qua state sync](./0045-studio-obs-browser-source-connection.md)
 - [0046 — Studio thử hình và âm trên một Browser Source tạm](./0046-studio-obs-diagnostics-page.md)
+- [0047 — Studio gắn xác nhận playback với đợt kết nối OBS](./0047-studio-obs-playback-confirmation.md)
 
 ## Tài liệu liên quan
 

@@ -6,6 +6,7 @@ test("copies via native IPC and shows Browser Source status without receiving th
   let click;
   let checkConnection;
   let copyDiagnostics;
+  let confirmPlayback;
   let attempts = 0;
   const copy = {
     disabled: false,
@@ -16,10 +17,12 @@ test("copies via native IPC and shows Browser Source status without receiving th
   };
   const check = { disabled: false, addEventListener: (_, handler) => { checkConnection = handler; } };
   const diagnostics = { disabled: false, addEventListener: (_, handler) => { copyDiagnostics = handler; } };
+  const confirm = { disabled: false, textContent: "", addEventListener: (_, handler) => { confirmPlayback = handler; } };
   const status = { hidden: true, textContent: "" };
-  const elements = new Map([["#obs-copy-url", copy], ["#obs-check-connection", check], ["#obs-copy-diagnostics", diagnostics], ["#obs-copy-status", status]]);
+  const elements = new Map([["#obs-copy-url", copy], ["#obs-check-connection", check], ["#obs-copy-diagnostics", diagnostics], ["#obs-copy-status", status], ["#obs-confirm-playback", confirm]]);
   globalThis.document = { querySelector: (selector) => elements.get(selector) };
   const connections = ["awaiting_url", "awaiting_connection", "connected"];
+  const confirmations = [];
   globalThis.window = { __TAURI__: { core: { invoke: async (...args) => {
     if (args[0] === "obs_browser_source_status") {
       assert.equal(check.disabled, true);
@@ -29,6 +32,13 @@ test("copies via native IPC and shows Browser Source status without receiving th
       assert.equal(diagnostics.disabled, true);
       assert.equal(check.disabled, true);
       return;
+    }
+    if (args[0] === "set_obs_playback_confirmation") {
+      assert.equal(confirm.disabled, true);
+      assert.equal(typeof args[1]?.confirmed, "boolean");
+      confirmations.push(args[1].confirmed);
+      if (confirmations.length === 1) throw "obs_browser_source_disconnected";
+      return args[1].confirmed ? "playback_confirmed" : "connected";
     }
     assert.deepEqual(args, ["copy_obs_browser_source"]);
     assert.equal(copy.disabled, true);
@@ -56,4 +66,12 @@ test("copies via native IPC and shows Browser Source status without receiving th
   await copyDiagnostics();
   assert.match(status.textContent, /Đã sao chép URL kiểm thử/);
   assert.equal(diagnostics.disabled, false);
+  await confirmPlayback();
+  assert.match(status.textContent, /Hãy kết nối Browser Source/);
+  await confirmPlayback();
+  assert.match(status.textContent, /Đã xác nhận hình và âm OBS/);
+  assert.equal(confirm.textContent, "Bỏ xác nhận hình và âm");
+  await confirmPlayback();
+  assert.equal(confirm.textContent, "Xác nhận đã kiểm hình và âm");
+  assert.deepEqual(confirmations, [true, true, false]);
 });

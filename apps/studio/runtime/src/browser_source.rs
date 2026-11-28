@@ -1,6 +1,9 @@
 //! OBS setup uses one stable overlay grant for the current Studio process.
 
-use crate::{OverlayClientId, OverlayConnectionMonitor, RuntimeError, StudioRuntime, at};
+use crate::{
+    OverlayClientId, OverlayConnectionMonitor, RuntimeError, StudioRuntime, at,
+    preflight::CheckStatus,
+};
 use serde::Serialize;
 use std::fmt;
 
@@ -18,7 +21,21 @@ pub enum BrowserSourceStatus {
     AwaitingUrl,
     AwaitingConnection,
     Connected,
+    PlaybackConfirmed,
 }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ObsPlaybackCheckError {
+    BrowserSourceNotConnected,
+}
+
+impl fmt::Display for ObsPlaybackCheckError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("the OBS Browser Source is not connected")
+    }
+}
+
+impl std::error::Error for ObsPlaybackCheckError {}
 
 pub struct BrowserSourceUrl(String);
 
@@ -43,12 +60,36 @@ impl StudioRuntime {
 
     pub fn browser_source_status(&self) -> BrowserSourceStatus {
         if self.obs_browser_source.is_none() {
-            BrowserSourceStatus::AwaitingUrl
-        } else if self.obs_browser_monitor.is_connected() {
-            BrowserSourceStatus::Connected
-        } else {
-            BrowserSourceStatus::AwaitingConnection
+            return BrowserSourceStatus::AwaitingUrl;
         }
+        match self.obs_browser_monitor.active_generation() {
+            Some(generation) if self.obs_playback_confirmation == Some(generation) => {
+                BrowserSourceStatus::PlaybackConfirmed
+            }
+            Some(_) => BrowserSourceStatus::Connected,
+            None => BrowserSourceStatus::AwaitingConnection,
+        }
+    }
+
+    /// Records the operator's confirmation for the current set of live OBS sockets.
+    pub fn set_obs_playback_confirmation(
+        &mut self,
+        confirmed: bool,
+    ) -> Result<(), ObsPlaybackCheckError> {
+        self.obs_playback_confirmation = if confirmed {
+            let generation = self
+                .obs_browser_monitor
+                .active_generation()
+                .filter(|_| self.obs_browser_source.is_some())
+                .ok_or(ObsPlaybackCheckError::BrowserSourceNotConnected)?;
+            Some(generation)
+        } else {
+            None
+        };
+        let mut report = self.preflight;
+        report.obs_playback = CheckStatus::Warning;
+        self.update_preflight(report);
+        Ok(())
     }
 
     /// Repeated copies preserve the active grant and do not disconnect an existing OBS source.

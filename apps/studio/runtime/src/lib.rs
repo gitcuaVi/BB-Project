@@ -13,7 +13,9 @@ use live_quiz_local_api::auth::{LocalAuth, LocalAuthError, LocalSessionToken};
 use live_quiz_local_api::commands::{
     CommandApi, CommandRuntime, CommandRuntimeConfig, RuntimeClock, StoreFailure, SystemClock,
 };
-use live_quiz_local_api::sync::{OverlayConnectionMonitor, StateSyncApi};
+use live_quiz_local_api::sync::{
+    OverlayConnectionGeneration, OverlayConnectionMonitor, StateSyncApi,
+};
 use live_quiz_local_api::voice::OverlayClientId;
 use live_quiz_local_api::{
     BootstrapConfig, BoundServer, OverlayAssets, Readiness, RuntimeServices,
@@ -88,6 +90,7 @@ pub struct StudioRuntime {
     control_token: LocalSessionToken,
     obs_browser_source: Option<browser_source::BrowserSourceUrl>,
     obs_browser_monitor: OverlayConnectionMonitor,
+    obs_playback_confirmation: Option<OverlayConnectionGeneration>,
     // Dropping the sender also requests shutdown if the native app drops the handle.
     stop: oneshot::Sender<()>,
     serving: JoinHandle<Result<(), RuntimeError>>,
@@ -126,6 +129,7 @@ impl StudioRuntime {
                 control_token,
                 obs_browser_source: None,
                 obs_browser_monitor,
+                obs_playback_confirmation: None,
                 stop,
                 serving,
             }),
@@ -142,7 +146,18 @@ impl StudioRuntime {
 
     /// Current checks from the Studio onboarding flow.
     pub fn preflight(&self) -> PreflightReport {
-        self.preflight
+        let mut report = self.preflight;
+        if self.obs_playback_confirmation.is_some()
+            && report.obs_playback != preflight::CheckStatus::Blocker
+        {
+            report.obs_playback = match self.browser_source_status() {
+                browser_source::BrowserSourceStatus::PlaybackConfirmed => {
+                    preflight::CheckStatus::Passed
+                }
+                _ => preflight::CheckStatus::Warning,
+            };
+        }
+        report
     }
 
     /// Publish a report from trusted native onboarding and update admission for new sessions.
