@@ -9,7 +9,7 @@ mod onboarding;
 mod pack_picker;
 
 use live_quiz_studio_runtime::preflight::{CheckStatus, VoiceAvailability};
-use live_quiz_studio_runtime::{RuntimeConfig, StudioRuntime};
+use live_quiz_studio_runtime::{RuntimeConfig, StudioMode, StudioRuntime};
 use std::{
     error::Error,
     fs::{File, OpenOptions},
@@ -159,6 +159,11 @@ fn show_preflight_report(
         CheckStatus::Warning => "Cảnh báo",
         CheckStatus::Blocker => "Cần xử lý",
     };
+    let connector_label = if app.state::<StudioMode>().is_simulator() {
+        "Nguồn thử Simulator"
+    } else {
+        "Nền tảng live"
+    };
     let voice = match report.voice {
         VoiceAvailability::Primary => "có giọng đọc",
         VoiceAvailability::FallbackOnly => "đang dùng âm thanh dự phòng",
@@ -166,7 +171,7 @@ fn show_preflight_report(
     };
     app.dialog()
         .message(format!(
-            "{heading}\n\nNền tảng live — {}\nBộ câu hỏi — {}\nGiọng đọc — {}, {voice}\nOBS và phát âm thanh — {}",
+            "{heading}\n\n{connector_label} — {}\nBộ câu hỏi — {}\nGiọng đọc — {}, {voice}\nOBS và phát âm thanh — {}",
             status(report.connector),
             status(report.game_pack),
             status(report.voice.status()),
@@ -226,15 +231,25 @@ fn build_tray(app: &App) -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
+fn studio_data_dir(app: &AppHandle) -> tauri::Result<PathBuf> {
+    app.path()
+        .app_local_data_dir()
+        .map(|root| app.state::<StudioMode>().data_dir(&root))
+}
+
 fn start_studio(app: &mut App) -> Result<(), Box<dyn Error>> {
+    let mode = *app.state::<StudioMode>();
     let data_dir = app.path().app_local_data_dir()?;
-    app.manage(StudioLog::open(&data_dir)?);
+    app.manage(StudioLog::open(&mode.data_dir(&data_dir))?);
     let overlay_dist = app.path().resource_dir()?.join("overlay");
-    let runtime = tauri::async_runtime::block_on(StudioRuntime::start(RuntimeConfig {
-        data_dir,
-        overlay_dist,
-        preferred_port: None,
-    }))?;
+    let runtime = tauri::async_runtime::block_on(StudioRuntime::start_in_mode(
+        RuntimeConfig {
+            data_dir,
+            overlay_dist,
+            preferred_port: None,
+        },
+        mode,
+    ))?;
     app.manage(StudioLifetime {
         runtime: Mutex::new(Some(runtime)),
         may_exit: AtomicBool::new(false),
@@ -248,8 +263,13 @@ fn start_studio(app: &mut App) -> Result<(), Box<dyn Error>> {
     } else {
         "Release"
     };
+    let mode_label = if mode.is_simulator() {
+        " · Simulator"
+    } else {
+        ""
+    };
     window.set_title(&format!(
-        "Live Quiz Studio {} · {profile} · {}",
+        "Live Quiz Studio {} · {profile} · {}{mode_label}",
         env!("CARGO_PKG_VERSION"),
         std::env::consts::ARCH
     ))?;
@@ -294,7 +314,16 @@ fn on_run_event(app: &AppHandle, event: RunEvent) {
 }
 
 fn main() {
+    let mode = if std::env::args_os()
+        .skip(1)
+        .any(|argument| argument == "--simulator")
+    {
+        StudioMode::Simulator
+    } else {
+        StudioMode::Live
+    };
     let builder = tauri::Builder::default()
+        .manage(mode)
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             if app.try_state::<StudioLifetime>().is_some() {
                 reveal(app);

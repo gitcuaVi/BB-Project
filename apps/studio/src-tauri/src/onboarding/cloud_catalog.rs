@@ -18,7 +18,7 @@ use std::{
     path::{Path, PathBuf},
     sync::Arc,
 };
-use tauri::{AppHandle, Manager};
+use tauri::AppHandle;
 
 pub(crate) mod download;
 
@@ -58,9 +58,7 @@ pub(crate) async fn sync_cloud_catalog_page(
 }
 
 fn catalog_data_dir(app: &AppHandle) -> Result<PathBuf, ActivationUiError> {
-    app.path()
-        .app_local_data_dir()
-        .map_err(|_| ActivationUiError::new("catalog_storage_error"))
+    crate::studio_data_dir(app).map_err(|_| ActivationUiError::new("catalog_storage_error"))
 }
 
 fn studio_release() -> Result<StudioVersion, ActivationUiError> {

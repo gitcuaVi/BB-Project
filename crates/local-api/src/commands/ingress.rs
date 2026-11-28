@@ -51,13 +51,20 @@ impl IngestOutcome {
 }
 
 impl<S: EngineStore> Worker<S> {
-    pub(crate) fn ingest(&mut self, json: &[u8]) -> IngestOutcome {
+    pub(crate) fn ingest(
+        &mut self,
+        json: &[u8],
+        required_platform: Option<Platform>,
+    ) -> IngestOutcome {
         if json.len() > MAX_EVENT_BYTES {
             return IngestOutcome::Rejected(rejection_code(IngressRejection::PayloadTooLarge));
         }
         let Ok(event) = serde_json::from_slice::<PlatformEvent>(json) else {
             return IngestOutcome::Rejected(rejection_code(IngressRejection::InvalidEvent));
         };
+        if required_platform.is_some_and(|platform| platform != event.platform()) {
+            return IngestOutcome::Rejected(rejection_code(IngressRejection::WrongSource));
+        }
         let Some(session) = self
             .engine
             .snapshot()

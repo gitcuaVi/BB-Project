@@ -56,6 +56,7 @@ ADR đã chấp nhận:
 - [0045 — Studio kiểm kết nối Browser Source qua state sync](./0045-studio-obs-browser-source-connection.md)
 - [0046 — Studio thử hình và âm trên một Browser Source tạm](./0046-studio-obs-diagnostics-page.md)
 - [0047 — Studio gắn xác nhận playback với đợt kết nối OBS](./0047-studio-obs-playback-confirmation.md)
+- [0048 — Studio dành một hồ sơ dữ liệu riêng cho Simulator](./0048-studio-simulator-profile.md)
 
 ## Tài liệu liên quan
 

@@ -49,7 +49,11 @@ async fn ingest(State(api): State<Option<EventIngressApi>>, request: Request) ->
         Ok(body) => body,
         Err(status) => return status.into_response(),
     };
-    match api.engine.ingest(body.to_vec()).await {
+    match api
+        .engine
+        .ingest(body.to_vec(), api.required_platform)
+        .await
+    {
         Ok(outcome) => {
             let mut response = serde_json::json!({"status": outcome.status()});
             if let Some(code) = outcome.code() {

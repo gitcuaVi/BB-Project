@@ -24,7 +24,7 @@ const VOICE_QUEUE_CAPACITY: usize = 8;
 use crate::{Readiness, auth::LocalAuth};
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
 use ingress::IngestOutcome;
-use live_quiz_domain::ids::ClockEpochId;
+use live_quiz_domain::{Platform, ids::ClockEpochId};
 use live_quiz_game_engine::{
     SessionEngine, SessionTime,
     idempotency::EventDedupStore,
@@ -203,10 +203,21 @@ impl EngineHandle {
     }
 
     /// Gửi một PlatformEvent JSON (≤ 16 KiB) cho Engine ingress và chờ kết quả xử lý.
-    pub(crate) async fn ingest(&self, json: Vec<u8>) -> Result<IngestOutcome, SubmitError> {
+    pub(crate) async fn ingest(
+        &self,
+        json: Vec<u8>,
+        required_platform: Option<Platform>,
+    ) -> Result<IngestOutcome, SubmitError> {
         let (reply, receiver) = tokio::sync::oneshot::channel();
-        self.request(Request::Ingest { json, reply }, receiver)
-            .await
+        self.request(
+            Request::Ingest {
+                json,
+                required_platform,
+                reply,
+            },
+            receiver,
+        )
+        .await
     }
 
     async fn request<T>(
@@ -395,9 +406,23 @@ impl CommandApi {
 pub struct EventIngressApi {
     auth: LocalAuth,
     engine: EngineHandle,
+    required_platform: Option<Platform>,
 }
 impl EventIngressApi {
     pub fn new(auth: LocalAuth, engine: EngineHandle) -> Self {
-        Self { auth, engine }
+        Self {
+            auth,
+            engine,
+            required_platform: None,
+        }
+    }
+
+    /// Studio's isolated simulator profile admits synthetic-platform events only.
+    pub fn simulator_only(auth: LocalAuth, engine: EngineHandle) -> Self {
+        Self {
+            auth,
+            engine,
+            required_platform: Some(Platform::Simulator),
+        }
     }
 }

@@ -3,6 +3,8 @@ mod support;
 
 #[path = "lifecycle/browser_source.rs"]
 mod browser_source;
+#[path = "lifecycle/simulator.rs"]
+mod simulator;
 
 use futures_util::{SinkExt, StreamExt};
 use live_quiz_studio_runtime::preflight::{CheckStatus, PreflightReport, VoiceAvailability};

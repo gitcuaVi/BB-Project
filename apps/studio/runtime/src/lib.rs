@@ -2,6 +2,7 @@
 
 pub mod browser_source;
 pub mod device_activation;
+mod mode;
 pub mod pack_selection;
 pub mod package_cache;
 pub mod package_download;
@@ -11,7 +12,8 @@ pub mod preflight;
 use live_quiz_game_engine::SessionEngine;
 use live_quiz_local_api::auth::{LocalAuth, LocalAuthError, LocalSessionToken};
 use live_quiz_local_api::commands::{
-    CommandApi, CommandRuntime, CommandRuntimeConfig, RuntimeClock, StoreFailure, SystemClock,
+    CommandApi, CommandRuntime, CommandRuntimeConfig, EventIngressApi, RuntimeClock, StoreFailure,
+    SystemClock,
 };
 use live_quiz_local_api::sync::{
     OverlayConnectionGeneration, OverlayConnectionMonitor, StateSyncApi,
@@ -22,6 +24,7 @@ use live_quiz_local_api::{
 };
 use live_quiz_persistence_sqlite::{LocalDatabase, PersistenceError};
 use live_quiz_voice_runtime::{BreakerPolicy, ClipLibrary, FallbackSynthesizer};
+pub use mode::StudioMode;
 use preflight::{PreflightReport, VoiceAvailability};
 use std::error::Error;
 use std::fmt;
@@ -98,6 +101,15 @@ pub struct StudioRuntime {
 
 impl StudioRuntime {
     pub async fn start(config: RuntimeConfig) -> Result<Self, RuntimeError> {
+        Self::start_in_mode(config, StudioMode::Live).await
+    }
+
+    /// Simulator uses its own SQLite, logs and discovery beneath the supplied profile root.
+    pub async fn start_in_mode(
+        mut config: RuntimeConfig,
+        mode: StudioMode,
+    ) -> Result<Self, RuntimeError> {
+        config.data_dir = mode.data_dir(&config.data_dir);
         let (auth, control_token) = LocalAuth::generate().map_err(at("generate local grants"))?;
         let (stop, stopped) = oneshot::channel();
         let (started, address) = oneshot::channel();
@@ -110,20 +122,16 @@ impl StudioRuntime {
                 auth: auth.clone(),
                 readiness: readiness.clone(),
                 obs_browser_monitor: obs_browser_monitor.clone(),
+                mode,
             },
             started,
             stopped,
         ));
         match address.await {
-            Ok((address, has_selected_pack)) => Ok(Self {
+            Ok((address, preflight)) => Ok(Self {
                 address,
                 database_path,
-                preflight: PreflightReport::evaluate(
-                    false,
-                    has_selected_pack,
-                    VoiceAvailability::FallbackOnly,
-                    false,
-                ),
+                preflight,
                 readiness,
                 auth,
                 control_token,
@@ -187,18 +195,20 @@ struct RuntimeNetwork {
     auth: LocalAuth,
     readiness: Readiness,
     obs_browser_monitor: OverlayConnectionMonitor,
+    mode: StudioMode,
 }
 
 async fn serve_runtime(
     config: RuntimeConfig,
     network: RuntimeNetwork,
-    started: oneshot::Sender<(SocketAddr, bool)>,
+    started: oneshot::Sender<(SocketAddr, PreflightReport)>,
     stopped: oneshot::Receiver<()>,
 ) -> Result<(), RuntimeError> {
     let RuntimeNetwork {
         auth,
         readiness,
         obs_browser_monitor,
+        mode,
     } = network;
     let RuntimeConfig {
         data_dir,
@@ -251,6 +261,16 @@ async fn serve_runtime(
     .await
     .map_err(at("join Studio startup"))??;
 
+    let preflight = PreflightReport::evaluate(
+        mode.is_simulator(),
+        has_selected_pack,
+        VoiceAvailability::FallbackOnly,
+        false,
+    );
+    readiness.set_ready(preflight.can_start());
+    let events = mode
+        .is_simulator()
+        .then(|| EventIngressApi::simulator_only(auth.clone(), worker.handle()));
     let services = RuntimeServices {
         commands: Some(
             CommandApi::new(auth.clone(), worker.handle()).with_start_readiness(readiness),
@@ -260,7 +280,7 @@ async fn serve_runtime(
                 .with_overlay_monitor(obs_browser_monitor),
         ),
         voice: worker.voice_playback(auth),
-        events: None,
+        events,
     };
     let serving = match BoundServer::bind(BootstrapConfig {
         lock_path: discovery,
@@ -272,7 +292,7 @@ async fn serve_runtime(
     {
         Ok(server) => {
             // A cancelled start drops the other channels, so this still takes the shutdown path.
-            let _ = started.send((server.address(), has_selected_pack));
+            let _ = started.send((server.address(), preflight));
             server
                 .serve(async {
                     let _ = stopped.await;

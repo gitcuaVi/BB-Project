@@ -10,7 +10,7 @@ use super::{CommandRuntimeConfig, EngineStore, RuntimeClock, StoreFailure};
 use crate::Readiness;
 use crate::sync::{StateStream, build_view};
 use live_quiz_domain::RoundId;
-use live_quiz_domain::{MonotonicMs, RoundState, ids::ClockEpochId};
+use live_quiz_domain::{MonotonicMs, Platform, RoundState, ids::ClockEpochId};
 use live_quiz_game_engine::rounds::VoiceCompletion;
 use live_quiz_game_engine::{
     EngineError, SessionCommand, SessionEngine, SessionError, SessionEvent, SessionState,
@@ -49,6 +49,7 @@ pub(crate) enum Request {
     },
     Ingest {
         json: Vec<u8>,
+        required_platform: Option<Platform>,
         reply: oneshot::Sender<super::ingress::IngestOutcome>,
     },
     /// Provider thread trả audio (WAV) hoặc lỗi cho job đang generating.
@@ -338,8 +339,12 @@ impl<S: EngineStore> Worker<S> {
                     // journal, retry cùng command_id sẽ nhận `duplicate`.
                     let _ = reply.send(outcome);
                 }
-                Ok(Request::Ingest { json, reply }) => {
-                    let outcome = self.ingest(&json);
+                Ok(Request::Ingest {
+                    json,
+                    required_platform,
+                    reply,
+                }) => {
+                    let outcome = self.ingest(&json, required_platform);
                     self.publish_if_changed();
                     // Như command: caller timeout thì kết quả không còn người nhận.
                     let _ = reply.send(outcome);

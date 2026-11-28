@@ -28,6 +28,7 @@
 [08.02r](./02r-obs-browser-source-connection.md) kiểm Browser Source đã bắt tay với Local API và báo khi mất kết nối.
 [08.02s](./02s-obs-overlay-audio-test.md) sao chép URL mẫu hình và âm riêng cho scene thử trong OBS.
 [08.02t](./02t-obs-playback-preflight.md) ghi xác nhận hình và âm vào preflight trong thời gian nguồn còn kết nối.
+[08.02u](./02u-isolated-simulator-mode.md) bật nguồn Simulator trong hồ sơ thử và giữ kết nối nền tảng live theo kế hoạch 09.
 
 ## Nghiệm thu
 
