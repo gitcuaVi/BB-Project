@@ -9,6 +9,7 @@
     <script type="module" src="pack-picker.js"></script>
     <script type="module" src="cloud-catalog.js"></script>
     <script type="module" src="obs-setup.js"></script>
+    <script type="module" src="simulator-session.js"></script>
   </head>
   <body>
     <main>
@@ -36,6 +37,13 @@
         <p id="pack-feedback" role="status" hidden></p>
         <button id="pack-refresh" type="button">Làm mới danh sách</button>
         <button id="pack-next" type="button" hidden>Trang tiếp</button>
+      </section>
+      <section id="simulator-session" aria-labelledby="simulator-heading" hidden>
+        <h2 id="simulator-heading">Phiên thử Simulator</h2>
+        <p id="simulator-status" role="status"></p>
+        <button id="simulator-start" type="button" hidden>Bắt đầu phiên thử</button>
+        <button id="simulator-abort" type="button" hidden>Kết thúc phiên thử</button>
+        <p id="simulator-feedback" role="status" hidden></p>
       </section>
       <section aria-labelledby="catalog-heading">
         <h2 id="catalog-heading">Bộ câu hỏi trên Cloud</h2>

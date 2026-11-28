@@ -3,8 +3,92 @@ use live_quiz_game_engine::SessionEngine;
 use live_quiz_local_api::voice::OverlayClientId;
 use live_quiz_persistence_sqlite::LocalDatabase;
 use live_quiz_studio_runtime::StudioMode;
+use live_quiz_studio_runtime::simulator_session::SimulatorSessionError;
 use reqwest::{Client, Response, StatusCode};
 use serde_json::Value;
+
+#[tokio::test]
+async fn native_simulator_session_controls_are_idempotent_and_restore_open_sessions()
+-> support::TestResult {
+    let folder = tempfile::tempdir()?;
+    let root = folder.path();
+    support::overlay_assets(root)?;
+    let live = StudioRuntime::start(config(root)).await?;
+    assert!(live.simulator_sessions().is_none());
+    live.shutdown().await?;
+
+    let mut runtime = StudioRuntime::start_in_mode(config(root), StudioMode::Simulator).await?;
+    let controls = runtime
+        .simulator_sessions()
+        .ok_or("Simulator controls missing")?;
+    assert!(matches!(
+        controls.start().await,
+        Err(SimulatorSessionError::NoPack)
+    ));
+    drop(support::seeded_database(
+        &StudioMode::Simulator.data_dir(root),
+    )?);
+    let selected = runtime.select_pack("package-1")?;
+    assert_eq!(
+        controls.status().await?.selected_pack_title,
+        Some(selected.title)
+    );
+    let ready = runtime.preflight();
+    runtime.update_preflight(PreflightReport {
+        connector: CheckStatus::Blocker,
+        ..ready
+    });
+    assert!(matches!(
+        controls.start().await,
+        Err(SimulatorSessionError::Command(
+            live_quiz_local_api::commands::NativeSessionError::PreflightBlocked
+        ))
+    ));
+    runtime.update_preflight(ready);
+    let first = controls
+        .start()
+        .await?
+        .session_id
+        .ok_or("Simulator session not started")?;
+    assert_eq!(
+        controls.start().await?.session_id.as_deref(),
+        Some(first.as_str())
+    );
+    assert!(matches!(
+        controls.abort("older-session").await,
+        Err(SimulatorSessionError::SessionChanged)
+    ));
+    runtime.shutdown().await?;
+
+    let restarted = StudioRuntime::start_in_mode(config(root), StudioMode::Simulator).await?;
+    let controls = restarted
+        .simulator_sessions()
+        .ok_or("Simulator controls missing after restart")?;
+    assert_eq!(
+        controls.status().await?.session_id.as_deref(),
+        Some(first.as_str())
+    );
+    for _ in 0..2 {
+        assert!(controls.abort(&first).await?.session_id.is_none());
+    }
+    let second = controls
+        .start()
+        .await?
+        .session_id
+        .ok_or("second Simulator session missing")?;
+    assert_ne!(first, second);
+    assert!(matches!(
+        controls.abort(&first).await,
+        Err(SimulatorSessionError::SessionChanged)
+    ));
+    assert_eq!(
+        controls.status().await?.session_id.as_deref(),
+        Some(second.as_str())
+    );
+    controls.abort(&second).await?;
+    restarted.shutdown().await?;
+    Ok(())
+}
 
 #[tokio::test]
 async fn simulator_mode_keeps_ingress_and_sessions_separate_from_live() -> support::TestResult {

@@ -4,6 +4,7 @@ mod http;
 mod ingress;
 mod mute;
 mod mute_http;
+mod native_session;
 #[cfg(test)]
 mod tests;
 mod voice_bridge;
@@ -11,6 +12,7 @@ mod wire;
 mod worker;
 
 pub(crate) use http::{event_routes, routes};
+pub use native_session::{NativeSessionControl, NativeSessionError};
 pub(crate) use wire::utc_millis as utc_text;
 
 use crate::sync::StateStream;

@@ -8,12 +8,13 @@ pub mod package_cache;
 pub mod package_download;
 pub mod package_verification;
 pub mod preflight;
+pub mod simulator_session;
 
 use live_quiz_game_engine::SessionEngine;
 use live_quiz_local_api::auth::{LocalAuth, LocalAuthError, LocalSessionToken};
 use live_quiz_local_api::commands::{
-    CommandApi, CommandRuntime, CommandRuntimeConfig, EventIngressApi, RuntimeClock, StoreFailure,
-    SystemClock,
+    CommandApi, CommandRuntime, CommandRuntimeConfig, EventIngressApi, NativeSessionControl,
+    RuntimeClock, StoreFailure, SystemClock,
 };
 use live_quiz_local_api::sync::{
     OverlayConnectionGeneration, OverlayConnectionMonitor, StateSyncApi,
@@ -94,6 +95,7 @@ pub struct StudioRuntime {
     obs_browser_source: Option<browser_source::BrowserSourceUrl>,
     obs_browser_monitor: OverlayConnectionMonitor,
     obs_playback_confirmation: Option<OverlayConnectionGeneration>,
+    simulator_control: Option<NativeSessionControl>,
     // Dropping the sender also requests shutdown if the native app drops the handle.
     stop: oneshot::Sender<()>,
     serving: JoinHandle<Result<(), RuntimeError>>,
@@ -128,7 +130,11 @@ impl StudioRuntime {
             stopped,
         ));
         match address.await {
-            Ok((address, preflight)) => Ok(Self {
+            Ok(RuntimeStarted {
+                address,
+                preflight,
+                simulator_control,
+            }) => Ok(Self {
                 address,
                 database_path,
                 preflight,
@@ -138,6 +144,7 @@ impl StudioRuntime {
                 obs_browser_source: None,
                 obs_browser_monitor,
                 obs_playback_confirmation: None,
+                simulator_control,
                 stop,
                 serving,
             }),
@@ -198,10 +205,16 @@ struct RuntimeNetwork {
     mode: StudioMode,
 }
 
+struct RuntimeStarted {
+    address: SocketAddr,
+    preflight: PreflightReport,
+    simulator_control: Option<NativeSessionControl>,
+}
+
 async fn serve_runtime(
     config: RuntimeConfig,
     network: RuntimeNetwork,
-    started: oneshot::Sender<(SocketAddr, PreflightReport)>,
+    started: oneshot::Sender<RuntimeStarted>,
     stopped: oneshot::Receiver<()>,
 ) -> Result<(), RuntimeError> {
     let RuntimeNetwork {
@@ -271,6 +284,9 @@ async fn serve_runtime(
     let events = mode
         .is_simulator()
         .then(|| EventIngressApi::simulator_only(auth.clone(), worker.handle()));
+    let simulator_control = mode
+        .is_simulator()
+        .then(|| NativeSessionControl::new(worker.handle(), readiness.clone()));
     let services = RuntimeServices {
         commands: Some(
             CommandApi::new(auth.clone(), worker.handle()).with_start_readiness(readiness),
@@ -292,7 +308,11 @@ async fn serve_runtime(
     {
         Ok(server) => {
             // A cancelled start drops the other channels, so this still takes the shutdown path.
-            let _ = started.send((server.address(), preflight));
+            let _ = started.send(RuntimeStarted {
+                address: server.address(),
+                preflight,
+                simulator_control,
+            });
             server
                 .serve(async {
                     let _ = stopped.await;

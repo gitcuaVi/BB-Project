@@ -30,6 +30,7 @@
 [08.02t](./02t-obs-playback-preflight.md) ghi xác nhận hình và âm vào preflight trong thời gian nguồn còn kết nối.
 [08.02u](./02u-isolated-simulator-mode.md) bật nguồn Simulator trong hồ sơ thử và giữ kết nối nền tảng live theo kế hoạch 09.
 [08.02v](./02v-studio-simulator-cli-round.md) kiểm Event Simulator CLI gửi một vòng thử qua runtime Studio và khôi phục điểm từ SQLite.
+[08.02w](./02w-simulator-session-controls.md) bắt đầu và kết thúc phiên thử từ cửa sổ Studio.
 
 ## Nghiệm thu
 

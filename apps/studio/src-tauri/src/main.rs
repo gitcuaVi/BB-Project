@@ -7,6 +7,8 @@ mod obs_setup;
 #[cfg(windows)]
 mod onboarding;
 mod pack_picker;
+#[cfg(windows)]
+mod simulator_session;
 
 use live_quiz_studio_runtime::preflight::{CheckStatus, VoiceAvailability};
 use live_quiz_studio_runtime::{RuntimeConfig, StudioMode, StudioRuntime};
@@ -344,7 +346,10 @@ fn main() {
             obs_setup::obs_browser_source_status,
             obs_setup::set_obs_playback_confirmation,
             pack_picker::pack_picker_page,
-            pack_picker::select_local_pack
+            pack_picker::select_local_pack,
+            simulator_session::simulator_session_status,
+            simulator_session::start_simulator_session,
+            simulator_session::abort_simulator_session
         ]);
     let app = builder
         .setup(|app| {

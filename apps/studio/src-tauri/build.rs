@@ -11,6 +11,9 @@ fn main() {
         "set_obs_playback_confirmation",
         "pack_picker_page",
         "select_local_pack",
+        "simulator_session_status",
+        "start_simulator_session",
+        "abort_simulator_session",
     ]);
     if let Err(error) =
         tauri_build::try_build(tauri_build::Attributes::new().app_manifest(manifest))

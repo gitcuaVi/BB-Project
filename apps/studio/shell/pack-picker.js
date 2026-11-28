@@ -82,6 +82,7 @@ form.addEventListener("submit", async (event) => {
     const selected = await invoke("select_local_pack", { packageId: choices.value });
     if (!isPack(selected)) throw new Error("Invalid pack selection");
     selectedStatus.textContent = `Đã chọn ${label(selected)}`;
+    window.dispatchEvent(new Event("studio-pack-selection-changed"));
   } catch (error) {
     if (error === "pack_unavailable") {
       showFeedback("Phiên bản này hiện không thể dùng cho phiên mới.");
