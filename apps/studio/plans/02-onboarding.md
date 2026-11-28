@@ -15,6 +15,7 @@
 [08.02f](./02f-verified-package-cache.md) ghi gói đã xác minh vào cache SQLite và kiểm Engine đọc lại sau reopen.
 [08.02g](./02g-resumable-package-download.md) tải manifest đã ký và tiếp tục tải từng file theo Range.
 [08.02h](./02h-cloud-catalog-page.md) đọc trang catalog Cloud và nhận diện cursor hết hạn.
+[08.02i](./02i-catalog-checkpoint.md) áp dụng trang và lưu cursor nguyên tử, giữ dấu thu hồi qua tải lại.
 
 ## Nghiệm thu
 

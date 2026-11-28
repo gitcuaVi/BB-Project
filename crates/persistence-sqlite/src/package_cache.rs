@@ -68,6 +68,7 @@ impl LocalDatabase {
             .connection
             .transaction_with_behavior(TransactionBehavior::Immediate)
             .map_err(|source| PersistenceError::sql("begin package cache write", source))?;
+        crate::catalog::check_package_install(&transaction, &package)?;
         match existing_package(&transaction, &package)? {
             ExistingPackage::Complete => return Ok(CachePackageOutcome::AlreadyCached),
             ExistingPackage::MissingAssets => {

@@ -13,6 +13,67 @@ use std::{collections::BTreeMap, error::Error};
 
 type TestResult<T = ()> = Result<T, Box<dyn Error>>;
 
+#[test]
+fn catalog_revocation_blocks_late_install_and_existing_cache() -> TestResult {
+    use live_quiz_persistence_sqlite::catalog::{
+        CatalogAction, CatalogChange, CatalogCommit, CatalogSource,
+    };
+    let fixture = Fixture::valid()?;
+    let source = CatalogSource {
+        origin: "https://catalog.test",
+        device_id: "device-1",
+    };
+    let revoked = [CatalogChange {
+        package_id: &fixture.published.package_id,
+        game_pack_id: &fixture.published.game_pack_id,
+        game_pack_version: &fixture.published.game_pack_version,
+        action: CatalogAction::Revoked,
+    }];
+    for is_already_cached in [false, true] {
+        let directory = tempfile::tempdir()?;
+        let path = directory.path().join("catalog.sqlite");
+        let mut database = LocalDatabase::open(&path)?;
+        if is_already_cached {
+            assert_eq!(fixture.cache(&mut database)?, CachePackageOutcome::Cached);
+        }
+        database.commit_catalog_page(CatalogCommit {
+            source,
+            expected_cursor: None,
+            next_cursor: "revoked",
+            changes: &revoked,
+        })?;
+        drop(database);
+        let mut database = LocalDatabase::open(&path)?;
+        assert!(matches!(
+            database.commit_catalog_page(CatalogCommit {
+                source,
+                expected_cursor: None,
+                next_cursor: "stale",
+                changes: &[]
+            }),
+            Err(PersistenceError::CatalogCursorChanged)
+        ));
+        assert!(matches!(
+            fixture.cache(&mut database),
+            Err(PackageCacheError::Persistence(
+                PersistenceError::CachedPackageConflict
+            ))
+        ));
+        assert!(matches!(
+            database.load_ready_game_pack(
+                &GamePackId::new(&fixture.published.game_pack_id)?,
+                &PackVersion::new(&fixture.published.game_pack_version)?,
+            ),
+            Err(PersistenceError::GamePackUnavailable)
+        ));
+        assert_eq!(database.catalog_cursor(source)?.as_deref(), Some("revoked"));
+        database.delete_all_local_data()?;
+        assert_eq!(database.catalog_cursor(source)?, None);
+        assert_eq!(fixture.cache(&mut database)?, CachePackageOutcome::Cached);
+    }
+    Ok(())
+}
+
 struct Fixture {
     manifest: String,
     files: BTreeMap<String, Vec<u8>>,

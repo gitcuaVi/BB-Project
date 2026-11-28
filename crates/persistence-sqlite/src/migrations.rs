@@ -1,7 +1,7 @@
 use crate::PersistenceError;
 use rusqlite::{Connection, TransactionBehavior, params};
 
-pub const LATEST_SCHEMA_VERSION: u32 = 7;
+pub const LATEST_SCHEMA_VERSION: u32 = 8;
 
 struct Migration {
     version: u32,
@@ -52,6 +52,12 @@ const MIGRATIONS: &[Migration] = &[
         name: "package_assets",
         up: include_str!("../migrations/0007_package_assets.up.sql"),
         down: include_str!("../migrations/0007_package_assets.down.sql"),
+    },
+    Migration {
+        version: 8,
+        name: "catalog_checkpoint",
+        up: include_str!("../migrations/0008_catalog_checkpoint.up.sql"),
+        down: include_str!("../migrations/0008_catalog_checkpoint.down.sql"),
     },
 ];
 

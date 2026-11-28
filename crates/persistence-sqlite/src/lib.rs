@@ -1,5 +1,6 @@
 //! Local SQLite adapter. SQL types stay here; domain owns game rules (02.01–02.04).
 
+pub mod catalog;
 mod error;
 mod event_log;
 mod idempotency;

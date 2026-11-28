@@ -106,6 +106,9 @@ impl LocalDatabase {
             .execute("DELETE FROM cloud_accounts", [])
             .map_err(|source| PersistenceError::sql("reset account metadata", source))?;
         transaction
+            .execute("DELETE FROM catalog_source", [])
+            .map_err(|source| PersistenceError::sql("reset Cloud catalog and cursors", source))?;
+        transaction
             .execute_batch(
                 "DELETE FROM app_settings; INSERT INTO app_settings(singleton) VALUES (1);",
             )

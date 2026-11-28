@@ -22,6 +22,8 @@ fn creates_every_required_table_and_repeated_migration_preserves_rows() -> TestR
         "event_log",
         "snapshots",
         "sync_checkpoints",
+        "catalog_cursors",
+        "catalog_versions",
     ] {
         assert!(
             table_exists(&database.connection, table)?,

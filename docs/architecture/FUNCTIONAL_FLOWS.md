@@ -25,8 +25,9 @@ Local API 05.01a đã có bootstrap riêng: acquire OS guard lease → bind 127.
 Streamer đăng nhập trang quản lý tài khoản và lấy mã kích hoạt. Cửa sổ Studio gửi mã một lần và tên thiết bị cho Rust, Rust đổi mã ở Cloud API và lưu cặp token theo Cloud origin trong Windows Credential Manager. [08.02d](../../apps/studio/plans/02d-device-activation-desktop.md)
 
 ```text
-Studio → Cloud manifest(cursor)
-Cloud → changed packages + checksums
+Studio → Cloud catalog changes(cursor)
+Cloud → thay đổi từng version và metadata manifest
+SQLite → commit thay đổi catalog cùng cursor của thiết bị
 Studio → download package/assets
 Studio runtime → verify checksum/signature
 Persistence → transaction activate package
@@ -36,6 +37,8 @@ Studio → cập nhật catalog local
 Không được activate package thiếu hoặc sửa published version.
 
 Gói đủ dữ liệu được ghi trong một transaction SQLite. Engine đọc từng version qua repository hiện tại. Retry của version đã lưu giữ nguyên trạng thái vòng đời. [08.02f](../../apps/studio/plans/02f-verified-package-cache.md)
+
+Catalog giữ dấu thu hồi trước hoặc sau khi tải. SQLite từ chối commit từ cursor đã cũ và kiểm dấu thu hồi lại lúc ghi gói. [08.02i](../../apps/studio/plans/02i-catalog-checkpoint.md)
 
 ## 3. Bắt đầu phiên live
 

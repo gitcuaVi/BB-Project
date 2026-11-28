@@ -8,6 +8,8 @@ Repository content/session/answer/voice sẽ được bổ sung khi consumer tư
 
 Studio 08.02f bổ sung thao tác cache gói đã xác minh. Manifest, câu hỏi và tài nguyên ghi trong một transaction IMMEDIATE, với bảng tài nguyên ở migration 7. [08.02f](../../../apps/studio/plans/02f-verified-package-cache.md)
 
+Studio 08.02i lưu change catalog và cursor cùng transaction bằng migration 8. Dấu thu hồi chặn cả gói đã cache và thao tác cài đặt đến muộn. [08.02i](../../../apps/studio/plans/02i-catalog-checkpoint.md)
+
 ## Công việc
 
 - [x] Định nghĩa `RoundResultRepository` và `RoundSettlement` phía domain, không phụ thuộc SQLite.

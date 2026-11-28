@@ -98,3 +98,140 @@ async fn gone_with_cloud_error_reports_cursor_expired() -> TestResult {
     ));
     Ok(())
 }
+
+#[tokio::test]
+async fn cursor_and_changes_rollback_together_and_retry_after_reopen() -> TestResult {
+    let scenario: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../../../../contracts/fixtures/scenarios/catalog-sync/resume-after-interrupted-page.json"
+    ))?;
+    let first = scenario["steps"][0]["response"].clone();
+    let second = scenario["steps"][1]["response"].clone();
+    let router = Router::new().route(
+        "/v1/sync/changes",
+        get(
+            move |Query(query): Query<BTreeMap<String, String>>| async move {
+                match query.get("cursor").map(String::as_str) {
+                    None => (StatusCode::OK, Json(first)),
+                    Some("cursor-0001") => (StatusCode::OK, Json(second)),
+                    _ => (StatusCode::BAD_REQUEST, Json(serde_json::Value::Null)),
+                }
+            },
+        ),
+    );
+    let server = serve(router).await?;
+    let client = PackageDownloadClient::for_origin(server.origin.clone())?;
+    let version = StudioVersion::parse("1.7.12").ok_or("Studio version")?;
+    let credentials = credentials()?;
+    let directory = tempfile::tempdir()?;
+    let database = directory.path().join("catalog.sqlite");
+    let first = client
+        .sync_catalog_page(&database, &credentials, version)
+        .await?;
+    assert_eq!(first.next_cursor.as_str(), "cursor-0001");
+    let sql = rusqlite::Connection::open(&database)?;
+    sql.execute_batch(
+        "CREATE TRIGGER interrupt_page BEFORE UPDATE ON catalog_cursors
+        BEGIN SELECT RAISE(ABORT, 'fixture interruption'); END;",
+    )?;
+    assert!(matches!(
+        client
+            .sync_catalog_page(&database, &credentials, version)
+            .await,
+        Err(CatalogError::Persistence(PersistenceError::Sqlite {
+            operation: "checkpoint catalog page",
+            ..
+        }))
+    ));
+    let cursor: String =
+        sql.query_row("SELECT cursor FROM catalog_cursors", [], |row| row.get(0))?;
+    let count: u32 = sql.query_row(
+        "SELECT count(*) FROM catalog_versions WHERE status=0",
+        [],
+        |row| row.get(0),
+    )?;
+    assert_eq!(cursor, "cursor-0001");
+    assert_eq!(count, 2);
+    sql.execute_batch("DROP TRIGGER interrupt_page")?;
+    drop(sql);
+    let second = client
+        .sync_catalog_page(&database, &credentials, version)
+        .await?;
+    assert_eq!(second.next_cursor.as_str(), "cursor-0002");
+    let sql = rusqlite::Connection::open(&database)?;
+    let statuses: (u32, u32) = sql.query_row(
+        "SELECT count(*),sum(status) FROM catalog_versions",
+        [],
+        |row| Ok((row.get(0)?, row.get(1)?)),
+    )?;
+    assert_eq!(statuses, (3, 1));
+    Ok(())
+}
+
+#[tokio::test]
+async fn expired_cursor_replays_from_start_without_resurrecting_revocation() -> TestResult {
+    let expired = fixture("cloud-api-error/valid/sync-cursor-expired.json")?;
+    let scenario: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../../../../contracts/fixtures/scenarios/catalog-sync/revoked-package-not-resurrected.json"
+    ))?;
+    let publish = scenario["steps"][0]["response"]["changes"][1].clone();
+    let mut page = scenario["steps"][0]["response"].clone();
+    page["changes"] = vec![publish].into();
+    let router = Router::new().route(
+        "/v1/sync/changes",
+        get(
+            move |Query(query): Query<BTreeMap<String, String>>| async move {
+                if query.get("cursor").map(String::as_str) == Some("expired") {
+                    (StatusCode::GONE, Json(expired))
+                } else {
+                    assert!(query.is_empty());
+                    (StatusCode::OK, Json(page))
+                }
+            },
+        ),
+    );
+    let server = serve(router).await?;
+    let client = PackageDownloadClient::for_origin(server.origin.clone())?;
+    let version = StudioVersion::parse("1.7.12").ok_or("Studio version")?;
+    let credentials = credentials()?;
+    let directory = tempfile::tempdir()?;
+    let path = directory.path().join("catalog.sqlite");
+    let mut database = LocalDatabase::open(&path)?;
+    let source = server.origin.origin().ascii_serialization();
+    database.commit_catalog_page(CatalogCommit {
+        source: CatalogSource {
+            origin: &source,
+            device_id: credentials.device_id(),
+        },
+        expected_cursor: None,
+        next_cursor: "expired",
+        changes: &[StoredChange {
+            package_id: "pkg-household-objects-1.0.0",
+            game_pack_id: "pack-household-objects",
+            game_pack_version: "1.0.0",
+            action: CatalogAction::Revoked,
+        }],
+    })?;
+    client
+        .sync_catalog_page(&path, &credentials, version)
+        .await?;
+    let sql = rusqlite::Connection::open(&path)?;
+    let status: i64 = sql.query_row("SELECT status FROM catalog_versions", [], |row| row.get(0))?;
+    assert_eq!(status, 2);
+    assert_eq!(
+        database
+            .catalog_cursor(CatalogSource {
+                origin: &source,
+                device_id: credentials.device_id()
+            })?
+            .as_deref(),
+        Some("cursor-0101")
+    );
+    assert!(matches!(
+        database.catalog_cursor(CatalogSource {
+            origin: "https://other.test",
+            device_id: credentials.device_id()
+        }),
+        Err(PersistenceError::CatalogOriginMismatch)
+    ));
+    Ok(())
+}

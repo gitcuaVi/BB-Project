@@ -45,6 +45,7 @@ ADR đã chấp nhận:
 - [0034 — Xác minh content package trong Studio runtime](./0034-studio-package-verification.md)
 - [0035 — Cache nguyên tử cho content package](./0035-verified-package-cache.md)
 - [0036 — Tải tài nguyên theo manifest đã ký](./0036-resumable-package-download.md)
+- [0037 — Cursor và trạng thái catalog commit cùng nhau](./0037-durable-catalog-checkpoint.md)
 
 ## Tài liệu liên quan
 

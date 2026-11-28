@@ -9,6 +9,9 @@ pub enum PersistenceError {
     SessionConflict,
     GamePackUnavailable,
     CachedPackageConflict,
+    CatalogConflict,
+    CatalogOriginMismatch,
+    CatalogCursorChanged,
     InvalidCachedPackage,
     SessionLifecycle {
         source: live_quiz_game_engine::SessionError,
@@ -73,6 +76,14 @@ impl fmt::Display for PersistenceError {
             Self::CachedPackageConflict => formatter
                 .write_str("package conflicts with its cached identity, contents or lifecycle"),
             Self::InvalidCachedPackage => formatter.write_str("invalid package cache input"),
+            Self::CatalogConflict => formatter
+                .write_str("catalog package identity or manifest conflicts with local content"),
+            Self::CatalogOriginMismatch => {
+                formatter.write_str("local catalog belongs to a different Cloud origin")
+            }
+            Self::CatalogCursorChanged => {
+                formatter.write_str("catalog cursor changed while reading the page")
+            }
             Self::SessionLifecycle { source } => {
                 write!(formatter, "invalid session lifecycle: {source}")
             }
