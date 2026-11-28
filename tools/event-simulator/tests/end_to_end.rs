@@ -2,6 +2,8 @@
 //! Engine chấm người đúng. Dùng chung harness với integration test của Local API.
 #[path = "end_to_end/load.rs"]
 mod load;
+#[path = "end_to_end/studio.rs"]
+mod studio;
 #[path = "../../../crates/local-api/tests/support/mod.rs"]
 mod support;
 use live_quiz_event_simulator::*;

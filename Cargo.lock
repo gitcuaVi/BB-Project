@@ -903,6 +903,7 @@ dependencies = [
  "live-quiz-game-engine",
  "live-quiz-local-api",
  "live-quiz-persistence-sqlite",
+ "live-quiz-studio-runtime",
  "live-quiz-voice-runtime",
  "reqwest",
  "rusqlite",

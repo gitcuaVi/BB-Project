@@ -56,6 +56,7 @@ CLI `generate` (in JSONL) và `send <url> <scenario|fixture> [speed|fast]`:
 - Cùng seed tạo cùng event sequence: unit test so sánh toàn bộ timeline và giá trị tham chiếu của PRNG.
 - Mô phỏng được ít nhất 1.000 comment burst: test end-to-end gửi 1.200 event (burst 1.000) qua Local API vào Engine + SQLite thật. Duplicate đúng bằng số event trùng, 0 reject/backpressure, chỉ người đúng có điểm.
 - [15.03b](../../tests/plans/05-simulator-load.md) đo burst 1.000 comment trong 1,47 giây với bản release trên Windows, 100 event/giây trong đủ 60 giây và 10.000 người chơi trong một phiên.
+- [08.02v](../../apps/studio/plans/02v-studio-simulator-cli-round.md) chạy executable CLI với runtime Studio chế độ Simulator và xác minh kết quả vòng trong SQLite thử.
 - 12 test của simulator; Rust workspace 379 test đạt; fmt/Clippy `-D warnings` sạch. CI `rust` thêm path `tools/**`.
 
 Chưa có:
