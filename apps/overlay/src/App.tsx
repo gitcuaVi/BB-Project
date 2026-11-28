@@ -7,7 +7,7 @@ import { OverlayRoot } from "./components/OverlayRoot.tsx";
 import type { EffectView } from "./contract/types.ts";
 import { type EffectSchedule, admitEffects, emptySchedule, nextExpiryMs, pruneEffects } from "./effects/effectScheduler.ts";
 import { SAFE_AREA_PRESETS, STAGE_HEIGHT, STAGE_WIDTH, parseSafeAreaPreset, stageScale } from "./layout/stage.ts";
-import { type ConnectionStatus, OverlayConnection, browserSocket, overlaySocketUrl } from "./sync/connection.ts";
+import { type ConnectionStatus, OverlayConnection, browserSocket, overlayPreviewToken, overlaySocketUrl } from "./sync/connection.ts";
 import type { GameView, VoiceObservation } from "./sync/overlayState.ts";
 
 function useStageScale(): number {
@@ -44,6 +44,7 @@ function overlayCredentials(search: string): { readonly token: string | null; re
 }
 
 function createOutput(onEnded: (jobId: string) => void): AudioOutput | null {
+  if (overlayPreviewToken(window.location.hash) !== null) return null;
   const { token, clientId } = overlayCredentials(window.location.search);
   if (token === null) return null;
   const fetcher = (url: string, init: RequestInit) => window.fetch(url, init);

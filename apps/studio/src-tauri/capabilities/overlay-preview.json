@@ -1,0 +1,6 @@
+{
+  "identifier": "overlay-preview",
+  "description": "Open the dedicated read-only Overlay preview from the main Studio window.",
+  "windows": ["main"],
+  "permissions": ["allow-open-overlay-preview"]
+}

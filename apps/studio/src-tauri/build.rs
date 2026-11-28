@@ -9,6 +9,7 @@ fn main() {
         "copy_obs_diagnostics_url",
         "obs_browser_source_status",
         "set_obs_playback_confirmation",
+        "open_overlay_preview",
         "pack_picker_page",
         "select_local_pack",
         "simulator_session_status",

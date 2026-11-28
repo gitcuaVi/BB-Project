@@ -27,6 +27,8 @@ pub enum LocalRole {
     Control,
     /// OBS Browser Source: chỉ đọc state/media và gửi playback ACK.
     Overlay,
+    /// Cửa sổ xem trước của Studio: chỉ đọc state.
+    OverlayPreview,
 }
 
 /// Danh tính đã xác thực. Overlay luôn gắn với một client ID do Studio cấp.
@@ -34,12 +36,14 @@ pub enum LocalRole {
 pub enum LocalPrincipal {
     Control,
     Overlay(OverlayClientId),
+    OverlayPreview,
 }
 impl LocalPrincipal {
     pub fn role(&self) -> LocalRole {
         match self {
             Self::Control => LocalRole::Control,
             Self::Overlay(_) => LocalRole::Overlay,
+            Self::OverlayPreview => LocalRole::OverlayPreview,
         }
     }
 }
@@ -86,6 +90,7 @@ impl std::error::Error for LocalAuthError {
 struct Grants {
     by_digest: HashMap<TokenDigest, LocalPrincipal>,
     overlay_digests: HashMap<OverlayClientId, TokenDigest>,
+    preview_digest: Option<TokenDigest>,
 }
 
 /// Registry token của một lần chạy. Clone chia sẻ cùng registry.
@@ -107,7 +112,7 @@ impl LocalAuth {
         let (control, digest) = new_token()?;
         let grants = Grants {
             by_digest: HashMap::from([(digest, LocalPrincipal::Control)]),
-            overlay_digests: HashMap::new(),
+            ..Grants::default()
         };
         Ok((
             Self {
@@ -148,6 +153,19 @@ impl LocalAuth {
         true
     }
 
+    /// Cấp một credential xem state riêng, thay thế credential preview trước đó.
+    pub fn issue_overlay_preview(&self) -> Result<LocalSessionToken, LocalAuthError> {
+        let (token, digest) = new_token()?;
+        let mut grants = self.grants.write().unwrap_or_else(PoisonError::into_inner);
+        if let Some(previous) = grants.preview_digest.replace(digest) {
+            grants.by_digest.remove(&previous);
+        }
+        grants
+            .by_digest
+            .insert(digest, LocalPrincipal::OverlayPreview);
+        Ok(token)
+    }
+
     /// `None` khi token sai định dạng, không tồn tại hoặc đã bị thu hồi.
     pub fn authenticate(&self, bearer: &str) -> Option<LocalPrincipal> {
         if bearer.len() != TOKEN_CHARS {
@@ -160,10 +178,27 @@ impl LocalAuth {
 
     /// Xác thực và yêu cầu đúng role: token không hợp lệ → 401, sai role → 403.
     pub fn require(&self, bearer: &str, role: LocalRole) -> Result<LocalPrincipal, AuthRejection> {
+        self.authorize(bearer, |actual| actual == role)
+    }
+
+    pub(crate) fn require_overlay_stream(
+        &self,
+        bearer: &str,
+    ) -> Result<LocalPrincipal, AuthRejection> {
+        self.authorize(bearer, |role| {
+            matches!(role, LocalRole::Overlay | LocalRole::OverlayPreview)
+        })
+    }
+
+    fn authorize(
+        &self,
+        bearer: &str,
+        allows: impl FnOnce(LocalRole) -> bool,
+    ) -> Result<LocalPrincipal, AuthRejection> {
         let principal = self
             .authenticate(bearer)
             .ok_or(AuthRejection::Unauthenticated)?;
-        if principal.role() == role {
+        if allows(principal.role()) {
             Ok(principal)
         } else {
             Err(AuthRejection::WrongRole)
@@ -181,10 +216,7 @@ impl OverlayAuthenticator for LocalAuth {
     fn authenticate_overlay(&self, bearer: &str) -> Result<OverlayClientId, OverlayAuthRejection> {
         match self.require(bearer, LocalRole::Overlay) {
             Ok(LocalPrincipal::Overlay(client)) => Ok(client),
-            // `require` chỉ trả Ok với đúng role Overlay; nhánh Control không thể xảy ra.
-            Ok(LocalPrincipal::Control) | Err(AuthRejection::WrongRole) => {
-                Err(OverlayAuthRejection::WrongRole)
-            }
+            Ok(_) | Err(AuthRejection::WrongRole) => Err(OverlayAuthRejection::WrongRole),
             Err(AuthRejection::Unauthenticated) => Err(OverlayAuthRejection::Unauthenticated),
         }
     }

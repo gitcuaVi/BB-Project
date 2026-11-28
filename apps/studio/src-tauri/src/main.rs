@@ -6,6 +6,8 @@ mod device_vault;
 mod obs_setup;
 #[cfg(windows)]
 mod onboarding;
+#[cfg(windows)]
+mod overlay_preview;
 mod pack_picker;
 #[cfg(windows)]
 mod simulator_session;
@@ -335,6 +337,7 @@ fn main() {
     #[cfg(windows)]
     let builder = builder
         .manage(onboarding::Onboarding::from_environment())
+        .manage(overlay_preview::PreviewOpening::default())
         .invoke_handler(tauri::generate_handler![
             onboarding::activation_state,
             onboarding::activate_device,
@@ -345,6 +348,7 @@ fn main() {
             obs_setup::copy_obs_diagnostics_url,
             obs_setup::obs_browser_source_status,
             obs_setup::set_obs_playback_confirmation,
+            overlay_preview::open_overlay_preview,
             pack_picker::pack_picker_page,
             pack_picker::select_local_pack,
             simulator_session::simulator_session_status,
@@ -365,7 +369,9 @@ fn main() {
             Ok(())
         })
         .on_window_event(|window, event| {
-            if let WindowEvent::CloseRequested { api, .. } = event {
+            if window.label() == MAIN_WINDOW
+                && let WindowEvent::CloseRequested { api, .. } = event
+            {
                 api.prevent_close();
                 if let Err(error) = window.hide() {
                     log(

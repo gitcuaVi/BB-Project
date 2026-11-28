@@ -60,8 +60,12 @@ export function reconnectDelayMs(attempt: number, random: number): number {
   return Math.round(base - base * 0.2 * Math.min(Math.max(random, 0), 1));
 }
 
-export function overlaySocketUrl(location: { readonly protocol: string; readonly host: string; readonly search: string }): string | null {
-  const token = new URLSearchParams(location.search).get("token");
+export function overlayPreviewToken(hash: string): string | null {
+  return new URLSearchParams(hash.slice(1)).get("preview") || null;
+}
+
+export function overlaySocketUrl(location: Pick<Location, "protocol" | "host" | "search" | "hash">): string | null {
+  const token = overlayPreviewToken(location.hash) ?? new URLSearchParams(location.search).get("token");
   if (token === null || token.length === 0) return null;
   const scheme = location.protocol === "https:" ? "wss:" : "ws:";
   return `${scheme}//${location.host}/ws/overlay?token=${encodeURIComponent(token)}`;

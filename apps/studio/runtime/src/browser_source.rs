@@ -53,6 +53,24 @@ impl fmt::Debug for BrowserSourceUrl {
 }
 
 impl StudioRuntime {
+    /// Preview uses the same stage bundle with a credential scoped to state sync.
+    pub fn overlay_preview_url(&mut self) -> Result<&BrowserSourceUrl, RuntimeError> {
+        match &mut self.overlay_preview {
+            Some(url) => Ok(url),
+            slot => {
+                let token = self
+                    .auth
+                    .issue_overlay_preview()
+                    .map_err(at("issue overlay preview credential"))?;
+                Ok(slot.insert(BrowserSourceUrl(format!(
+                    "http://{}/overlay/#preview={}",
+                    self.address,
+                    token.expose()
+                ))))
+            }
+        }
+    }
+
     /// Address for a temporary OBS source with a test pattern and tone.
     pub fn obs_diagnostics_url(&self) -> String {
         format!("http://{}/overlay/obs-diagnostics.html", self.address)

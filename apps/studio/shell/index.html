@@ -9,11 +9,14 @@
     <script type="module" src="pack-picker.js"></script>
     <script type="module" src="cloud-catalog.js"></script>
     <script type="module" src="obs-setup.js"></script>
+    <script type="module" src="overlay-preview.js"></script>
     <script type="module" src="simulator-session.js"></script>
   </head>
   <body>
     <main>
       <h1>Live Quiz Studio</h1>
+      <button id="overlay-preview-open" type="button">Xem trước Overlay</button>
+      <p id="overlay-preview-feedback" role="status" hidden></p>
       <p class="status"><span aria-hidden="true"></span>Dịch vụ cục bộ đang chạy</p>
       <section aria-labelledby="activation-heading">
         <h2 id="activation-heading">Kích hoạt thiết bị</h2>

@@ -1,4 +1,4 @@
-//! WebSocket `/ws/overlay` (role overlay) và `/ws/control` (role control).
+//! WebSocket `/ws/overlay` (overlay hoặc preview) và `/ws/control` (control).
 //! Token qua `?token=` là ngoại lệ duy nhất (browser không đặt được header WebSocket, ADR 0022).
 use super::{
     OverlayConnectionMonitor, StateSyncApi,
@@ -72,7 +72,12 @@ fn accept(
     let Ok(Query(query)) = query else {
         return StatusCode::UNAUTHORIZED.into_response();
     };
-    let principal = match api.auth.require(&query.token, role) {
+    let authorization = if role == LocalRole::Overlay {
+        api.auth.require_overlay_stream(&query.token)
+    } else {
+        api.auth.require(&query.token, role)
+    };
+    let principal = match authorization {
         Ok(principal) => principal,
         Err(AuthRejection::Unauthenticated) => return StatusCode::UNAUTHORIZED.into_response(),
         Err(AuthRejection::WrongRole) => return StatusCode::FORBIDDEN.into_response(),

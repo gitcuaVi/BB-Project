@@ -3,6 +3,8 @@ mod support;
 
 #[path = "lifecycle/browser_source.rs"]
 mod browser_source;
+#[path = "lifecycle/overlay_preview.rs"]
+mod overlay_preview;
 #[path = "lifecycle/simulator.rs"]
 mod simulator;
 

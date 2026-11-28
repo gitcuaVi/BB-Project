@@ -62,10 +62,16 @@ function harness() {
 
 describe("overlay connection", () => {
   it("builds the socket URL from the overlay token and refuses to connect without one", () => {
-    expect(overlaySocketUrl({ protocol: "http:", host: "127.0.0.1:17860", search: "?token=a b" })).toBe(
+    expect(overlaySocketUrl({ protocol: "http:", host: "127.0.0.1:17860", search: "?token=a b", hash: "" })).toBe(
       "ws://127.0.0.1:17860/ws/overlay?token=a%20b",
     );
-    expect(overlaySocketUrl({ protocol: "http:", host: "127.0.0.1:17860", search: "" })).toBeNull();
+    expect(overlaySocketUrl({ protocol: "http:", host: "127.0.0.1:17860", search: "", hash: "" })).toBeNull();
+  });
+
+  it("connects a preview using its fragment credential", () => {
+    expect(overlaySocketUrl({ protocol: "http:", host: "127.0.0.1:17860", search: "?token=obs", hash: "#preview=viewer" })).toBe(
+      "ws://127.0.0.1:17860/ws/overlay?token=viewer",
+    );
   });
 
   it("uses exponential backoff capped at 10 seconds with bounded jitter", () => {
