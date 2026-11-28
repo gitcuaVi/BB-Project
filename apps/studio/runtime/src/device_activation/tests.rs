@@ -225,3 +225,121 @@ async fn decodes_rate_limit_without_exposing_server_text() -> TestResult {
     assert!(!format!("{result:?}").contains("not retained by Studio"));
     Ok(())
 }
+
+#[tokio::test]
+async fn refresh_posts_contract_and_accepts_rotated_tokens_for_same_device() -> TestResult {
+    let expected = fixture("token-refresh-request/valid/refresh.json")?;
+    let mut issued = fixture("device-token-response/valid/studio-scopes.json")?;
+    let current = DeviceCredentials::parse(&serde_json::to_vec(&issued)?)?;
+    issued["access_token"] = "rotated-access-token-00000000000000000000".into();
+    issued["refresh_token"] = "rotated-refresh-token-0000000000000000000".into();
+    let body = issued.clone();
+    let router = Router::new().route(
+        REFRESH_PATH,
+        post(
+            move |headers: axum::http::HeaderMap,
+                  axum::Json(request): axum::Json<serde_json::Value>| async move {
+                assert!(!headers.contains_key(header::AUTHORIZATION));
+                assert_eq!(request, expected);
+                axum::Json(body)
+            },
+        ),
+    );
+    let (client, _server) = serve(router).await?;
+    let rotated = client.refresh(&current).await?;
+    assert_eq!(rotated.device_id(), current.device_id());
+    assert!(rotated.expose_access_token() == issued["access_token"]);
+    assert!(rotated.expose_refresh_token() == issued["refresh_token"]);
+    Ok(())
+}
+
+#[tokio::test]
+async fn refresh_rejects_wrong_device_or_reused_token() -> TestResult {
+    let current = fixture("device-token-response/valid/studio-scopes.json")?;
+    let credentials = DeviceCredentials::parse(&serde_json::to_vec(&current)?)?;
+    for (device, refresh) in [
+        (
+            "another-device",
+            "rotated-refresh-token-0000000000000000000",
+        ),
+        (credentials.device_id(), credentials.expose_refresh_token()),
+    ] {
+        let mut issued = current.clone();
+        issued["device_id"] = device.into();
+        issued["access_token"] = "rotated-access-token-00000000000000000000".into();
+        issued["refresh_token"] = refresh.into();
+        let (client, _server) = serve(Router::new().route(
+            REFRESH_PATH,
+            post(move || async move { axum::Json(issued) }),
+        ))
+        .await?;
+        assert!(matches!(
+            client.refresh(&credentials).await,
+            Err(RefreshError::Uncertain)
+        ));
+    }
+    Ok(())
+}
+
+#[tokio::test]
+async fn refresh_classifies_rejected_tokens_and_rate_limit() -> TestResult {
+    let current = fixture("device-token-response/valid/studio-scopes.json")?;
+    let credentials = DeviceCredentials::parse(&serde_json::to_vec(&current)?)?;
+    for (code, error) in [
+        ("device_revoked", RefreshError::DeviceRevoked),
+        ("invalid_token", RefreshError::InvalidToken),
+        ("token_expired", RefreshError::TokenExpired),
+    ] {
+        let mut body = fixture("cloud-api-error/valid/device-revoked.json")?;
+        body["error"]["code"] = code.into();
+        let (client, _server) = serve(Router::new().route(
+            REFRESH_PATH,
+            post(move || async move { (StatusCode::UNAUTHORIZED, axum::Json(body)) }),
+        ))
+        .await?;
+        assert!(matches!(client.refresh(&credentials).await, Err(actual) if actual == error));
+    }
+    let limit = fixture("cloud-api-error/valid/rate-limited.json")?;
+    let (client, _server) = serve(Router::new().route(
+        REFRESH_PATH,
+        post(move || async move { (StatusCode::TOO_MANY_REQUESTS, axum::Json(limit)) }),
+    ))
+    .await?;
+    assert!(
+        matches!(client.refresh(&credentials).await, Err(RefreshError::RateLimited { retry_after }) if retry_after == Duration::from_secs(30))
+    );
+    Ok(())
+}
+
+#[tokio::test]
+async fn refresh_does_not_resend_after_response_is_lost() -> TestResult {
+    use std::sync::{
+        Arc,
+        atomic::{AtomicUsize, Ordering},
+    };
+    let current = fixture("device-token-response/valid/studio-scopes.json")?;
+    let credentials = DeviceCredentials::parse(&serde_json::to_vec(&current)?)?;
+    let attempts = Arc::new(AtomicUsize::new(0));
+    let observed = attempts.clone();
+    let (client, _server) = serve(Router::new().route(
+        REFRESH_PATH,
+        post(move || async move {
+            observed.fetch_add(1, Ordering::Relaxed);
+            let chunks = [Err::<Vec<u8>, _>(std::io::Error::other(
+                "test response interrupted",
+            ))];
+            (
+                StatusCode::OK,
+                [(header::CONTENT_TYPE, "application/json")],
+                Body::from_stream(futures_util::stream::iter(chunks)),
+            )
+        }),
+    ))
+    .await?;
+    assert!(matches!(
+        client.refresh(&credentials).await,
+        Err(RefreshError::Uncertain)
+    ));
+    assert_eq!(attempts.load(Ordering::Relaxed), 1);
+    Ok(())
+}

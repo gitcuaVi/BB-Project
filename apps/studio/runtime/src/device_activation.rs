@@ -7,6 +7,7 @@ use std::{fmt, time::Duration};
 
 const MAX_RESPONSE_BYTES: usize = 64 * 1024;
 const ACTIVATION_PATH: &str = "/v1/devices/activate";
+const REFRESH_PATH: &str = "/v1/auth/token/refresh";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ActivationError {
@@ -51,6 +52,36 @@ impl fmt::Display for ActivationError {
 }
 
 impl std::error::Error for ActivationError {}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RefreshError {
+    InvalidToken,
+    TokenExpired,
+    DeviceRevoked,
+    RateLimited {
+        retry_after: Duration,
+    },
+    /// Cloud may have consumed the refresh token. The caller must not reuse it.
+    Uncertain,
+}
+
+impl fmt::Display for RefreshError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::InvalidToken => f.write_str("Cloud rejected the refresh token"),
+            Self::TokenExpired => f.write_str("Cloud refresh token has expired"),
+            Self::DeviceRevoked => f.write_str("Cloud revoked this device"),
+            Self::RateLimited { retry_after } => write!(
+                f,
+                "Cloud refresh is rate limited for {} seconds",
+                retry_after.as_secs()
+            ),
+            Self::Uncertain => f.write_str("Cloud refresh outcome is uncertain"),
+        }
+    }
+}
+
+impl std::error::Error for RefreshError {}
 
 #[derive(Clone)]
 pub struct DeviceActivationClient {
@@ -99,18 +130,96 @@ impl DeviceActivationClient {
         studio_version: &str,
     ) -> Result<DeviceCredentials, ActivationError> {
         let request = ActivationRequest::new(code, device_name, studio_version)?;
-        let body = serde_json::to_vec(&request).map_err(|_| ActivationError::Transport)?;
+        let response = self.post_json(self.endpoint.clone(), &request).await?;
+        decode_response(response).await
+    }
+
+    /// A refresh consumes a single-use token. The caller owns serialization and durable replacement.
+    pub async fn refresh(
+        &self,
+        current: &DeviceCredentials,
+    ) -> Result<DeviceCredentials, RefreshError> {
+        let mut endpoint = self.endpoint.clone();
+        endpoint.set_path(REFRESH_PATH);
         let response = self
-            .http
-            .post(self.endpoint.clone())
+            .post_json(
+                endpoint,
+                &RefreshRequest {
+                    schema_version: 1,
+                    device_id: current.device_id(),
+                    refresh_token: current.expose_refresh_token(),
+                },
+            )
+            .await
+            .map_err(|_| RefreshError::Uncertain)?;
+        let status = response.status();
+        if !matches!(
+            status,
+            StatusCode::OK | StatusCode::UNAUTHORIZED | StatusCode::TOO_MANY_REQUESTS
+        ) {
+            return Err(RefreshError::Uncertain);
+        }
+        let body = read_json_body(response)
+            .await
+            .map_err(|_| RefreshError::Uncertain)?;
+        if status == StatusCode::OK {
+            let next = DeviceCredentials::parse(&body).map_err(|_| RefreshError::Uncertain)?;
+            if next.device_id() != current.device_id()
+                || next.expose_refresh_token() == current.expose_refresh_token()
+                || next.expose_access_token() == current.expose_access_token()
+            {
+                return Err(RefreshError::Uncertain);
+            }
+            return Ok(next);
+        }
+        let detail = parse_cloud_error(&body).map_err(|_| RefreshError::Uncertain)?;
+        if let Some(retry_after) = detail.rate_limit(status) {
+            return Err(RefreshError::RateLimited { retry_after });
+        }
+        Err(
+            match (
+                status,
+                detail.code.as_str(),
+                detail.category.as_str(),
+                detail.is_retryable,
+                detail.retry_after_s,
+            ) {
+                (StatusCode::UNAUTHORIZED, "invalid_token", "unauthorized", false, None) => {
+                    RefreshError::InvalidToken
+                }
+                (StatusCode::UNAUTHORIZED, "token_expired", "unauthorized", false, None) => {
+                    RefreshError::TokenExpired
+                }
+                (StatusCode::UNAUTHORIZED, "device_revoked", "unauthorized", false, None) => {
+                    RefreshError::DeviceRevoked
+                }
+                _ => RefreshError::Uncertain,
+            },
+        )
+    }
+
+    async fn post_json(
+        &self,
+        endpoint: Url,
+        request: &impl Serialize,
+    ) -> Result<reqwest::Response, ActivationError> {
+        let body = serde_json::to_vec(request).map_err(|_| ActivationError::Transport)?;
+        self.http
+            .post(endpoint)
             .header(header::CONTENT_TYPE, "application/json")
             .header(header::ACCEPT, "application/json")
             .body(body)
             .send()
             .await
-            .map_err(transport_error)?;
-        decode_response(response).await
+            .map_err(transport_error)
     }
+}
+
+#[derive(Serialize)]
+struct RefreshRequest<'a> {
+    schema_version: u8,
+    device_id: &'a str,
+    refresh_token: &'a str,
 }
 
 pub(crate) fn https_origin(value: &str) -> Option<Url> {
@@ -288,8 +397,29 @@ struct CloudErrorDetail {
     retry_after_s: Option<u16>,
 }
 
+impl CloudErrorDetail {
+    fn rate_limit(&self, status: StatusCode) -> Option<Duration> {
+        match (
+            status,
+            self.code.as_str(),
+            self.category.as_str(),
+            self.is_retryable,
+            self.retry_after_s,
+        ) {
+            (
+                StatusCode::TOO_MANY_REQUESTS,
+                "rate_limited",
+                "unavailable",
+                true,
+                Some(seconds @ 1..=3600),
+            ) => Some(Duration::from_secs(u64::from(seconds))),
+            _ => None,
+        }
+    }
+}
+
 async fn decode_response(
-    mut response: reqwest::Response,
+    response: reqwest::Response,
 ) -> Result<DeviceCredentials, ActivationError> {
     let status = response.status();
     if status.is_server_error() {
@@ -308,6 +438,34 @@ async fn decode_response(
             status: status.as_u16(),
         });
     }
+    let body = read_json_body(response).await?;
+    if status == StatusCode::CREATED {
+        return DeviceCredentials::parse(&body);
+    }
+    let detail = parse_cloud_error(&body)?;
+    if let Some(retry_after) = detail.rate_limit(status) {
+        return Err(ActivationError::RateLimited { retry_after });
+    }
+    Err(
+        match (
+            status,
+            detail.code.as_str(),
+            detail.category.as_str(),
+            detail.is_retryable,
+            detail.retry_after_s,
+        ) {
+            (StatusCode::UNAUTHORIZED, "activation_code_invalid", "unauthorized", false, None) => {
+                ActivationError::CodeRejected
+            }
+            (StatusCode::CONFLICT, "studio_version_unsupported", "conflict", false, None) => {
+                ActivationError::UnsupportedStudio
+            }
+            _ => ActivationError::InvalidResponse,
+        },
+    )
+}
+
+async fn read_json_body(mut response: reqwest::Response) -> Result<Vec<u8>, ActivationError> {
     let is_json = response
         .headers()
         .get(header::CONTENT_TYPE)
@@ -328,40 +486,16 @@ async fn decode_response(
         }
         body.extend_from_slice(&chunk);
     }
-    if status == StatusCode::CREATED {
-        return DeviceCredentials::parse(&body);
-    }
+    Ok(body)
+}
+
+fn parse_cloud_error(body: &[u8]) -> Result<CloudErrorDetail, ActivationError> {
     let envelope: CloudErrorEnvelope =
-        serde_json::from_slice(&body).map_err(|_| ActivationError::InvalidResponse)?;
+        serde_json::from_slice(body).map_err(|_| ActivationError::InvalidResponse)?;
     if envelope.schema_version != 1 || !(1..=256).contains(&envelope.request_id.chars().count()) {
         return Err(ActivationError::InvalidResponse);
     }
-    Err(
-        match (
-            status,
-            envelope.error.code.as_str(),
-            envelope.error.category.as_str(),
-            envelope.error.is_retryable,
-            envelope.error.retry_after_s,
-        ) {
-            (StatusCode::UNAUTHORIZED, "activation_code_invalid", "unauthorized", false, None) => {
-                ActivationError::CodeRejected
-            }
-            (StatusCode::CONFLICT, "studio_version_unsupported", "conflict", false, None) => {
-                ActivationError::UnsupportedStudio
-            }
-            (
-                StatusCode::TOO_MANY_REQUESTS,
-                "rate_limited",
-                "unavailable",
-                true,
-                Some(seconds @ 1..=3600),
-            ) => ActivationError::RateLimited {
-                retry_after: Duration::from_secs(u64::from(seconds)),
-            },
-            _ => ActivationError::InvalidResponse,
-        },
-    )
+    Ok(envelope.error)
 }
 
 #[cfg(test)]
