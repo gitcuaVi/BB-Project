@@ -10,6 +10,8 @@ mod onboarding;
 mod overlay_preview;
 mod pack_picker;
 #[cfg(windows)]
+mod round_control;
+#[cfg(windows)]
 mod simulator_session;
 
 use live_quiz_studio_runtime::preflight::{CheckStatus, VoiceAvailability};
@@ -349,6 +351,8 @@ fn main() {
             obs_setup::obs_browser_source_status,
             obs_setup::set_obs_playback_confirmation,
             overlay_preview::open_overlay_preview,
+            round_control::round_control_status,
+            round_control::apply_round_control,
             pack_picker::pack_picker_page,
             pack_picker::select_local_pack,
             simulator_session::simulator_session_status,

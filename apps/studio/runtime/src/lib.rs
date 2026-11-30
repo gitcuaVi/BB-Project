@@ -8,13 +8,14 @@ pub mod package_cache;
 pub mod package_download;
 pub mod package_verification;
 pub mod preflight;
+pub mod round_control;
 pub mod simulator_session;
 
 use live_quiz_game_engine::SessionEngine;
 use live_quiz_local_api::auth::{LocalAuth, LocalAuthError, LocalSessionToken};
 use live_quiz_local_api::commands::{
-    CommandApi, CommandRuntime, CommandRuntimeConfig, EventIngressApi, NativeSessionControl,
-    RuntimeClock, StoreFailure, SystemClock,
+    CommandApi, CommandRuntime, CommandRuntimeConfig, EventIngressApi, NativeRoundControl,
+    NativeSessionControl, RuntimeClock, StoreFailure, SystemClock,
 };
 use live_quiz_local_api::sync::{
     OverlayConnectionGeneration, OverlayConnectionMonitor, StateSyncApi,
@@ -97,6 +98,7 @@ pub struct StudioRuntime {
     obs_browser_monitor: OverlayConnectionMonitor,
     obs_playback_confirmation: Option<OverlayConnectionGeneration>,
     simulator_control: Option<NativeSessionControl>,
+    round_control: NativeRoundControl,
     simulator_round_slot: std::sync::Arc<tokio::sync::Semaphore>,
     // Dropping the sender also requests shutdown if the native app drops the handle.
     stop: oneshot::Sender<()>,
@@ -136,6 +138,7 @@ impl StudioRuntime {
                 address,
                 preflight,
                 simulator_control,
+                round_control,
             }) => Ok(Self {
                 address,
                 database_path,
@@ -148,6 +151,7 @@ impl StudioRuntime {
                 obs_browser_monitor,
                 obs_playback_confirmation: None,
                 simulator_control,
+                round_control,
                 simulator_round_slot: std::sync::Arc::new(tokio::sync::Semaphore::new(1)),
                 stop,
                 serving,
@@ -213,6 +217,7 @@ struct RuntimeStarted {
     address: SocketAddr,
     preflight: PreflightReport,
     simulator_control: Option<NativeSessionControl>,
+    round_control: NativeRoundControl,
 }
 
 async fn serve_runtime(
@@ -291,6 +296,7 @@ async fn serve_runtime(
     let simulator_control = mode
         .is_simulator()
         .then(|| NativeSessionControl::new(worker.handle(), readiness.clone()));
+    let round_control = NativeRoundControl::new(worker.handle());
     let services = RuntimeServices {
         commands: Some(
             CommandApi::new(auth.clone(), worker.handle()).with_start_readiness(readiness),
@@ -316,6 +322,7 @@ async fn serve_runtime(
                 address: server.address(),
                 preflight,
                 simulator_control,
+                round_control,
             });
             server
                 .serve(async {

@@ -1,5 +1,7 @@
 //! Một thread duy nhất sở hữu `SessionEngine`: nhận command qua bounded queue và poll timer vòng.
 //! Engine và store blocking không bao giờ chạy trên async executor.
+use super::native_round::{NativeRoundAction, NativeRoundCursor, NativeRoundStatus};
+use super::native_session::NativeSessionError;
 use super::voice_bridge::{AnnouncingVoice, VoiceBridge};
 use super::wire::VoiceAction;
 use super::wire::{
@@ -13,8 +15,8 @@ use live_quiz_domain::{MonotonicMs, Platform, RoundState, ids::ClockEpochId};
 use live_quiz_domain::{RoundId, SessionId};
 use live_quiz_game_engine::rounds::VoiceCompletion;
 use live_quiz_game_engine::{
-    EngineError, SessionCommand, SessionEngine, SessionError, SessionEvent, SessionState,
-    SessionTime,
+    CommandId, EngineError, SessionCommand, SessionEngine, SessionError, SessionEvent,
+    SessionState, SessionTime,
     rounds::{RoundClock, RoundCommand, RoundError, RoundEvent, RoundTiming, RoundView},
 };
 use live_quiz_voice_runtime::{JobId, JobStatus, PlaybackObservation as QueueObservation};
@@ -57,6 +59,15 @@ pub(crate) enum Request {
         session_id: SessionId,
         round_id: RoundId,
         reply: oneshot::Sender<Option<RoundView>>,
+    },
+    RoundControlStatus {
+        reply: oneshot::Sender<Option<NativeRoundStatus>>,
+    },
+    RoundControlApply {
+        cursor: NativeRoundCursor,
+        action: NativeRoundAction,
+        command_id: CommandId,
+        reply: oneshot::Sender<Result<(), NativeSessionError>>,
     },
     /// Provider thread trả audio (WAV) hoặc lỗi cho job đang generating.
     VoiceGenerated {
@@ -370,6 +381,19 @@ impl<S: EngineStore> Worker<S> {
                 }) => {
                     let _ = reply.send(self.native_round(&session_id, &round_id));
                 }
+                Ok(Request::RoundControlStatus { reply }) => {
+                    let _ = reply.send(self.round_control_status());
+                }
+                Ok(Request::RoundControlApply {
+                    cursor,
+                    action,
+                    command_id,
+                    reply,
+                }) => {
+                    let result = self.apply_round_control(cursor, action, command_id);
+                    self.publish_if_changed();
+                    let _ = reply.send(result);
+                }
                 Ok(Request::VoiceGenerated { id, audio }) => {
                     let failed = self
                         .voice
@@ -396,7 +420,11 @@ impl<S: EngineStore> Worker<S> {
         self.engine
     }
 
-    fn execute(&mut self, command: ParsedCommand, start_readiness: Option<&Readiness>) -> Reply {
+    pub(super) fn execute(
+        &mut self,
+        command: ParsedCommand,
+        start_readiness: Option<&Readiness>,
+    ) -> Reply {
         let now = self.now_utc();
         if let Some((cached, result)) = self.cache.get(command.command_id.as_str()) {
             if *cached == command {

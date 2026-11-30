@@ -7,6 +7,16 @@ impl<S: SessionStore> SessionEngine<S> {
     pub fn needs_round_recovery(&self) -> bool {
         self.round.recovery_required
     }
+    /// Round identity and phase for operator controls, including during recovery.
+    pub fn round_control_state(&self) -> (RoundState, Option<&RoundId>) {
+        self.round
+            .checkpoint
+            .as_ref()
+            .map_or((RoundState::Idle, None), |round| {
+                let state = round.state();
+                (state, (state != RoundState::Idle).then(|| round.round_id()))
+            })
+    }
     pub fn round_view(&self) -> Result<Option<RoundView>, RoundError> {
         if self.round.recovery_required {
             return Err(RoundError::RecoveryRequired);

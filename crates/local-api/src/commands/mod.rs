@@ -4,6 +4,7 @@ mod http;
 mod ingress;
 mod mute;
 mod mute_http;
+mod native_round;
 mod native_session;
 #[cfg(test)]
 mod tests;
@@ -12,6 +13,9 @@ mod wire;
 mod worker;
 
 pub(crate) use http::{event_routes, routes};
+pub use native_round::{
+    NativeRoundAction, NativeRoundControl, NativeRoundCursor, NativeRoundStatus,
+};
 pub use native_session::{NativeSessionControl, NativeSessionError};
 pub(crate) use wire::utc_millis as utc_text;
 

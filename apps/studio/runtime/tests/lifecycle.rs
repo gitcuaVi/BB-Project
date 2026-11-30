@@ -5,6 +5,8 @@ mod support;
 mod browser_source;
 #[path = "lifecycle/overlay_preview.rs"]
 mod overlay_preview;
+#[path = "lifecycle/round_control.rs"]
+mod round_control;
 #[path = "lifecycle/simulator.rs"]
 mod simulator;
 

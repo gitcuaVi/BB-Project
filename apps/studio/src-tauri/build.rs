@@ -10,6 +10,8 @@ fn main() {
         "obs_browser_source_status",
         "set_obs_playback_confirmation",
         "open_overlay_preview",
+        "round_control_status",
+        "apply_round_control",
         "pack_picker_page",
         "select_local_pack",
         "simulator_session_status",

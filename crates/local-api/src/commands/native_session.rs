@@ -21,6 +21,16 @@ pub enum NativeSessionError {
     Rejected(&'static str),
 }
 
+impl NativeSessionError {
+    pub fn code(self) -> &'static str {
+        match self {
+            Self::Unavailable => "runtime_unavailable",
+            Self::PreflightBlocked => "preflight_blocked",
+            Self::Rejected(code) => code,
+        }
+    }
+}
+
 impl fmt::Display for NativeSessionError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
@@ -198,14 +208,16 @@ impl NativeSessionControl {
             )
             .await
             .map_err(|_| NativeSessionError::Unavailable)?;
-        match reply {
-            Reply::PreflightBlocked => Err(NativeSessionError::PreflightBlocked),
-            Reply::Completed { result, .. } => match result.outcome {
-                CommandOutcome::Accepted(_) => Ok(()),
-                CommandOutcome::Rejected { code, .. } => {
-                    Err(NativeSessionError::Rejected(code.code()))
-                }
-            },
-        }
+        accepted(reply)
+    }
+}
+
+pub(super) fn accepted(reply: Reply) -> Result<(), NativeSessionError> {
+    match reply {
+        Reply::PreflightBlocked => Err(NativeSessionError::PreflightBlocked),
+        Reply::Completed { result, .. } => match result.outcome {
+            CommandOutcome::Accepted(_) => Ok(()),
+            CommandOutcome::Rejected { code, .. } => Err(NativeSessionError::Rejected(code.code())),
+        },
     }
 }

@@ -60,6 +60,7 @@ ADR đã chấp nhận:
 - [0049 — Studio điều khiển phiên Simulator qua Engine worker](./0049-studio-simulator-session-control.md)
 - [0050 — Studio chạy vòng Simulator qua Engine worker](./0050-studio-simulator-round-scenario.md)
 - [0051 — Credential chỉ đọc cho cửa sổ xem trước Overlay](./0051-studio-overlay-preview.md)
+- [0052 — Kiểm vị trí vòng trong Engine worker](./0052-studio-round-controls.md)
 
 ## Tài liệu liên quan
 

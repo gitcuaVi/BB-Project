@@ -10,6 +10,7 @@
     <script type="module" src="cloud-catalog.js"></script>
     <script type="module" src="obs-setup.js"></script>
     <script type="module" src="overlay-preview.js"></script>
+    <script type="module" src="round-control.js"></script>
     <script type="module" src="simulator-session.js"></script>
   </head>
   <body>
@@ -52,6 +53,15 @@
           <button id="simulator-run" type="submit">Chạy vòng thử</button>
         </form>
         <p id="simulator-feedback" role="status" hidden></p>
+      </section>
+      <section aria-labelledby="round-control-heading">
+        <h2 id="round-control-heading">Điều khiển vòng</h2>
+        <p id="round-control-status" role="status">Đang đọc trạng thái vòng…</p>
+        <button id="round-control-prepare" type="button" disabled>Chuẩn bị câu tiếp theo</button>
+        <button id="round-control-start" type="button" disabled>Bắt đầu vòng</button>
+        <button id="round-control-close" type="button" disabled>Đóng nhận đáp án</button>
+        <button id="round-control-skip" type="button" disabled>Bỏ qua vòng</button>
+        <p id="round-control-feedback" role="status" hidden></p>
       </section>
       <section aria-labelledby="catalog-heading">
         <h2 id="catalog-heading">Bộ câu hỏi trên Cloud</h2>

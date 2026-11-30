@@ -1,7 +1,7 @@
 # 08.03 — Live control
 
 - [x] Preview overlay. [08.03a](./03a-overlay-preview.md)
-- [ ] Prepare/start/close/skip round.
+- [x] Prepare/start/close/skip round. [08.03b](./03b-round-controls.md)
 - [ ] Hiển thị participants, correct count và leaderboard.
 - [ ] Voice replay/cancel và emergency stop.
 - [ ] Confirmation cho hành động phá hủy phiên.

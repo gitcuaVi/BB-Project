@@ -1,0 +1,20 @@
+[package]
+name = "live-quiz-connector-youtube"
+version = "0.1.0"
+description = "YouTube Live chat → PlatformEvent: mapping liveChatMessage, page-token resume, error mapping. Transport/OAuth qua port."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+live-quiz-connector-core.workspace = true
+live-quiz-domain.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["rt", "macros"] }
+
+[lints]
+workspace = true
