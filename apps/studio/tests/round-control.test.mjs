@@ -5,21 +5,27 @@ import { test } from "node:test";
 const script = readFileSync(new URL("../shell/round-control.js", import.meta.url));
 let sequence = 0;
 
-function view(round_state, round_sequence, actions, needs_recovery = false) {
+const noStandings = { participants_count: 0, ranked_participants_count: 0, top: [] };
+
+function view(round_state, round_sequence, actions, needs_recovery = false, standings = noStandings) {
   return {
     cursor: { session_id: "session-1", session_revision: 1, round_sequence },
     session_state: "active",
-    round_state, actions, needs_recovery,
+    round_state, actions, needs_recovery, standings,
   };
 }
 
 async function runWindow(invoke) {
-  const elements = new Map(["status", "feedback", "prepare", "start", "close", "skip"].map((id) => [id, {
+  const ids = ["status", "feedback", "counts", "leaderboard", "prepare", "start", "close", "skip"];
+  const elements = new Map(ids.map((id) => [id, {
     hidden: true,
+    children: [],
     addEventListener(_event, callback) { this.click = callback; },
+    replaceChildren(...children) { this.children = children; },
   }]));
   const document = new EventTarget();
   document.hidden = false;
+  document.createElement = () => ({});
   document.querySelector = (selector) => elements.get(selector.slice("#round-control-".length));
   const window = {
     __TAURI__: { core: { invoke } },
@@ -54,6 +60,30 @@ test("renders Engine actions and sends only one command using the displayed curs
   window.confirm = () => false;
   await element("skip").click();
   assert.equal(calls.length, 1);
+});
+
+test("renders participants, correct count and leaderboard as inert text", async () => {
+  const standings = {
+    participants_count: 5,
+    ranked_participants_count: 2,
+    top: [
+      { rank: 1, display_name: "<b>Lan</b>", total_score: 300, correct_answers_count: 3 },
+      { rank: 2, display_name: "Minh", total_score: 100, correct_answers_count: 1 },
+    ],
+  };
+  let current = view("showing_result", 3, ["prepare"], false, standings);
+  const { window, element } = await runWindow(async () => current);
+  assert.equal(element("counts").textContent, "Người tham gia: 5 · Có câu đúng: 2");
+  const rows = element("leaderboard").children;
+  assert.deepEqual(rows.map((row) => row.value), [1, 2]);
+  assert.equal(rows[0].textContent, "<b>Lan</b> — 300 điểm, 3 câu đúng");
+  current = view("idle", 4, ["prepare"]);
+  await window.refresh();
+  assert.equal(element("leaderboard").children.length, 0);
+  current = { ...current, standings: { ...standings, top: [{ rank: 0.5 }] } };
+  await window.refresh();
+  assert.match(element("status").textContent, /Không thể đọc/);
+  assert.equal(element("counts").textContent, "");
 });
 
 test("refreshes after rejection and follows the recovery actions provided by Engine", async () => {

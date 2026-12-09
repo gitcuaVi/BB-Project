@@ -7,7 +7,7 @@ use super::{
     worker::{Request, Worker},
 };
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
-use live_quiz_domain::{RoundState, SessionId, recovery::EventSequence};
+use live_quiz_domain::{Leaderboard, RoundState, SessionId, recovery::EventSequence};
 use live_quiz_game_engine::{CommandId, SessionState};
 use serde::{Deserialize, Serialize};
 
@@ -28,6 +28,24 @@ pub enum NativeRoundAction {
     Skip,
 }
 
+/// Số dòng leaderboard hiển thị trong panel điều khiển của Studio.
+pub const NATIVE_STANDINGS_LIMIT: usize = 10;
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct NativeStandingRow {
+    pub rank: u32,
+    pub display_name: String,
+    pub total_score: u32,
+    pub correct_answers_count: u32,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct NativeStandings {
+    pub participants_count: u32,
+    pub ranked_participants_count: u32,
+    pub top: Vec<NativeStandingRow>,
+}
+
 #[derive(Debug, Serialize)]
 pub struct NativeRoundStatus {
     pub cursor: NativeRoundCursor,
@@ -35,6 +53,36 @@ pub struct NativeRoundStatus {
     pub round_state: RoundState,
     pub needs_recovery: bool,
     pub actions: Vec<NativeRoundAction>,
+    pub standings: NativeStandings,
+}
+
+fn native_standings(board: &Leaderboard) -> NativeStandings {
+    let participants_count = u32::try_from(board.participants_count()).unwrap_or(u32::MAX);
+    // `top` chỉ lỗi khi leaderboard vi phạm invariant contract; Engine đã validate khi restore,
+    // nên trạng thái hợp lệ luôn có kết quả. Lỗi hiếm gặp hiển thị như chưa có xếp hạng.
+    let Ok(view) = board.top(NATIVE_STANDINGS_LIMIT) else {
+        return NativeStandings {
+            participants_count,
+            ..NativeStandings::default()
+        };
+    };
+    NativeStandings {
+        participants_count,
+        ranked_participants_count: view.ranked_participants_count().get(),
+        top: view
+            .entries()
+            .iter()
+            .map(|entry| {
+                let standing = entry.standing();
+                NativeStandingRow {
+                    rank: entry.rank().get(),
+                    display_name: entry.participant().display_name().as_str().to_owned(),
+                    total_score: standing.total_score.get(),
+                    correct_answers_count: standing.correct_answers_count.get(),
+                }
+            })
+            .collect(),
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -121,6 +169,7 @@ impl<S: EngineStore> Worker<S> {
             round_state,
             needs_recovery,
             actions,
+            standings: native_standings(session.leaderboard),
         })
     }
 

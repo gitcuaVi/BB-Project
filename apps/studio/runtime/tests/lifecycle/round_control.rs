@@ -1,6 +1,6 @@
 use super::*;
 use live_quiz_domain::RoundState;
-use live_quiz_local_api::commands::NativeSessionError::Rejected;
+use live_quiz_local_api::commands::{NativeSessionError::Rejected, NativeStandings};
 use live_quiz_studio_runtime::StudioMode;
 use live_quiz_studio_runtime::round_control::{NativeRoundAction as Action, StudioRoundControls};
 
@@ -67,6 +67,38 @@ async fn manual_round_commands_use_engine_state_and_reject_stale_cursors() -> su
         controls.apply(accepting.cursor, Action::Close).await,
         Err(Rejected("round_control_changed"))
     );
+    runtime.shutdown().await?;
+    Ok(())
+}
+
+#[tokio::test]
+async fn status_reports_participants_and_leaderboard_after_a_scored_round() -> support::TestResult {
+    let folder = tempfile::tempdir()?;
+    let runtime = start_session(folder.path()).await?;
+    let controls = runtime.round_controls();
+    let empty = controls.status().await?.ok_or("missing idle status")?;
+    assert_eq!(empty.standings, NativeStandings::default());
+
+    let simulator = runtime
+        .simulator_sessions()
+        .ok_or("missing Simulator controls")?;
+    let session = simulator
+        .status()
+        .await?
+        .session_id
+        .ok_or("missing session")?;
+    simulator.run_round(&session, "lighter".into()).await?;
+
+    let scored = controls.status().await?.ok_or("missing scored status")?;
+    assert_eq!(scored.standings.participants_count, 1);
+    assert_eq!(scored.standings.ranked_participants_count, 1);
+    let [row] = scored.standings.top.as_slice() else {
+        return Err("expected exactly one leaderboard row".into());
+    };
+    assert_eq!(row.rank, 1);
+    assert_eq!(row.correct_answers_count, 1);
+    assert!(row.total_score > 0);
+    assert!(!row.display_name.is_empty());
     runtime.shutdown().await?;
     Ok(())
 }

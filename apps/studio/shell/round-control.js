@@ -1,6 +1,9 @@
 const status = document.querySelector("#round-control-status");
 const feedback = document.querySelector("#round-control-feedback");
+const counts = document.querySelector("#round-control-counts");
+const leaderboard = document.querySelector("#round-control-leaderboard");
 const invoke = window.__TAURI__?.core?.invoke;
+const isCount = (value) => Number.isSafeInteger(value) && value >= 0;
 const buttons = new Map(["prepare", "start", "close", "skip"].map(
   (action) => [action, document.querySelector(`#round-control-${action}`)],
 ));
@@ -31,16 +34,39 @@ function renderButtons() {
   }
 }
 
+function validStandings(standings) {
+  return isCount(standings?.participants_count) && isCount(standings.ranked_participants_count)
+    && Array.isArray(standings.top) && standings.top.every((row) => isCount(row?.rank)
+      && typeof row.display_name === "string" && isCount(row.total_score)
+      && isCount(row.correct_answers_count));
+}
+
+function renderStandings(standings) {
+  const text = standings === null ? ""
+    : `Người tham gia: ${standings.participants_count} · Có câu đúng: ${standings.ranked_participants_count}`;
+  if (counts.textContent !== text) counts.textContent = text;
+  const rows = (standings?.top ?? []).map((row) => {
+    const item = document.createElement("li");
+    item.value = row.rank;
+    // textContent keeps chat-supplied display names inert.
+    item.textContent = `${row.display_name} — ${row.total_score} điểm, ${row.correct_answers_count} câu đúng`;
+    return item;
+  });
+  leaderboard.replaceChildren(...rows);
+}
+
 function render(next) {
   if (next !== null && (!next?.cursor || typeof next.cursor.session_id !== "string"
       || !Number.isSafeInteger(next.cursor.session_revision) || next.cursor.session_revision < 1
       || !Number.isSafeInteger(next.cursor.round_sequence) || next.cursor.round_sequence < 0
       || !["active", "paused"].includes(next.session_state)
       || !Object.hasOwn(phases, next.round_state) || typeof next.needs_recovery !== "boolean"
-      || !Array.isArray(next.actions) || !next.actions.every((action) => buttons.has(action)))) {
+      || !Array.isArray(next.actions) || !next.actions.every((action) => buttons.has(action))
+      || !validStandings(next.standings))) {
     throw new Error("Invalid round control status");
   }
   view = next;
+  renderStandings(next?.standings ?? null);
   const message = next === null ? "Chưa có phiên đang mở."
     : next.needs_recovery ? "Vòng bị gián đoạn sau khi khởi động lại."
       : next.session_state === "paused" ? "Phiên đang tạm dừng." : phases[next.round_state];
@@ -63,6 +89,7 @@ async function refresh() {
   } catch {
     if (version === updateVersion) {
       view = null;
+      renderStandings(null);
       status.textContent = "Không thể đọc trạng thái vòng.";
       renderButtons();
     }
