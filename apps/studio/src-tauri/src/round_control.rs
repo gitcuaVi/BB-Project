@@ -27,6 +27,20 @@ pub(crate) async fn round_control_status(
 }
 
 #[tauri::command]
+pub(crate) async fn set_voice_mute(
+    app: AppHandle,
+    expected_revision: u64,
+    is_muted: bool,
+) -> Result<Option<NativeRoundStatus>, &'static str> {
+    let controls = controls(&app)?;
+    controls
+        .set_voice_muted(expected_revision, is_muted)
+        .await
+        .map_err(|error| error.code())?;
+    controls.status().await.map_err(|error| error.code())
+}
+
+#[tauri::command]
 pub(crate) async fn apply_round_control(
     app: AppHandle,
     cursor: NativeRoundCursor,

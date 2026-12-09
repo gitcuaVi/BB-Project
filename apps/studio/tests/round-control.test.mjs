@@ -7,19 +7,25 @@ let sequence = 0;
 
 const noStandings = { participants_count: 0, ranked_participants_count: 0, top: [] };
 
-function view(round_state, round_sequence, actions, needs_recovery = false, standings = noStandings) {
+const quietVoice = { available: true, is_muted: false, mute_revision: 0 };
+
+function view(round_state, round_sequence, actions, needs_recovery = false, standings = noStandings,
+  voice = quietVoice) {
   return {
     cursor: { session_id: "session-1", session_revision: 1, round_sequence },
     session_state: "active",
-    round_state, actions, needs_recovery, standings,
+    round_state, actions, needs_recovery, standings, voice,
   };
 }
 
 async function runWindow(invoke) {
-  const ids = ["status", "feedback", "counts", "leaderboard", "prepare", "start", "close", "skip"];
+  const ids = ["status", "feedback", "counts", "leaderboard", "prepare", "start", "close", "skip",
+    "replay_voice", "cancel_voice", "mute"];
   const elements = new Map(ids.map((id) => [id, {
     hidden: true,
     children: [],
+    attributes: {},
+    setAttribute(name, value) { this.attributes[name] = value; },
     addEventListener(_event, callback) { this.click = callback; },
     replaceChildren(...children) { this.children = children; },
   }]));
@@ -84,6 +90,58 @@ test("renders participants, correct count and leaderboard as inert text", async 
   await window.refresh();
   assert.match(element("status").textContent, /Không thể đọc/);
   assert.equal(element("counts").textContent, "");
+});
+
+test("offers voice replay and cancel only when Engine lists them and sends the shown cursor", async () => {
+  const finished = view("showing_result", 5, ["prepare", "replay_voice"]);
+  const calls = [];
+  const { element } = await runWindow(async (command, args) => {
+    if (command === "round_control_status") return finished;
+    calls.push([command, args]);
+    return view("announcing", 6, ["cancel_voice"]);
+  });
+  assert.equal(element("replay_voice").disabled, false);
+  assert.equal(element("cancel_voice").disabled, true);
+  await element("replay_voice").click();
+  assert.deepEqual(calls, [["apply_round_control", { cursor: finished.cursor, action: "replay_voice" }]]);
+  assert.equal(element("replay_voice").disabled, true);
+  assert.equal(element("cancel_voice").disabled, false);
+});
+
+test("emergency stop sends the shown mute revision once and unmutes from fresh state", async () => {
+  const calls = [];
+  let finish;
+  const { element } = await runWindow(async (command, args) => {
+    if (command === "round_control_status") {
+      return view("announcing", 2, ["cancel_voice"], false, noStandings, quietVoice);
+    }
+    calls.push([command, args]);
+    return new Promise((resolve) => { finish = resolve; });
+  });
+  assert.equal(element("mute").disabled, false);
+  assert.equal(element("mute").attributes["aria-pressed"], "false");
+  const pending = element("mute").click();
+  await element("mute").click();
+  assert.equal(element("mute").disabled, true);
+  assert.deepEqual(calls, [["set_voice_mute", { expectedRevision: 0, isMuted: true }]]);
+  finish(view("showing_result", 3, ["prepare"], false, noStandings,
+    { available: true, is_muted: true, mute_revision: 1 }));
+  await pending;
+  assert.equal(element("mute").attributes["aria-pressed"], "true");
+  assert.match(element("mute").textContent, /Bật lại/);
+  assert.match(element("status").textContent, /Giọng đọc đang bị dừng/);
+  assert.equal(element("replay_voice").disabled, true);
+});
+
+test("mute control stays disabled without a voice runtime and rejects malformed voice state", async () => {
+  let current = view("idle", 0, ["prepare"], false, noStandings,
+    { available: false, is_muted: false, mute_revision: 0 });
+  const { window, element } = await runWindow(async () => current);
+  assert.equal(element("mute").disabled, true);
+  current = view("idle", 0, ["prepare"], false, noStandings, { available: true, is_muted: "no" });
+  await window.refresh();
+  assert.match(element("status").textContent, /Không thể đọc/);
+  assert.equal(element("mute").disabled, true);
 });
 
 test("refreshes after rejection and follows the recovery actions provided by Engine", async () => {

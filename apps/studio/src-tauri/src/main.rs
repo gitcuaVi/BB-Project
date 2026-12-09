@@ -353,6 +353,7 @@ fn main() {
             overlay_preview::open_overlay_preview,
             round_control::round_control_status,
             round_control::apply_round_control,
+            round_control::set_voice_mute,
             pack_picker::pack_picker_page,
             pack_picker::select_local_pack,
             simulator_session::simulator_session_status,

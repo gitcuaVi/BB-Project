@@ -30,6 +30,18 @@ impl StudioRoundControls {
         Ok(status)
     }
 
+    /// Emergency stop không đi qua khóa vòng Simulator: phải dừng được giọng ngay cả khi
+    /// một vòng đang chạy.
+    pub async fn set_voice_muted(
+        &self,
+        expected_revision: u64,
+        is_muted: bool,
+    ) -> Result<(), NativeSessionError> {
+        self.worker
+            .set_voice_muted(expected_revision, is_muted)
+            .await
+    }
+
     pub async fn apply(
         &self,
         cursor: NativeRoundCursor,

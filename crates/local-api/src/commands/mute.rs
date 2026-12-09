@@ -64,6 +64,18 @@ pub(crate) struct MuteState {
     revision: u64,
     pub(crate) is_muted: bool,
 }
+
+impl MuteState {
+    pub(crate) fn revision(&self) -> u64 {
+        self.revision
+    }
+}
+
+impl MuteResult {
+    pub(crate) fn is_accepted(&self) -> bool {
+        matches!(self.outcome, Outcome::Accepted | Outcome::Duplicate)
+    }
+}
 #[derive(Debug, Clone, Copy, Serialize)]
 #[serde(rename_all = "snake_case")]
 enum Outcome {
@@ -109,6 +121,21 @@ impl MuteControl {
     }
     pub(crate) fn state(&self) -> MuteState {
         self.state.clone()
+    }
+    /// Lệnh native của Studio: cùng receipt/revision guard với HTTP, runtime ID lấy từ worker.
+    pub(crate) fn native_command(
+        &self,
+        command_id: CommandId,
+        expected_revision: u64,
+        is_muted: bool,
+    ) -> MuteCommand {
+        MuteCommand {
+            schema_version: 1,
+            command_id,
+            runtime_id: self.state.runtime_id.clone(),
+            expected_revision,
+            is_muted,
+        }
     }
     pub(crate) fn is_muted(&self) -> bool {
         self.state.is_muted

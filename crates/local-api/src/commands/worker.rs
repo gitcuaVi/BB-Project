@@ -69,6 +69,12 @@ pub(crate) enum Request {
         command_id: CommandId,
         reply: oneshot::Sender<Result<(), NativeSessionError>>,
     },
+    NativeSetVoiceMuted {
+        command_id: CommandId,
+        expected_revision: u64,
+        is_muted: bool,
+        reply: oneshot::Sender<Result<(), NativeSessionError>>,
+    },
     /// Provider thread trả audio (WAV) hoặc lỗi cho job đang generating.
     VoiceGenerated {
         id: JobId,
@@ -155,7 +161,7 @@ pub(crate) struct Worker<S: EngineStore> {
     pub(crate) ingress: Option<super::ingress::ActiveIngress>,
     /// Voice runtime (10.04b); `None` khi không cấu hình provider.
     pub(crate) voice: Option<VoiceBridge>,
-    mute: super::mute::MuteControl,
+    pub(super) mute: super::mute::MuteControl,
 }
 
 /// (session, revision, round_sequence, answer đã nhận, số participant) và voice view. Answer,
@@ -391,6 +397,17 @@ impl<S: EngineStore> Worker<S> {
                     reply,
                 }) => {
                     let result = self.apply_round_control(cursor, action, command_id);
+                    self.publish_if_changed();
+                    let _ = reply.send(result);
+                }
+                Ok(Request::NativeSetVoiceMuted {
+                    command_id,
+                    expected_revision,
+                    is_muted,
+                    reply,
+                }) => {
+                    let result =
+                        self.apply_native_voice_mute(command_id, expected_revision, is_muted);
                     self.publish_if_changed();
                     let _ = reply.send(result);
                 }

@@ -1,6 +1,10 @@
 {
   "identifier": "round-control",
-  "description": "Read and operate the current round from the main Studio window.",
+  "description": "Read and operate the current round and its voice from the main Studio window.",
   "windows": ["main"],
-  "permissions": ["allow-round-control-status", "allow-apply-round-control"]
+  "permissions": [
+    "allow-round-control-status",
+    "allow-apply-round-control",
+    "allow-set-voice-mute"
+  ]
 }

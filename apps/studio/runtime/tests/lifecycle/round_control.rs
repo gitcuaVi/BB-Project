@@ -103,6 +103,109 @@ async fn status_reports_participants_and_leaderboard_after_a_scored_round() -> s
     Ok(())
 }
 
+async fn announcing_round(
+    runtime: &StudioRuntime,
+) -> support::TestResult<live_quiz_studio_runtime::round_control::NativeRoundStatus> {
+    let simulator = runtime
+        .simulator_sessions()
+        .ok_or("missing Simulator controls")?;
+    let session = simulator
+        .status()
+        .await?
+        .session_id
+        .ok_or("missing session")?;
+    simulator.run_round(&session, "lighter".into()).await?;
+    let status = runtime
+        .round_controls()
+        .status()
+        .await?
+        .ok_or("missing round status")?;
+    assert_eq!(status.round_state, RoundState::Announcing);
+    Ok(status)
+}
+
+#[tokio::test]
+async fn emergency_mute_is_revision_guarded_and_hides_voice_replay() -> support::TestResult {
+    let folder = tempfile::tempdir()?;
+    let runtime = start_session(folder.path()).await?;
+    let controls = runtime.round_controls();
+    let before = announcing_round(&runtime).await?;
+    assert!(before.voice.available);
+    assert!(!before.voice.is_muted);
+    assert_eq!(before.actions, [Action::CancelVoice]);
+
+    controls
+        .set_voice_muted(before.voice.mute_revision, true)
+        .await?;
+    assert_eq!(
+        controls
+            .set_voice_muted(before.voice.mute_revision, false)
+            .await,
+        Err(Rejected("voice_mute_changed"))
+    );
+    // Muting stops the announcement; the Engine returns to showing the result.
+    let muted = controls.status().await?.ok_or("missing muted status")?;
+    assert!(muted.voice.is_muted);
+    assert_eq!(muted.voice.mute_revision, before.voice.mute_revision + 1);
+    assert_eq!(muted.round_state, RoundState::ShowingResult);
+    assert_eq!(muted.actions, [Action::Prepare]);
+    assert_eq!(
+        controls
+            .apply(muted.cursor.clone(), Action::ReplayVoice)
+            .await,
+        Err(Rejected("invalid_transition"))
+    );
+
+    controls
+        .set_voice_muted(muted.voice.mute_revision, false)
+        .await?;
+    let unmuted = controls.status().await?.ok_or("missing unmuted status")?;
+    assert_eq!(unmuted.actions, [Action::Prepare, Action::ReplayVoice]);
+    runtime.shutdown().await?;
+    Ok(())
+}
+
+#[tokio::test]
+async fn voice_replay_can_be_cancelled_and_stale_cursors_are_rejected() -> support::TestResult {
+    let folder = tempfile::tempdir()?;
+    let runtime = start_session(folder.path()).await?;
+    let controls = runtime.round_controls();
+    let first = announcing_round(&runtime).await?;
+    assert_eq!(
+        controls
+            .apply(first.cursor.clone(), Action::ReplayVoice)
+            .await,
+        Err(Rejected("invalid_transition"))
+    );
+    controls
+        .apply(first.cursor.clone(), Action::CancelVoice)
+        .await?;
+    let finished = controls.status().await?.ok_or("missing finished round")?;
+    assert_eq!(finished.round_state, RoundState::ShowingResult);
+    assert_eq!(finished.actions, [Action::Prepare, Action::ReplayVoice]);
+    assert_eq!(
+        controls.apply(first.cursor, Action::CancelVoice).await,
+        Err(Rejected("round_control_changed"))
+    );
+
+    controls
+        .apply(finished.cursor.clone(), Action::ReplayVoice)
+        .await?;
+    let replaying = controls.status().await?.ok_or("missing replay status")?;
+    assert_eq!(replaying.round_state, RoundState::Announcing);
+    assert_eq!(replaying.actions, [Action::CancelVoice]);
+    assert_eq!(
+        controls.apply(finished.cursor, Action::ReplayVoice).await,
+        Err(Rejected("round_control_changed"))
+    );
+    controls
+        .apply(replaying.cursor, Action::CancelVoice)
+        .await?;
+    let cancelled = controls.status().await?.ok_or("missing cancelled status")?;
+    assert_eq!(cancelled.round_state, RoundState::ShowingResult);
+    runtime.shutdown().await?;
+    Ok(())
+}
 async fn wait_for_accepting(
     controls: &StudioRoundControls,
 ) -> support::TestResult<live_quiz_studio_runtime::round_control::NativeRoundStatus> {

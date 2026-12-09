@@ -3,7 +3,7 @@
 use super::{
     EngineHandle, EngineStore,
     native_session::{NativeSessionError, accepted},
-    wire::{CommandAction, GameState, ParsedCommand, RoundAction},
+    wire::{CommandAction, GameState, ParsedCommand, RoundAction, VoiceAction},
     worker::{Request, Worker},
 };
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
@@ -26,6 +26,16 @@ pub enum NativeRoundAction {
     Start,
     Close,
     Skip,
+    ReplayVoice,
+    CancelVoice,
+}
+
+/// Trạng thái voice của runtime; `mute_revision` bảo vệ emergency stop khỏi thao tác cũ.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct NativeVoiceStatus {
+    pub available: bool,
+    pub is_muted: bool,
+    pub mute_revision: u64,
 }
 
 /// Số dòng leaderboard hiển thị trong panel điều khiển của Studio.
@@ -54,6 +64,13 @@ pub struct NativeRoundStatus {
     pub needs_recovery: bool,
     pub actions: Vec<NativeRoundAction>,
     pub standings: NativeStandings,
+    pub voice: NativeVoiceStatus,
+}
+
+#[derive(Clone, Copy)]
+enum Target {
+    Round(RoundAction),
+    Voice(VoiceAction),
 }
 
 fn native_standings(board: &Leaderboard) -> NativeStandings {
@@ -85,6 +102,12 @@ fn native_standings(board: &Leaderboard) -> NativeStandings {
     }
 }
 
+fn random_token() -> Result<String, NativeSessionError> {
+    let mut entropy = [0; 16];
+    getrandom::fill(&mut entropy).map_err(|_| NativeSessionError::Unavailable)?;
+    Ok(URL_SAFE_NO_PAD.encode(entropy))
+}
+
 #[derive(Debug, Clone)]
 pub struct NativeRoundControl(EngineHandle);
 
@@ -101,16 +124,36 @@ impl NativeRoundControl {
             .map_err(|_| NativeSessionError::Unavailable)
     }
 
+    /// Emergency stop/unmute. Cùng receipt và revision guard với `/control/voice-mute`.
+    pub async fn set_voice_muted(
+        &self,
+        expected_revision: u64,
+        is_muted: bool,
+    ) -> Result<(), NativeSessionError> {
+        let command_id = CommandId::new(format!("studio-mute-{}", random_token()?))
+            .map_err(|_| NativeSessionError::Unavailable)?;
+        let (reply, receiver) = tokio::sync::oneshot::channel();
+        self.0
+            .request(
+                Request::NativeSetVoiceMuted {
+                    command_id,
+                    expected_revision,
+                    is_muted,
+                    reply,
+                },
+                receiver,
+            )
+            .await
+            .map_err(|_| NativeSessionError::Unavailable)?
+    }
+
     pub async fn apply(
         &self,
         cursor: NativeRoundCursor,
         action: NativeRoundAction,
     ) -> Result<(), NativeSessionError> {
-        let mut entropy = [0; 16];
-        getrandom::fill(&mut entropy).map_err(|_| NativeSessionError::Unavailable)?;
-        let command_id =
-            CommandId::new(format!("studio-round-{}", URL_SAFE_NO_PAD.encode(entropy)))
-                .map_err(|_| NativeSessionError::Unavailable)?;
+        let command_id = CommandId::new(format!("studio-round-{}", random_token()?))
+            .map_err(|_| NativeSessionError::Unavailable)?;
         let (reply, receiver) = tokio::sync::oneshot::channel();
         self.0
             .request(
@@ -128,6 +171,27 @@ impl NativeRoundControl {
 }
 
 impl<S: EngineStore> Worker<S> {
+    fn round_has_result(&self) -> bool {
+        matches!(self.engine.round_view(), Ok(Some(round)) if round.result.is_some())
+    }
+
+    /// Mute là cài đặt runtime, không đổi game state nên không đi qua cursor vòng.
+    pub(super) fn apply_native_voice_mute(
+        &mut self,
+        command_id: CommandId,
+        expected_revision: u64,
+        is_muted: bool,
+    ) -> Result<(), NativeSessionError> {
+        let command = self
+            .mute
+            .native_command(command_id, expected_revision, is_muted);
+        if self.mute.apply(command).is_accepted() {
+            Ok(())
+        } else {
+            Err(NativeSessionError::Rejected("voice_mute_changed"))
+        }
+    }
+
     pub(super) fn round_control_status(&self) -> Option<NativeRoundStatus> {
         let session = self
             .engine
@@ -135,13 +199,26 @@ impl<S: EngineStore> Worker<S> {
             .filter(|session| !session.state.is_terminal())?;
         let (round_state, _) = self.engine.round_control_state();
         let needs_recovery = self.engine.needs_round_recovery();
+        let mute = self.mute.state();
+        let voice = NativeVoiceStatus {
+            available: self.voice.is_some(),
+            is_muted: mute.is_muted,
+            mute_revision: mute.revision(),
+        };
         let actions = if session.state != SessionState::Active {
             vec![]
         } else {
             match (round_state, needs_recovery) {
-                (RoundState::Idle | RoundState::ShowingResult, false) => {
-                    vec![NativeRoundAction::Prepare]
+                (RoundState::Idle, false) => vec![NativeRoundAction::Prepare],
+                (RoundState::ShowingResult, false) if voice.available && !voice.is_muted => {
+                    let mut actions = vec![NativeRoundAction::Prepare];
+                    if self.round_has_result() {
+                        actions.push(NativeRoundAction::ReplayVoice);
+                    }
+                    actions
                 }
+                (RoundState::ShowingResult, false) => vec![NativeRoundAction::Prepare],
+                (RoundState::Announcing, false) => vec![NativeRoundAction::CancelVoice],
                 (RoundState::Preparing, false) => {
                     vec![NativeRoundAction::Start, NativeRoundAction::Skip]
                 }
@@ -155,11 +232,12 @@ impl<S: EngineStore> Worker<S> {
                     | RoundState::Scoring,
                     _,
                 ) => vec![NativeRoundAction::Skip],
-                (RoundState::Announcing, _)
+                (RoundState::Announcing, true)
                 | (RoundState::Idle | RoundState::ShowingResult, true) => vec![],
             }
         };
         Some(NativeRoundStatus {
+            voice,
             cursor: NativeRoundCursor {
                 session_id: session.session_id.clone(),
                 session_revision: session.revision,
@@ -187,26 +265,35 @@ impl<S: EngineStore> Worker<S> {
             return Err(NativeSessionError::Rejected("invalid_transition"));
         }
         let session_id = cursor.session_id;
-        let round_action = match action {
+        let target = match action {
             NativeRoundAction::Prepare => None,
-            NativeRoundAction::Start => Some(RoundAction::Start),
-            NativeRoundAction::Close => Some(RoundAction::Close),
-            NativeRoundAction::Skip => Some(RoundAction::Skip),
+            NativeRoundAction::Start => Some(Target::Round(RoundAction::Start)),
+            NativeRoundAction::Close => Some(Target::Round(RoundAction::Close)),
+            NativeRoundAction::Skip => Some(Target::Round(RoundAction::Skip)),
+            NativeRoundAction::ReplayVoice => Some(Target::Voice(VoiceAction::Replay)),
+            NativeRoundAction::CancelVoice => Some(Target::Voice(VoiceAction::Cancel)),
         };
-        let action = match round_action {
+        let action = match target {
             None => CommandAction::PrepareRound {
                 session_id,
                 question_id: None,
             },
-            Some(action) => {
+            Some(target) => {
                 let (_, round_id) = self.engine.round_control_state();
                 let round_id = round_id
                     .cloned()
                     .ok_or(NativeSessionError::Rejected("round_control_changed"))?;
-                CommandAction::Round {
-                    session_id,
-                    round_id,
-                    action,
+                match target {
+                    Target::Round(action) => CommandAction::Round {
+                        session_id,
+                        round_id,
+                        action,
+                    },
+                    Target::Voice(action) => CommandAction::Voice {
+                        session_id,
+                        round_id,
+                        action,
+                    },
                 }
             }
         };

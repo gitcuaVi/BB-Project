@@ -12,6 +12,7 @@ fn main() {
         "open_overlay_preview",
         "round_control_status",
         "apply_round_control",
+        "set_voice_mute",
         "pack_picker_page",
         "select_local_pack",
         "simulator_session_status",

@@ -15,7 +15,7 @@ mod worker;
 pub(crate) use http::{event_routes, routes};
 pub use native_round::{
     NativeRoundAction, NativeRoundControl, NativeRoundCursor, NativeRoundStatus, NativeStandingRow,
-    NativeStandings,
+    NativeStandings, NativeVoiceStatus,
 };
 pub use native_session::{NativeSessionControl, NativeSessionError};
 pub(crate) use wire::utc_millis as utc_text;

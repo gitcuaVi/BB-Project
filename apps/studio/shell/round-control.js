@@ -4,9 +4,10 @@ const counts = document.querySelector("#round-control-counts");
 const leaderboard = document.querySelector("#round-control-leaderboard");
 const invoke = window.__TAURI__?.core?.invoke;
 const isCount = (value) => Number.isSafeInteger(value) && value >= 0;
-const buttons = new Map(["prepare", "start", "close", "skip"].map(
+const buttons = new Map(["prepare", "start", "close", "skip", "replay_voice", "cancel_voice"].map(
   (action) => [action, document.querySelector(`#round-control-${action}`)],
 ));
+const muteButton = document.querySelector("#round-control-mute");
 const phases = {
   idle: "Chưa có vòng đang chạy.",
   preparing: "Đã chuẩn bị câu hỏi.",
@@ -21,6 +22,8 @@ const errors = {
   round_control_changed: "Vòng đã thay đổi. Hãy kiểm tra trạng thái và thử lại.",
   invalid_transition: "Thao tác hiện không khả dụng.",
   round_control_busy: "Studio đang thực hiện một thao tác khác trên vòng.",
+  voice_mute_changed: "Trạng thái giọng đọc đã thay đổi. Hãy kiểm tra và thử lại.",
+  voice_unavailable: "Giọng đọc hiện không khả dụng.",
 };
 let view = null;
 let busy = false;
@@ -32,6 +35,15 @@ function renderButtons() {
   for (const [action, button] of buttons) {
     button.disabled = busy || !view?.actions.includes(action);
   }
+  const muted = view?.voice.is_muted === true;
+  muteButton.disabled = busy || !view?.voice.available;
+  muteButton.setAttribute("aria-pressed", String(muted));
+  muteButton.textContent = muted ? "Bật lại giọng đọc" : "Dừng giọng đọc khẩn cấp";
+}
+
+function validVoice(voice) {
+  return typeof voice?.available === "boolean" && typeof voice.is_muted === "boolean"
+    && isCount(voice.mute_revision);
 }
 
 function validStandings(standings) {
@@ -62,7 +74,7 @@ function render(next) {
       || !["active", "paused"].includes(next.session_state)
       || !Object.hasOwn(phases, next.round_state) || typeof next.needs_recovery !== "boolean"
       || !Array.isArray(next.actions) || !next.actions.every((action) => buttons.has(action))
-      || !validStandings(next.standings))) {
+      || !validStandings(next.standings) || !validVoice(next.voice))) {
     throw new Error("Invalid round control status");
   }
   view = next;
@@ -70,7 +82,8 @@ function render(next) {
   const message = next === null ? "Chưa có phiên đang mở."
     : next.needs_recovery ? "Vòng bị gián đoạn sau khi khởi động lại."
       : next.session_state === "paused" ? "Phiên đang tạm dừng." : phases[next.round_state];
-  if (status.textContent !== message) status.textContent = message;
+  const note = next?.voice.is_muted ? " Giọng đọc đang bị dừng." : "";
+  if (status.textContent !== message + note) status.textContent = message + note;
   renderButtons();
 }
 
@@ -103,12 +116,22 @@ async function apply(action) {
   if (busy || !view?.actions.includes(action)) return;
   if (action === "skip" && !window.confirm("Bỏ qua vòng hiện tại và hủy các câu trả lời chưa chấm?")) return;
   const cursor = view.cursor;
+  await perform(() => invoke("apply_round_control", { cursor, action }));
+}
+
+async function toggleMute() {
+  if (busy || !view?.voice.available) return;
+  const { mute_revision: expectedRevision, is_muted: muted } = view.voice;
+  await perform(() => invoke("set_voice_mute", { expectedRevision, isMuted: !muted }));
+}
+
+async function perform(call) {
   updateVersion += 1;
   busy = true;
   feedback.hidden = true;
   renderButtons();
   try {
-    render(await invoke("apply_round_control", { cursor, action }));
+    render(await call());
   } catch (error) {
     view = null;
     feedback.textContent = Object.hasOwn(errors, error) ? errors[error] : "Không thể thực hiện thao tác.";
@@ -123,6 +146,7 @@ async function apply(action) {
 for (const [action, button] of buttons) {
   button.addEventListener("click", () => apply(action));
 }
+muteButton.addEventListener("click", toggleMute);
 document.addEventListener("visibilitychange", () => {
   scheduleRefresh();
   void refresh();
