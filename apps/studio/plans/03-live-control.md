@@ -4,7 +4,7 @@
 - [x] Prepare/start/close/skip round. [08.03b](./03b-round-controls.md)
 - [x] Hiển thị participants, correct count và leaderboard. [08.03c](./03c-live-standings.md)
 - [x] Voice replay/cancel và emergency stop. [08.03d](./03d-voice-controls.md)
-- [ ] Confirmation cho hành động phá hủy phiên.
+- [x] Confirmation cho hành động phá hủy phiên. [08.03e](./03e-destructive-confirmation.md)
 
 ## Nghiệm thu
 
