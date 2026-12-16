@@ -8,6 +8,7 @@ pub mod package_cache;
 pub mod package_download;
 pub mod package_verification;
 pub mod preflight;
+pub mod redaction;
 pub mod round_control;
 pub mod secret;
 pub mod simulator_session;

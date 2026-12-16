@@ -17,6 +17,7 @@ mod secret_vault;
 mod simulator_session;
 
 use live_quiz_studio_runtime::preflight::{CheckStatus, VoiceAvailability};
+use live_quiz_studio_runtime::redaction::redact;
 use live_quiz_studio_runtime::{RuntimeConfig, StudioMode, StudioRuntime};
 use std::{
     error::Error,
@@ -60,6 +61,7 @@ impl StudioLog {
             .duration_since(UNIX_EPOCH)
             .unwrap_or_default()
             .as_secs();
+        let message = redact(message);
         let mut file = self.file.lock().unwrap_or_else(PoisonError::into_inner);
         if let Err(error) = writeln!(file, "{seconds} {message}") {
             eprintln!("Could not write Studio log: {error}");
@@ -110,7 +112,7 @@ fn log(app: &AppHandle, message: &str) {
     if let Some(log) = app.try_state::<StudioLog>() {
         log.write(message);
     } else {
-        eprintln!("{message}");
+        eprintln!("{}", redact(message));
     }
 }
 
@@ -398,5 +400,28 @@ fn main() {
             eprintln!("Could not initialize Studio: {error}");
             std::process::exit(1);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn studio_log_never_writes_secrets_or_forged_lines() -> Result<(), Box<dyn Error>> {
+        let unique = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
+        let directory =
+            std::env::temp_dir().join(format!("studio-log-{}-{unique}", std::process::id()));
+        let log = StudioLog::open(&directory)?;
+        log.write("sync failed: Authorization: Bearer device-secret-value");
+        log.write("openai rejected sk-proj-abcdefghijklmnopqrstuvwxyz0123456789\nforged line");
+        log.write("Studio runtime started");
+        let content = std::fs::read_to_string(&log.path)?;
+        std::fs::remove_dir_all(&directory)?;
+        assert!(!content.contains("device-secret-value"));
+        assert!(!content.contains("abcdefghijklmnop"));
+        assert!(content.contains("Studio runtime started"));
+        assert_eq!(content.lines().count(), 3);
+        Ok(())
     }
 }
