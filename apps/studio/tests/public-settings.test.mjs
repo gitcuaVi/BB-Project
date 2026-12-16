@@ -9,16 +9,18 @@ const stored = { audio_volume_percent: 100, raw_comment_retention_hours: 0, comp
 async function runWindow(invoke) {
   const ids = { "#settings-form": "form", "#settings-status": "status", "#settings-feedback": "feedback",
     "#settings-save": "save", "#settings-volume": "volume", "#settings-raw-retention": "raw",
-    "#settings-session-retention": "session" };
+    "#settings-session-retention": "session", "#settings-export": "export", "#settings-reset": "reset" };
   const elements = new Map(Object.values(ids).map((id) => [id, {
     hidden: true, disabled: false, value: "", textContent: "", listeners: new Map(),
     addEventListener(event, callback) { this.listeners.set(event, callback); },
   }]));
   globalThis.document = { querySelector: (selector) => elements.get(ids[selector]) };
-  globalThis.window = { __TAURI__: { core: { invoke } } };
+  const window = { __TAURI__: { core: { invoke } }, confirm: () => true };
+  globalThis.window = window;
   await import(`data:text/javascript;base64,${script.toString("base64")}#${sequence++}`);
   const element = (id) => elements.get(id);
-  return { element, submit: () => element("form").listeners.get("submit")({ preventDefault() {} }) };
+  const click = (id) => element(id).listeners.get("click")();
+  return { window, element, click, submit: () => element("form").listeners.get("submit")({ preventDefault() {} }) };
 }
 
 test("shows stored values and saves camelCase numbers once", async () => {
@@ -60,6 +62,45 @@ test("rejects non-integer input locally and reports a native rejection safely", 
   await submit();
   assert.match(element("feedback").textContent, /ngoài phạm vi/);
   assert.deepEqual(calls, ["public_settings", "save_public_settings"]);
+});
+
+test("export reports success, stays quiet on cancel and blocks other actions meanwhile", async () => {
+  const calls = [];
+  let finish;
+  const { element, click } = await runWindow(async (command) => {
+    calls.push(command);
+    if (command === "public_settings") return stored;
+    return new Promise((resolve) => { finish = resolve; });
+  });
+  const before = element("status").textContent;
+  const pending = click("export");
+  assert.equal(element("reset").disabled, true);
+  assert.equal(element("save").disabled, true);
+  await click("export");
+  finish(false);
+  await pending;
+  assert.equal(element("status").textContent, before);
+  const second = click("export");
+  finish(true);
+  await second;
+  assert.match(element("status").textContent, /không chứa khóa API/);
+  assert.deepEqual(calls, ["public_settings", "export_public_settings", "export_public_settings"]);
+});
+
+test("reset needs confirmation and renders the defaults Engine returns", async () => {
+  const calls = [];
+  const { window, element, click } = await runWindow(async (command) => {
+    calls.push(command);
+    return command === "public_settings" ? { ...stored, audio_volume_percent: 10 } : stored;
+  });
+  window.confirm = () => false;
+  await click("reset");
+  assert.deepEqual(calls, ["public_settings"]);
+  window.confirm = () => true;
+  await click("reset");
+  assert.deepEqual(calls, ["public_settings", "reset_public_settings"]);
+  assert.equal(element("volume").value, "100");
+  assert.match(element("status").textContent, /mặc định/);
 });
 
 test("a malformed native view is not rendered", async () => {

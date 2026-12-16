@@ -363,6 +363,8 @@ fn main() {
             pack_picker::select_local_pack,
             public_settings::public_settings,
             public_settings::save_public_settings,
+            public_settings::reset_public_settings,
+            public_settings::export_public_settings,
             secret_vault::secret_status,
             secret_vault::save_secret,
             secret_vault::revoke_secret,

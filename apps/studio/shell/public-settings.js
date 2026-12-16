@@ -2,6 +2,9 @@ const form = document.querySelector("#settings-form");
 const status = document.querySelector("#settings-status");
 const feedback = document.querySelector("#settings-feedback");
 const save = document.querySelector("#settings-save");
+const exportButton = document.querySelector("#settings-export");
+const reset = document.querySelector("#settings-reset");
+const actions = [save, exportButton, reset];
 const fields = {
   audio_volume_percent: document.querySelector("#settings-volume"),
   raw_comment_retention_hours: document.querySelector("#settings-raw-retention"),
@@ -11,6 +14,7 @@ const invoke = window.__TAURI__?.core?.invoke;
 const errors = {
   settings_invalid: "Giá trị nằm ngoài phạm vi cho phép.",
   settings_storage_error: "Không thể đọc hoặc lưu cài đặt.",
+  settings_export_failed: "Không thể ghi tệp cài đặt.",
   runtime_unavailable: "Studio chưa sẵn sàng.",
 };
 let busy = false;
@@ -22,21 +26,43 @@ function render(view) {
   for (const [name, input] of Object.entries(fields)) input.value = String(view[name]);
 }
 
-async function perform(call) {
-  busy = true;
-  save.disabled = true;
+function setBusy(value) {
+  busy = value;
+  for (const button of actions) button.disabled = value;
+}
+
+async function run(call, onDone) {
+  setBusy(true);
   feedback.hidden = true;
   try {
-    render(await call());
-    status.textContent = "Cài đặt đã được lưu trên máy này.";
+    onDone(await call());
   } catch (error) {
     feedback.textContent = Object.hasOwn(errors, error) ? errors[error] : "Không thể thực hiện thao tác.";
     feedback.hidden = false;
   } finally {
-    busy = false;
-    save.disabled = false;
+    setBusy(false);
   }
 }
+
+function perform(call, message = "Cài đặt đã được lưu trên máy này.") {
+  return run(call, (view) => {
+    render(view);
+    status.textContent = message;
+  });
+}
+
+exportButton.addEventListener("click", async () => {
+  if (busy) return;
+  await run(() => invoke("export_public_settings"), (saved) => {
+    if (saved === true) status.textContent = "Đã xuất cài đặt. Tệp không chứa khóa API hay token.";
+  });
+});
+
+reset.addEventListener("click", async () => {
+  if (busy) return;
+  if (!window.confirm("Khôi phục âm lượng và thời gian lưu giữ về mặc định? Khóa API, kích hoạt thiết bị và bộ câu hỏi đã chọn được giữ nguyên.")) return;
+  await perform(() => invoke("reset_public_settings"), "Đã khôi phục cài đặt mặc định.");
+});
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();

@@ -17,6 +17,8 @@ fn main() {
         "select_local_pack",
         "public_settings",
         "save_public_settings",
+        "reset_public_settings",
+        "export_public_settings",
         "secret_status",
         "save_secret",
         "revoke_secret",

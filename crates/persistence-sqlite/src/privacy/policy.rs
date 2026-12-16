@@ -33,6 +33,14 @@ impl RetentionPolicy {
             completed_session_retention_hours: completed_session_hours,
         })
     }
+    /// Column defaults from migrations 0001 and 0003.
+    pub(crate) fn default_policy() -> Self {
+        Self {
+            raw_comment_retention_hours: crate::settings::DEFAULT_RAW_COMMENT_RETENTION_HOURS,
+            completed_session_retention_hours:
+                crate::settings::DEFAULT_COMPLETED_SESSION_RETENTION_HOURS,
+        }
+    }
     pub fn raw_comment_retention_hours(self) -> u32 {
         self.raw_comment_retention_hours
     }

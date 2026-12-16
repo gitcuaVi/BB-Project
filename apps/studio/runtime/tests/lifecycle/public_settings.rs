@@ -19,6 +19,12 @@ async fn public_settings_persist_across_a_runtime_restart_with_the_engine_runnin
 
     let runtime = StudioRuntime::start(config(root)).await?;
     assert_eq!(runtime.public_settings()?, changed);
+    let export = root.join("exported-settings.json");
+    runtime.export_public_settings(&export)?;
+    let document: serde_json::Value = serde_json::from_slice(&std::fs::read(&export)?)?;
+    assert_eq!(document["settings"]["audio_volume_percent"], 20);
+    assert_eq!(runtime.reset_public_settings()?, PublicSettings::defaults());
+    assert_eq!(runtime.public_settings()?, PublicSettings::defaults());
     runtime.shutdown().await?;
     Ok(())
 }

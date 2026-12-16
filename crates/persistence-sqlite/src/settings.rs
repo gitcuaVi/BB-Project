@@ -7,9 +7,14 @@ use rusqlite::params;
 use serde::{Deserialize, Serialize};
 
 const MAX_AUDIO_VOLUME_PERCENT: u8 = 100;
+// Must match the column defaults in migrations 0001 and 0003.
+const DEFAULT_AUDIO_VOLUME_PERCENT: u8 = 100;
+pub(crate) const DEFAULT_RAW_COMMENT_RETENTION_HOURS: u32 = 0;
+pub(crate) const DEFAULT_COMPLETED_SESSION_RETENTION_HOURS: u32 = 720;
 
+/// Serialized flat, the same shape it is read from, so an export can be read back.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(try_from = "SettingsRecord")]
+#[serde(try_from = "SettingsRecord", into = "SettingsRecord")]
 pub struct PublicSettings {
     audio_volume_percent: u8,
     retention: RetentionPolicy,
@@ -38,6 +43,14 @@ impl PublicSettings {
         })
     }
 
+    /// The schema defaults.
+    pub fn defaults() -> Self {
+        Self {
+            audio_volume_percent: DEFAULT_AUDIO_VOLUME_PERCENT,
+            retention: RetentionPolicy::default_policy(),
+        }
+    }
+
     pub fn audio_volume_percent(self) -> u8 {
         self.audio_volume_percent
     }
@@ -51,12 +64,22 @@ impl PublicSettings {
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct SettingsRecord {
     audio_volume_percent: u8,
     raw_comment_retention_hours: u32,
     completed_session_retention_hours: u32,
+}
+
+impl From<PublicSettings> for SettingsRecord {
+    fn from(settings: PublicSettings) -> Self {
+        Self {
+            audio_volume_percent: settings.audio_volume_percent,
+            raw_comment_retention_hours: settings.raw_comment_retention_hours(),
+            completed_session_retention_hours: settings.completed_session_retention_hours(),
+        }
+    }
 }
 
 impl TryFrom<SettingsRecord> for PublicSettings {
@@ -111,5 +134,11 @@ impl LocalDatabase {
             });
         }
         Ok(())
+    }
+
+    /// Restores the schema defaults. Pack selection, sessions and credentials are untouched.
+    pub fn reset_public_settings(&mut self) -> Result<PublicSettings, PersistenceError> {
+        self.save_public_settings(PublicSettings::defaults())?;
+        self.public_settings()
     }
 }
