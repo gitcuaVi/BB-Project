@@ -54,7 +54,9 @@ pub fn map_transport_error(error: &TransportError) -> ConnectorError {
     };
     let mapped = ConnectorError::new(code).with_detail(format!(
         "youtube status={} reason={}",
-        error.status.map_or_else(|| "network".to_owned(), |s| s.to_string()),
+        error
+            .status
+            .map_or_else(|| "network".to_owned(), |s| s.to_string()),
         if reason.is_empty() { "none" } else { reason }
     ));
     match error.retry_after_ms {
@@ -156,70 +158,68 @@ impl<T: ChatTransport> PlatformConnector for YouTubeConnector<T> {
         std::future::ready(Ok(()))
     }
 
-    fn next_batch(&mut self) -> impl Future<Output = Result<InboundBatch, ConnectorError>> + Send {
-        async move {
-            if self.ended {
-                return Err(self.fail(ConnectorError::new(ConnectorErrorCode::LiveEnded)));
-            }
-            let Some(chat_id) = self.live_chat_id.clone() else {
-                return Err(self.fail(ConnectorError::new(ConnectorErrorCode::StreamClosed)));
-            };
-            let raw = match self
-                .transport
-                .fetch(&chat_id, self.page_token.as_deref())
-                .await
-            {
-                Ok(raw) => raw,
-                Err(error) => return Err(self.fail(map_transport_error(&error))),
-            };
-            let page: MessagePage = match serde_json::from_value(raw) {
-                Ok(page) => page,
-                // Shape đổi không tương thích: cần cập nhật connector, không retry mù.
-                Err(_) => {
-                    return Err(self.fail(
-                        ConnectorError::new(ConnectorErrorCode::PlatformChanged)
-                            .with_detail("youtube page did not match liveChatMessageListResponse"),
-                    ));
-                }
-            };
-            self.diagnostics.pages_fetched = self.diagnostics.pages_fetched.saturating_add(1);
-            self.diagnostics.suggested_poll_interval_ms = page.polling_interval_millis;
-            let mut events = Vec::with_capacity(page.items.len());
-            for message in &page.items {
-                match map_message(message) {
-                    Mapped::Event(event) => events.push(event),
-                    Mapped::ChatEnded(event) => {
-                        self.ended = true;
-                        events.push(event);
-                    }
-                    Mapped::Ignored => {
-                        self.diagnostics.messages_ignored =
-                            self.diagnostics.messages_ignored.saturating_add(1);
-                    }
-                }
-            }
-            if page.offline_at.is_some() {
-                self.ended = true;
-            }
-            self.diagnostics.events_mapped = self
-                .diagnostics
-                .events_mapped
-                .saturating_add(events.len() as u64);
-            // Token mới chỉ thay khi nền tảng cấp; giữ token cũ để retry đúng vị trí.
-            if let Some(next) = &page.next_page_token {
-                self.page_token = Some(next.clone());
-            }
-            let cursor = self
-                .page_token
-                .as_deref()
-                .and_then(|token| ResumeCursor::new(token).ok());
-            self.health = if self.ended {
-                ConnectorHealth::Disconnected
-            } else {
-                ConnectorHealth::Connected
-            };
-            Ok(InboundBatch { events, cursor })
+    async fn next_batch(&mut self) -> Result<InboundBatch, ConnectorError> {
+        if self.ended {
+            return Err(self.fail(ConnectorError::new(ConnectorErrorCode::LiveEnded)));
         }
+        let Some(chat_id) = self.live_chat_id.clone() else {
+            return Err(self.fail(ConnectorError::new(ConnectorErrorCode::StreamClosed)));
+        };
+        let raw = match self
+            .transport
+            .fetch(&chat_id, self.page_token.as_deref())
+            .await
+        {
+            Ok(raw) => raw,
+            Err(error) => return Err(self.fail(map_transport_error(&error))),
+        };
+        let page: MessagePage = match serde_json::from_value(raw) {
+            Ok(page) => page,
+            // Shape đổi không tương thích: cần cập nhật connector, không retry mù.
+            Err(_) => {
+                return Err(self.fail(
+                    ConnectorError::new(ConnectorErrorCode::PlatformChanged)
+                        .with_detail("youtube page did not match liveChatMessageListResponse"),
+                ));
+            }
+        };
+        self.diagnostics.pages_fetched = self.diagnostics.pages_fetched.saturating_add(1);
+        self.diagnostics.suggested_poll_interval_ms = page.polling_interval_millis;
+        let mut events = Vec::with_capacity(page.items.len());
+        for message in &page.items {
+            match map_message(message) {
+                Mapped::Event(event) => events.push(event),
+                Mapped::ChatEnded(event) => {
+                    self.ended = true;
+                    events.push(event);
+                }
+                Mapped::Ignored => {
+                    self.diagnostics.messages_ignored =
+                        self.diagnostics.messages_ignored.saturating_add(1);
+                }
+            }
+        }
+        if page.offline_at.is_some() {
+            self.ended = true;
+        }
+        self.diagnostics.events_mapped = self
+            .diagnostics
+            .events_mapped
+            .saturating_add(events.len() as u64);
+        // Token mới chỉ thay khi nền tảng cấp; giữ token cũ để retry đúng vị trí.
+        if let Some(next) = &page.next_page_token {
+            self.page_token = Some(next.clone());
+        }
+        let cursor = self
+            .page_token
+            .as_deref()
+            .and_then(|token| ResumeCursor::new(token).ok());
+        self.health = if self.ended {
+            ConnectorHealth::Disconnected
+        } else {
+            ConnectorHealth::Connected
+        };
+        Ok(InboundBatch { events, cursor })
     }
 
     fn disconnect(&mut self) -> impl Future<Output = ()> + Send {

@@ -1,0 +1,81 @@
+{
+  "kind": "youtube#liveChatMessageListResponse",
+  "etag": "etag-page-0",
+  "nextPageToken": "token-1",
+  "pollingIntervalMillis": 2000,
+  "pageInfo": { "totalResults": 3, "resultsPerPage": 3 },
+  "items": [
+    {
+      "kind": "youtube#liveChatMessage",
+      "etag": "etag-m1",
+      "id": "LCC.message-1",
+      "snippet": {
+        "type": "textMessageEvent",
+        "liveChatId": "chat-1",
+        "authorChannelId": "UC-channel-lan",
+        "publishedAt": "2026-12-16T10:00:00.123456+00:00",
+        "hasDisplayContent": true,
+        "displayMessage": "Hà Nội",
+        "textMessageDetails": { "messageText": "Hà Nội" }
+      },
+      "authorDetails": {
+        "channelId": "UC-channel-lan",
+        "channelUrl": "http://www.youtube.com/channel/UC-channel-lan",
+        "displayName": "Lan",
+        "profileImageUrl": "https://yt3.ggpht.com/lan.jpg",
+        "isVerified": false,
+        "isChatOwner": false,
+        "isChatSponsor": false,
+        "isChatModerator": false
+      }
+    },
+    {
+      "kind": "youtube#liveChatMessage",
+      "etag": "etag-m2",
+      "id": "LCC.message-2",
+      "snippet": {
+        "type": "superChatEvent",
+        "liveChatId": "chat-1",
+        "authorChannelId": "UC-channel-minh",
+        "publishedAt": "2026-12-16T10:00:01.000Z",
+        "hasDisplayContent": true,
+        "displayMessage": "₫50.000 from Minh",
+        "superChatDetails": {
+          "amountMicros": "50000000000",
+          "currency": "VND",
+          "amountDisplayString": "₫50.000",
+          "userComment": "",
+          "tier": 2
+        }
+      },
+      "authorDetails": {
+        "channelId": "UC-channel-minh",
+        "channelUrl": "http://www.youtube.com/channel/UC-channel-minh",
+        "displayName": "Minh",
+        "profileImageUrl": "https://yt3.ggpht.com/minh.jpg",
+        "isVerified": false,
+        "isChatOwner": false,
+        "isChatSponsor": true,
+        "isChatModerator": false
+      }
+    },
+    {
+      "kind": "youtube#liveChatMessage",
+      "etag": "etag-m3",
+      "id": "LCC.message-3",
+      "snippet": {
+        "type": "messageDeletedEvent",
+        "liveChatId": "chat-1",
+        "authorChannelId": "UC-channel-owner",
+        "publishedAt": "2026-12-16T10:00:02.000Z",
+        "hasDisplayContent": false,
+        "messageDeletedDetails": { "deletedMessageId": "LCC.message-0" }
+      },
+      "authorDetails": {
+        "channelId": "UC-channel-owner",
+        "displayName": "Kênh chủ",
+        "isChatOwner": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "kind": "youtube#liveChatMessageListResponse",
+  "etag": "etag-page-1",
+  "nextPageToken": "token-2",
+  "pollingIntervalMillis": 3000,
+  "pageInfo": { "totalResults": 3, "resultsPerPage": 3 },
+  "items": [
+    {
+      "kind": "youtube#liveChatMessage",
+      "id": "LCC.message-5",
+      "snippet": {
+        "type": "textMessageEvent",
+        "liveChatId": "chat-1",
+        "authorChannelId": "UC-channel-other-lan",
+        "publishedAt": "2026-12-16T10:00:05.000+00:00",
+        "hasDisplayContent": true,
+        "displayMessage": "hà nội",
+        "textMessageDetails": { "messageText": "hà nội" }
+      },
+      "authorDetails": {
+        "channelId": "UC-channel-other-lan",
+        "displayName": "Lan",
+        "profileImageUrl": "https://yt3.ggpht.com/other-lan.jpg"
+      }
+    },
+    {
+      "kind": "youtube#liveChatMessage",
+      "id": "LCC.message-4",
+      "snippet": {
+        "type": "textMessageEvent",
+        "liveChatId": "chat-1",
+        "authorChannelId": "UC-channel-lan",
+        "publishedAt": "2026-12-16T10:00:04.000+00:00",
+        "hasDisplayContent": true,
+        "displayMessage": "Huế",
+        "textMessageDetails": { "messageText": "Huế" }
+      },
+      "authorDetails": {
+        "channelId": "UC-channel-lan",
+        "displayName": "Lan",
+        "profileImageUrl": "https://yt3.ggpht.com/lan.jpg"
+      }
+    },
+    {
+      "kind": "youtube#liveChatMessage",
+      "id": "LCC.message-6",
+      "snippet": {
+        "type": "newSponsorEvent",
+        "liveChatId": "chat-1",
+        "authorChannelId": "UC-channel-hoa",
+        "publishedAt": "2026-12-16T10:00:06.000Z",
+        "hasDisplayContent": true,
+        "displayMessage": "Welcome to Fan!",
+        "newSponsorDetails": { "memberLevelName": "Fan", "isUpgrade": false }
+      },
+      "authorDetails": {
+        "channelId": "UC-channel-hoa",
+        "displayName": "Hoa",
+        "profileImageUrl": "https://yt3.ggpht.com/hoa.jpg",
+        "isChatSponsor": true
+      }
+    }
+  ]
+}

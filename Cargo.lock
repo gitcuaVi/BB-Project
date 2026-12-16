@@ -880,6 +880,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "live-quiz-connector-youtube"
+version = "0.1.0"
+dependencies = [
+ "live-quiz-connector-core",
+ "live-quiz-domain",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
 name = "live-quiz-contract-validator"
 version = "0.1.0"
 dependencies = [

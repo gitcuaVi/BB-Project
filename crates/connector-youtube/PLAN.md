@@ -21,14 +21,14 @@ Nhận YouTube Live chat bằng API chính thức và chuyển thành PlatformEv
 ### 09.03 — Streaming chat
 
 - [ ] Dùng `liveChatMessages.streamList`.
-- [ ] Parse text message và author details.
-- [ ] Resume bằng page token.
+- [x] Parse text message và author details. Kiểm bằng fixture ở [09.04a](./plans/04a-fixture-conformance.md).
+- [x] Resume bằng page token. Kiểm bằng fixture ở [09.04a](./plans/04a-fixture-conformance.md).
 - [ ] Reconnect/backoff/quota handling.
 
 ### 09.04 — Tests và diagnostics
 
-- [ ] Recorded fixtures.
-- [ ] Duplicate/reorder/reconnect tests.
+- [~] Recorded fixtures. Fixture theo tài liệu API đã có ([09.04a](./plans/04a-fixture-conformance.md)); bản ghi từ live thật chờ 09.01.
+- [x] Duplicate/reorder/reconnect tests. [09.04a](./plans/04a-fixture-conformance.md)
 - [ ] Health và quota UI fields.
 
 ## Nghiệm thu

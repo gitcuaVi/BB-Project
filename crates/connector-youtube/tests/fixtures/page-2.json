@@ -1,0 +1,38 @@
+{
+  "kind": "youtube#liveChatMessageListResponse",
+  "etag": "etag-page-2",
+  "nextPageToken": "token-3",
+  "pollingIntervalMillis": 2000,
+  "offlineAt": "2026-12-16T10:05:00.000+00:00",
+  "pageInfo": { "totalResults": 2, "resultsPerPage": 2 },
+  "items": [
+    {
+      "kind": "youtube#liveChatMessage",
+      "id": "LCC.message-7",
+      "snippet": {
+        "type": "textMessageEvent",
+        "liveChatId": "chat-1",
+        "authorChannelId": "UC-channel-minh",
+        "publishedAt": "2026-12-16T10:04:59.000+00:00",
+        "hasDisplayContent": true,
+        "displayMessage": "Đà Nẵng",
+        "textMessageDetails": { "messageText": "Đà Nẵng" }
+      },
+      "authorDetails": {
+        "channelId": "UC-channel-minh",
+        "displayName": "Minh",
+        "profileImageUrl": "https://yt3.ggpht.com/minh.jpg"
+      }
+    },
+    {
+      "kind": "youtube#liveChatMessage",
+      "id": "LCC.message-8",
+      "snippet": {
+        "type": "chatEndedEvent",
+        "liveChatId": "chat-1",
+        "publishedAt": "2026-12-16T10:05:00.000+00:00",
+        "hasDisplayContent": false
+      }
+    }
+  ]
+}

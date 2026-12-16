@@ -112,6 +112,15 @@ pub struct AuthorDetails {
     pub profile_image_url: Option<String>,
 }
 
+/// YouTube ghi `publishedAt` dạng `…+00:00`, còn contract chỉ nhận hậu tố `Z`; nếu không đổi thì
+/// core bỏ mọi timestamp nền tảng. Offset khác 0 giữ nguyên để core loại theo quy tắc chung.
+fn utc_timestamp(published_at: Option<&String>) -> Option<String> {
+    published_at.map(|value| match value.strip_suffix("+00:00") {
+        Some(instant) => format!("{instant}Z"),
+        None => value.clone(),
+    })
+}
+
 /// Kết quả map một message.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Mapped {
@@ -147,7 +156,10 @@ pub fn map_message(message: &Message) -> Mapped {
                 ),
                 gift_name: details
                     .and_then(|d| d.amount_display_string.clone())
-                    .map_or_else(|| "Super Chat".to_owned(), |amount| format!("Super Chat {amount}")),
+                    .map_or_else(
+                        || "Super Chat".to_owned(),
+                        |amount| format!("Super Chat {amount}"),
+                    ),
                 gift_count: 1,
             }
         }
@@ -163,7 +175,10 @@ pub fn map_message(message: &Message) -> Mapped {
                 ),
                 gift_name: details
                     .and_then(|d| d.amount_display_string.clone())
-                    .map_or_else(|| "Super Sticker".to_owned(), |amount| format!("Super Sticker {amount}")),
+                    .map_or_else(
+                        || "Super Sticker".to_owned(),
+                        |amount| format!("Super Sticker {amount}"),
+                    ),
                 gift_count: 1,
             }
         }
@@ -198,7 +213,7 @@ pub fn map_message(message: &Message) -> Mapped {
                     status: ConnectorHealth::Disconnected,
                     error_code: Some("live_ended".to_owned()),
                 },
-                platform_created_at: snippet.published_at.clone(),
+                platform_created_at: utc_timestamp(snippet.published_at.as_ref()),
                 extensions: None,
             });
         }
@@ -211,18 +226,21 @@ pub fn map_message(message: &Message) -> Mapped {
         avatar_url: author.profile_image_url.clone(),
     });
     let user = user.or_else(|| {
-        snippet.author_channel_id.clone().map(|channel_id| InboundUser {
-            platform_user_id: channel_id,
-            display_name: String::new(),
-            avatar_url: None,
-        })
+        snippet
+            .author_channel_id
+            .clone()
+            .map(|channel_id| InboundUser {
+                platform_user_id: channel_id,
+                display_name: String::new(),
+                avatar_url: None,
+            })
     });
     Mapped::Event(InboundEvent {
         event_id: message.id.clone(),
         room_id: snippet.live_chat_id.clone(),
         user,
         content,
-        platform_created_at: snippet.published_at.clone(),
+        platform_created_at: utc_timestamp(snippet.published_at.as_ref()),
         extensions: None,
     })
 }
