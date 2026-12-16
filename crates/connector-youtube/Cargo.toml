@@ -1,7 +1,7 @@
 [package]
 name = "live-quiz-connector-youtube"
 version = "0.1.0"
-description = "YouTube Live chat → PlatformEvent: mapping liveChatMessage, page-token resume, error mapping. Transport/OAuth qua port."
+description = "YouTube Live chat → PlatformEvent: mapping liveChatMessage, page-token resume, error mapping và OAuth desktop (PKCE). Transport chat qua port."
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
@@ -12,9 +12,16 @@ live-quiz-connector-core.workspace = true
 live-quiz-domain.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+# OAuth 09.01a (ADR 0054): HTTPS tới token/revoke endpoint của Google, PKCE S256 và state ngẫu nhiên.
+# Cả bốn đã có trong workspace và lock; chỉ dùng trong adapter này, không vào core.
+reqwest.workspace = true
+sha2.workspace = true
+base64.workspace = true
+getrandom.workspace = true
 
 [dev-dependencies]
-tokio = { workspace = true, features = ["rt", "macros"] }
+axum.workspace = true
+tokio = { workspace = true, features = ["rt", "macros", "net"] }
 
 [lints]
 workspace = true

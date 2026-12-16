@@ -62,6 +62,7 @@ ADR đã chấp nhận:
 - [0051 — Credential chỉ đọc cho cửa sổ xem trước Overlay](./0051-studio-overlay-preview.md)
 - [0052 — Kiểm vị trí vòng trong Engine worker](./0052-studio-round-controls.md)
 - [0053 — Secret chỉ ghi một chiều từ UI](./0053-studio-write-only-secrets.md)
+- [0054 — OAuth YouTube cho ứng dụng desktop](./0054-youtube-desktop-oauth.md)
 
 ## Tài liệu liên quan
 

@@ -883,10 +883,15 @@ dependencies = [
 name = "live-quiz-connector-youtube"
 version = "0.1.0"
 dependencies = [
+ "axum",
+ "base64 0.22.1",
+ "getrandom 0.3.4",
  "live-quiz-connector-core",
  "live-quiz-domain",
+ "reqwest",
  "serde",
  "serde_json",
+ "sha2",
  "tokio",
 ]
 

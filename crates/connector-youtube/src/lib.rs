@@ -2,6 +2,7 @@
 //! transport thật (`liveChatMessages.streamList` + OAuth, 09.01–09.03) cần credential nên được
 //! cắm sau; mapping, resume bằng page token, error mapping và diagnostics nằm ở đây.
 pub mod mapping;
+pub mod oauth;
 
 use live_quiz_connector_core::{
     ConnectorCapabilities, ConnectorError, ConnectorErrorCode, ConnectorHealth, InboundBatch,

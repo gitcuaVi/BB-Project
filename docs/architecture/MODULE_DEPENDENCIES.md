@@ -78,6 +78,7 @@ Mũi tên thể hiện module bên trái/đầu mũi tên được module kia s�
     - Lỗi store được phân loại qua `StoreFailure` do embedding app truyền vào, nên Local API không import `persistence-sqlite` ở runtime; crate này chỉ là dev-dependency cho integration test.
     - Xem [ADR 0023](../decisions/0023-command-api-worker.md).
 - Local API 05.02 import `getrandom` (OS CSPRNG) cho ephemeral session token. `LocalAuth` implement `OverlayAuthenticator` ngay trong Local API; không có auth dependency nào vào Domain/Engine. Xem [ADR 0022](../decisions/0022-local-session-auth.md).
+- YouTube Connector 09.01a import Reqwest, `sha2`, `base64` và `getrandom` (đã có trong workspace) cho OAuth desktop với PKCE. Token chỉ ở native; Studio lưu refresh token trong credential vault. Không có network dependency vào Connector Core. [ADR 0054](../decisions/0054-youtube-desktop-oauth.md)
 - UI import generated contract types.
 - Voice playback contract [00.05](../../contracts/plans/05-voice-playback.md) là prerequisite dùng chung cho Local API 05.01c, Voice 10.04 và Overlay 07.05. Schema/OpenAPI/fixture/SDK hoàn tất trước consumer; không đảo dependency bằng cách đưa HTTP/audio provider vào Domain/Engine.
 - Cloud và local cùng implement contract đã version.
