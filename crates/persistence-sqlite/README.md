@@ -84,6 +84,8 @@ Connection bật `secure_delete=ON`; logical deletion vẫn chịu vòng đời 
 | 8 | `catalog_source`, `catalog_cursors`, `catalog_versions` | Cloud origin của cache, cursor theo thiết bị và metadata cùng trạng thái từng version |
 | 9 | `app_settings.selected_package_id` | Package đã cài được chọn cho phiên mới |
 
+`settings::PublicSettings` (08.04b) đọc/ghi `audio_volume_percent` và hai cửa sổ retention trong `app_settings` bằng một `UPDATE`; không có bảng khóa tự do nên secret không có chỗ lưu.
+
 - `platform_events_dedup`: unique `(platform, event_id)`, kể cả event bị gửi lại ở session khác trong khi bản ghi cũ còn được giữ.
 - `answers_round_user`: `(round_id, platform_user_id)` cho tra cứu đáp án; identity vẫn bao gồm platform. Không có unique theo user/round vì policy cho phép nhiều lần trả lời thuộc domain.
 - Foreign keys chặn answer dùng event của session khác, round dùng question của package chưa pin, và xóa content package đang được session tham chiếu.

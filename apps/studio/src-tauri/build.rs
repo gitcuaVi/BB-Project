@@ -15,6 +15,8 @@ fn main() {
         "set_voice_mute",
         "pack_picker_page",
         "select_local_pack",
+        "public_settings",
+        "save_public_settings",
         "secret_status",
         "save_secret",
         "revoke_secret",

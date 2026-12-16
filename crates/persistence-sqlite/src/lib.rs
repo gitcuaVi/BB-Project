@@ -13,6 +13,7 @@ mod repository;
 mod rounds;
 mod runtime_recovery;
 mod sessions;
+pub mod settings;
 mod snapshots;
 
 pub use error::PersistenceError;

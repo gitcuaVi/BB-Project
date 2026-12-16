@@ -1,7 +1,7 @@
 # 08.04 — Settings và secrets
 
 - [x] Kho secret trong Windows Credential Manager và thêm/cập nhật/thu hồi khóa. [08.04a](./04a-secret-vault.md)
-- [ ] Phân biệt public settings và secrets: schema settings công khai, lưu SQLite, không chứa secret. [08.04b](./04b-public-settings.md)
+- [x] Phân biệt public settings và secrets: schema settings công khai, lưu SQLite, không chứa secret. [08.04b](./04b-public-settings.md)
 - [x] Log redaction cho log Studio và lỗi gửi từ host. [08.04c](./04c-log-redaction.md)
 - [ ] Export/reset settings không xuất secret. [08.04d](./04d-settings-export-reset.md)
 

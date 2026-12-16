@@ -7,6 +7,7 @@ mod rounds;
 mod runtime_recovery;
 mod schema;
 mod sessions;
+mod settings;
 
 use crate::LocalDatabase;
 use rusqlite::Connection;

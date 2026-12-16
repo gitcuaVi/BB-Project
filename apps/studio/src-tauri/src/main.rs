@@ -9,6 +9,7 @@ mod onboarding;
 #[cfg(windows)]
 mod overlay_preview;
 mod pack_picker;
+mod public_settings;
 #[cfg(windows)]
 mod round_control;
 #[cfg(windows)]
@@ -360,6 +361,8 @@ fn main() {
             round_control::set_voice_mute,
             pack_picker::pack_picker_page,
             pack_picker::select_local_pack,
+            public_settings::public_settings,
+            public_settings::save_public_settings,
             secret_vault::secret_status,
             secret_vault::save_secret,
             secret_vault::revoke_secret,

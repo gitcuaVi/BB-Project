@@ -1,0 +1,9 @@
+{
+  "identifier": "public-settings",
+  "description": "Read and save the typed public settings from the main Studio window.",
+  "windows": ["main"],
+  "permissions": [
+    "allow-public-settings",
+    "allow-save-public-settings"
+  ]
+}

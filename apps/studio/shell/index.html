@@ -11,6 +11,7 @@
     <script type="module" src="obs-setup.js"></script>
     <script type="module" src="overlay-preview.js"></script>
     <script type="module" src="round-control.js"></script>
+    <script type="module" src="public-settings.js"></script>
     <script type="module" src="secrets.js"></script>
     <script type="module" src="simulator-session.js"></script>
   </head>
@@ -68,6 +69,20 @@
         <p id="round-control-feedback" role="status" hidden></p>
         <p id="round-control-counts" role="status"></p>
         <ol id="round-control-leaderboard" aria-label="Bảng xếp hạng"></ol>
+      </section>
+      <section aria-labelledby="settings-heading">
+        <h2 id="settings-heading">Cài đặt</h2>
+        <p id="settings-status" role="status">Đang đọc cài đặt…</p>
+        <form id="settings-form">
+          <label for="settings-volume">Âm lượng giọng đọc (%)</label>
+          <input id="settings-volume" type="number" min="0" max="100" step="1" required>
+          <label for="settings-raw-retention">Giữ bình luận thô (giờ, 0 = không lưu)</label>
+          <input id="settings-raw-retention" type="number" min="0" max="8760" step="1" required>
+          <label for="settings-session-retention">Giữ phiên đã kết thúc (giờ)</label>
+          <input id="settings-session-retention" type="number" min="0" max="87600" step="1" required>
+          <button id="settings-save" type="submit">Lưu cài đặt</button>
+        </form>
+        <p id="settings-feedback" role="status" hidden></p>
       </section>
       <section aria-labelledby="secrets-heading">
         <h2 id="secrets-heading">Khóa giọng đọc OpenAI</h2>
