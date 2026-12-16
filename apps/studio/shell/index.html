@@ -11,6 +11,7 @@
     <script type="module" src="obs-setup.js"></script>
     <script type="module" src="overlay-preview.js"></script>
     <script type="module" src="round-control.js"></script>
+    <script type="module" src="secrets.js"></script>
     <script type="module" src="simulator-session.js"></script>
   </head>
   <body>
@@ -67,6 +68,18 @@
         <p id="round-control-feedback" role="status" hidden></p>
         <p id="round-control-counts" role="status"></p>
         <ol id="round-control-leaderboard" aria-label="Bảng xếp hạng"></ol>
+      </section>
+      <section aria-labelledby="secrets-heading">
+        <h2 id="secrets-heading">Khóa giọng đọc OpenAI</h2>
+        <p id="secret-openai-status" role="status">Đang kiểm tra khóa…</p>
+        <form id="secret-openai-form">
+          <label for="secret-openai-value">Khóa API</label>
+          <input id="secret-openai-value" type="password" required maxlength="300" autocomplete="off" spellcheck="false" placeholder="sk-…">
+          <button id="secret-openai-save" type="submit">Lưu khóa</button>
+          <button id="secret-openai-revoke" type="button" disabled>Thu hồi khóa</button>
+        </form>
+        <p>Khóa chỉ lưu trong Windows Credential Manager và không hiển thị lại sau khi lưu.</p>
+        <p id="secret-feedback" role="status" hidden></p>
       </section>
       <section aria-labelledby="catalog-heading">
         <h2 id="catalog-heading">Bộ câu hỏi trên Cloud</h2>

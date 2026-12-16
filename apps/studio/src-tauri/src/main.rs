@@ -12,6 +12,8 @@ mod pack_picker;
 #[cfg(windows)]
 mod round_control;
 #[cfg(windows)]
+mod secret_vault;
+#[cfg(windows)]
 mod simulator_session;
 
 use live_quiz_studio_runtime::preflight::{CheckStatus, VoiceAvailability};
@@ -356,6 +358,9 @@ fn main() {
             round_control::set_voice_mute,
             pack_picker::pack_picker_page,
             pack_picker::select_local_pack,
+            secret_vault::secret_status,
+            secret_vault::save_secret,
+            secret_vault::revoke_secret,
             simulator_session::simulator_session_status,
             simulator_session::start_simulator_session,
             simulator_session::abort_simulator_session,
