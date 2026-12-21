@@ -44,6 +44,7 @@
 
 - [Hướng dẫn đọc code](./operations/READING_GUIDE.md)
 - [Bản đồ xử lý sự cố](./operations/TROUBLESHOOTING_MAP.md)
+- [Checklist nghiệm thu OBS và giọng tiếng Việt](./operations/ACCEPTANCE_OBS_VOICE.md)
 
 ## Tài liệu liên quan
 

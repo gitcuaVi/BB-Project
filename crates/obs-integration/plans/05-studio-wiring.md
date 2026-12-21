@@ -41,11 +41,12 @@ Không có lỗi CRITICAL hay HIGH. Đã sửa: journal được giới hạn 4 
 - [x] OBS tắt giữa chừng: vòng chơi và voice vẫn chạy; nhạc được khôi phục khi kết nối lại.
 - [x] Tín hiệu theo vòng thật của Engine: bật khi công bố, tắt khi hủy voice (test lifecycle).
 - [x] Không có đường nào gọi start/stop stream hay recording.
-- [ ] Thử với OBS thật.
+- [ ] Thử với OBS thật: theo [checklist nghiệm thu](../../../docs/operations/ACCEPTANCE_OBS_VOICE.md), phần B.
 
 ## Tài liệu liên quan
 
 - [Module OBS Integration](../PLAN.md)
+- [Checklist nghiệm thu OBS và giọng tiếng Việt](../../../docs/operations/ACCEPTANCE_OBS_VOICE.md)
 - [ADR 0058](../../../docs/decisions/0058-obs-websocket-and-ducking.md)
 - [Studio plan](../../../apps/studio/PLAN.md)
 - [Voice Runtime plan](../../voice-runtime/PLAN.md)
