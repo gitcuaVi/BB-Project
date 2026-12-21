@@ -147,6 +147,7 @@ impl OAuthGateway for FakeOAuth {
         let result = self.refresh.and_then(|(access, rotated)| {
             Ok(RefreshedAccess {
                 access_token: AccessToken::parse(access.to_owned())?,
+                expires_in: Duration::from_secs(3_599),
                 rotated_refresh_token: rotated
                     .map(|token| RefreshToken::from_vault(token.to_owned()))
                     .transpose()?,

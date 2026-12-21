@@ -5,7 +5,8 @@ use live_quiz_connector_core::{
     BackoffPolicy, ConnectorErrorCode, ConnectorHealth, InboundBatch, LiveReference, ResumeCursor,
 };
 use live_quiz_connector_youtube::runner::{
-    EventSink, QUOTA_RETRY_MS, RunnerEnv, SinkError, StopReason, poll_delay_ms, run_live_chat,
+    EventSink, QUOTA_RETRY_MS, RunnerEnv, SINK_BUSY_RETRY_MS, SinkError, StopReason, poll_delay_ms,
+    run_live_chat,
 };
 use live_quiz_connector_youtube::{ChatTransport, TransportError, YouTubeConnector};
 use serde_json::{Value, json};
@@ -63,8 +64,11 @@ struct RecordingSink {
     delivered: Vec<Vec<String>>,
     committed: Vec<String>,
     health: Vec<(ConnectorHealth, Option<ConnectorErrorCode>)>,
-    /// Delivery number (0-based) that fails.
+    /// Delivery number (0-based) that fails for good.
     fail_delivery: Option<usize>,
+    /// Attempt number (0-based) that answers "Engine busy"; the next attempt succeeds.
+    busy_on_attempt: Option<usize>,
+    attempts: usize,
 }
 
 impl EventSink for RecordingSink {
@@ -72,8 +76,12 @@ impl EventSink for RecordingSink {
         &mut self,
         batch: &InboundBatch,
     ) -> impl Future<Output = Result<(), SinkError>> + Send {
-        let result = if self.fail_delivery == Some(self.delivered.len()) {
-            Err(SinkError)
+        let attempt = self.attempts;
+        self.attempts += 1;
+        let result = if self.busy_on_attempt == Some(attempt) {
+            Err(SinkError::Busy)
+        } else if self.fail_delivery == Some(self.delivered.len()) {
+            Err(SinkError::Closed)
         } else {
             self.delivered
                 .push(batch.events.iter().map(|e| e.event_id.clone()).collect());
@@ -205,8 +213,8 @@ fn reads_at_the_pace_youtube_asks_and_commits_each_page_after_delivery() -> Test
     assert_eq!(result.sink.committed, ["t1", "t2", "t3"]);
     assert_eq!(
         result.env.waits,
-        [2_000, 7_000],
-        "no wait after the last page"
+        [3_000, 7_000],
+        "no wait after the last page; 2s from YouTube is raised to the 3s floor"
     );
     assert_eq!(
         result.requested,
@@ -242,7 +250,7 @@ fn a_network_error_reconnects_from_the_committed_cursor_without_gaps_or_repeats(
     assert_eq!(result.sink.committed, ["t1", "t2"]);
     assert_eq!(
         result.env.waits,
-        [2_000, 500, 1_000],
+        [3_000, 500, 1_000],
         "poll, then backoff 0.5s and 1s"
     );
     assert_eq!(
@@ -286,7 +294,7 @@ fn backoff_resets_after_a_good_page() -> TestResult {
         ScriptedEnv::default(),
         RecordingSink::default(),
     )?;
-    assert_eq!(result.env.waits, [500, 1_000, 2_000, 500]);
+    assert_eq!(result.env.waits, [500, 1_000, 3_000, 500]);
     Ok(())
 }
 
@@ -455,7 +463,40 @@ fn a_changed_api_shape_stops_instead_of_retrying_forever() -> TestResult {
 #[test]
 fn the_pace_follows_youtube_but_stays_within_sane_limits() {
     assert_eq!(poll_delay_ms(None), 5_000);
-    assert_eq!(poll_delay_ms(Some(2_000)), 2_000);
-    assert_eq!(poll_delay_ms(Some(10)), 1_000);
+    assert_eq!(poll_delay_ms(Some(8_000)), 8_000);
+    assert_eq!(
+        poll_delay_ms(Some(2_000)),
+        3_000,
+        "faster than 3s would burn the daily quota"
+    );
+    assert_eq!(poll_delay_ms(Some(10)), 3_000);
     assert_eq!(poll_delay_ms(Some(u64::MAX)), 60_000);
+}
+
+#[test]
+fn an_engine_that_is_busy_gets_the_same_page_again_without_losing_or_repeating_events() -> TestResult
+{
+    let result = run(
+        vec![
+            page("t1", 4_000, &["m1", "m2"], false),
+            page("t1", 4_000, &["m1", "m2"], false),
+            page("t2", 4_000, &["m3"], true),
+        ],
+        None,
+        ScriptedEnv::default(),
+        RecordingSink {
+            busy_on_attempt: Some(0),
+            ..RecordingSink::default()
+        },
+    )?;
+    assert_eq!(result.stop, StopReason::LiveEnded);
+    assert_eq!(result.sink.delivered, [vec!["m1", "m2"], vec!["m3"]]);
+    assert_eq!(result.sink.committed, ["t1", "t2"]);
+    assert_eq!(
+        result.requested,
+        [None, None, Some("t1".to_owned())],
+        "the busy page is read again from the committed cursor"
+    );
+    assert_eq!(result.env.waits[0], SINK_BUSY_RETRY_MS);
+    Ok(())
 }

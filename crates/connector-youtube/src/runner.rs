@@ -15,8 +15,11 @@ use std::future::Future;
 
 /// Nhịp gọi khi YouTube không nói gì.
 pub const DEFAULT_POLL_MS: u64 = 5_000;
-/// Không gọi nhanh hơn mức này dù YouTube cho phép.
-pub const MIN_POLL_MS: u64 = 1_000;
+/// Không gọi nhanh hơn mức này dù YouTube cho phép: mỗi lần gọi tốn 5 đơn vị quota, và nhịp 1
+/// giây dùng hết hạn mức mặc định 10.000 đơn vị mỗi ngày sau khoảng 33 phút (ADR 0056).
+pub const MIN_POLL_MS: u64 = 3_000;
+/// Chờ trước khi đọc lại một trang mà Engine chưa nhận kịp.
+pub const SINK_BUSY_RETRY_MS: u64 = 2_000;
 /// Không chờ lâu hơn mức này dù YouTube yêu cầu, để chat không đứng hình.
 pub const MAX_POLL_MS: u64 = 60_000;
 /// Hết quota ngày chỉ hồi lúc nửa đêm giờ Thái Bình Dương; thử lại thưa thay vì dồn dập.
@@ -30,9 +33,16 @@ pub trait RunnerEnv: Send {
     fn jitter_sample(&mut self) -> u64;
 }
 
-/// Sink không nhận được lô (ví dụ Engine từ chối bền vững). Vòng chạy dừng thay vì mất event.
+/// Sink không nhận được lô.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct SinkError;
+pub enum SinkError {
+    /// Engine tạm thời quá tải. Vòng chạy không commit cursor, chờ rồi đọc lại đúng trang đó;
+    /// Engine dedup những event đã nhận.
+    Busy,
+    /// Engine không còn nhận được event của nguồn này (phiên đã đóng, gắn với nguồn khác, hoặc
+    /// worker đã dừng). Đọc tiếp chỉ vứt event, nên vòng chạy dừng.
+    Closed,
+}
 
 /// Nơi nhận kết quả của vòng chạy.
 pub trait EventSink: Send {
@@ -56,6 +66,7 @@ pub enum StopReason {
     Cancelled,
     /// Lỗi không tự khỏi: cần kết nối lại, đổi quyền hoặc cập nhật connector.
     Failed(ConnectorErrorCode),
+    /// Engine không còn nhận event của nguồn này (`SinkError::Closed`).
     SinkFailed,
 }
 
@@ -98,9 +109,23 @@ pub async fn run_live_chat<T: ChatTransport>(
         };
         supervisor.on_connected();
         checkpoint.stage(batch.cursor.clone());
-        if !batch.events.is_empty() && sink.deliver(&batch).await.is_err() {
-            checkpoint.discard_staged();
-            return StopReason::SinkFailed;
+        if !batch.events.is_empty() {
+            match sink.deliver(&batch).await {
+                Ok(()) => {}
+                Err(SinkError::Closed) => {
+                    checkpoint.discard_staged();
+                    return StopReason::SinkFailed;
+                }
+                Err(SinkError::Busy) => {
+                    // Đọc lại trang này từ cursor đã commit sau khi Engine đã rảnh.
+                    checkpoint.discard_staged();
+                    needs_connect = true;
+                    if !env.wait(SINK_BUSY_RETRY_MS).await {
+                        return StopReason::Cancelled;
+                    }
+                    continue;
+                }
+            }
         }
         if let Some(cursor) = checkpoint.commit() {
             sink.commit_cursor(cursor);

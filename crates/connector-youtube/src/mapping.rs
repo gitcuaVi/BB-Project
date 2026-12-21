@@ -222,7 +222,7 @@ pub fn map_message(message: &Message) -> Mapped {
     // Message người dùng phải có channel ID; thiếu thì core sẽ loại vì thiếu identity.
     let user = message.author_details.as_ref().map(|author| InboundUser {
         platform_user_id: author.channel_id.clone(),
-        display_name: author.display_name.clone(),
+        display_name: display_name_or_placeholder(&author.display_name),
         avatar_url: author.profile_image_url.clone(),
     });
     let user = user.or_else(|| {
@@ -231,7 +231,7 @@ pub fn map_message(message: &Message) -> Mapped {
             .clone()
             .map(|channel_id| InboundUser {
                 platform_user_id: channel_id,
-                display_name: String::new(),
+                display_name: display_name_or_placeholder(""),
                 avatar_url: None,
             })
     });
@@ -243,4 +243,27 @@ pub fn map_message(message: &Message) -> Mapped {
         platform_created_at: utc_timestamp(snippet.published_at.as_ref()),
         extensions: None,
     })
+}
+
+/// Tên hiển thị dùng khi YouTube không gửi tên. Người xem vẫn chơi được: định danh là channel ID.
+const UNNAMED_VIEWER: &str = "Khán giả YouTube";
+
+fn display_name_or_placeholder(name: &str) -> String {
+    if name.trim().is_empty() {
+        UNNAMED_VIEWER.to_owned()
+    } else {
+        name.to_owned()
+    }
+}
+
+#[cfg(test)]
+mod placeholder_tests {
+    use super::*;
+
+    #[test]
+    fn a_blank_display_name_is_replaced_so_the_viewer_can_still_play() {
+        assert_eq!(display_name_or_placeholder(""), UNNAMED_VIEWER);
+        assert_eq!(display_name_or_placeholder("  \t"), UNNAMED_VIEWER);
+        assert_eq!(display_name_or_placeholder("Lan"), "Lan");
+    }
 }

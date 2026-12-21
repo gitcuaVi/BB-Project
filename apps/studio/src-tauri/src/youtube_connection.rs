@@ -10,9 +10,13 @@ use live_quiz_studio_runtime::{
         BroadcastChoice, BrowserLauncher, ConnectionGate, DisconnectReport, LiveDiscoveryClient,
         OAuthClient, YoutubeConnection, YoutubeError, YoutubeStatus, google_oauth,
     },
+    youtube_live::YoutubeLive,
 };
-use std::{path::Path, process::Command, sync::Arc};
+use std::{path::Path, process::Command, sync::Arc, time::Duration};
 use tauri::{AppHandle, Manager, State};
+
+/// How long Disconnect waits for the chat reader to stop before it removes the credentials.
+const READER_STOP_LIMIT: Duration = Duration::from_secs(5);
 
 /// Desktop OAuth client of this build. Only a debug build lets the environment override it, so
 /// a release Studio cannot be pointed at someone else's OAuth client.
@@ -52,16 +56,21 @@ fn client_setting(variable: &str, built_in: Option<&str>) -> Option<String> {
     from_environment.or_else(|| built_in.map(str::to_owned))
 }
 
-fn connection(
+/// The OAuth client of this Studio, or `None` when no client ID is configured.
+pub(crate) fn configured_oauth() -> Result<Option<OAuthClient>, YoutubeError> {
+    google_oauth(
+        client_setting(CLIENT_ID_VARIABLE, BUILT_IN_CLIENT_ID).as_deref(),
+        client_setting(CLIENT_SECRET_VARIABLE, BUILT_IN_CLIENT_SECRET).as_deref(),
+    )
+}
+
+pub(crate) fn connection(
     app: &AppHandle,
     gate: &Arc<ConnectionGate>,
 ) -> Result<SystemConnection, YoutubeError> {
     let mode = *app.state::<StudioMode>();
     let secrets = CredentialManagerSecrets::new(mode).map_err(YoutubeError::Secret)?;
-    let oauth = google_oauth(
-        client_setting(CLIENT_ID_VARIABLE, BUILT_IN_CLIENT_ID).as_deref(),
-        client_setting(CLIENT_SECRET_VARIABLE, BUILT_IN_CLIENT_SECRET).as_deref(),
-    )?;
+    let oauth = configured_oauth()?;
     Ok(YoutubeConnection::new(
         Arc::new(secrets),
         DefaultBrowser,
@@ -73,7 +82,7 @@ fn connection(
 }
 
 /// Logs only the stable error code, then hands the same code to the window.
-fn report(app: &AppHandle, action: &str, error: YoutubeError) -> &'static str {
+pub(crate) fn report(app: &AppHandle, action: &str, error: YoutubeError) -> &'static str {
     crate::log(app, &format!("YouTube {action} failed: {}", error.code()));
     error.code()
 }
@@ -140,7 +149,11 @@ pub(crate) fn cancel_youtube_connect(gate: State<'_, Arc<ConnectionGate>>) {
 pub(crate) async fn disconnect_youtube(
     app: AppHandle,
     gate: State<'_, Arc<ConnectionGate>>,
+    live: State<'_, YoutubeLive>,
 ) -> Result<DisconnectReport, &'static str> {
+    // The reader holds an access token that stays valid for up to an hour. Stop it first so no
+    // chat is read after the person disconnected.
+    live.stop_and_wait(READER_STOP_LIMIT).await;
     let connection = connection(&app, &gate).map_err(|error| report(&app, "disconnect", error))?;
     let outcome = connection
         .disconnect()

@@ -64,6 +64,7 @@ ADR đã chấp nhận:
 - [0053 — Secret chỉ ghi một chiều từ UI](./0053-studio-write-only-secrets.md)
 - [0054 — OAuth YouTube cho ứng dụng desktop](./0054-youtube-desktop-oauth.md)
 - [0056 — Transport chat YouTube: polling `liveChatMessages.list` trước, `streamList` sau](./0056-youtube-chat-polling-transport.md)
+- [0057 — Connector trong tiến trình đưa event vào Engine qua ingress native](./0057-native-platform-ingress.md)
 
 ADR đề xuất, chờ xác nhận:
 

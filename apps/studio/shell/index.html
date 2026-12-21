@@ -15,6 +15,7 @@
     <script type="module" src="secrets.js"></script>
     <script type="module" src="simulator-session.js"></script>
     <script type="module" src="youtube.js"></script>
+    <script type="module" src="youtube-live.js"></script>
   </head>
   <body>
     <main>
@@ -97,6 +98,14 @@
         <ul id="youtube-broadcasts" aria-label="Các buổi live đang phát" hidden></ul>
         <p>Studio mở trình duyệt để bạn đăng nhập Google và chỉ xin quyền xem. Khóa truy cập lưu trong Windows Credential Manager và không hiển thị lại.</p>
         <p id="youtube-feedback" role="status" hidden></p>
+      </section>
+      <section id="youtube-live" aria-labelledby="youtube-live-heading">
+        <h2 id="youtube-live-heading">Đọc chat YouTube</h2>
+        <p id="youtube-live-status" role="status">Đang kiểm tra…</p>
+        <button id="youtube-live-start" type="button" disabled>Bắt đầu đọc chat</button>
+        <button id="youtube-live-stop" type="button" hidden>Dừng đọc chat</button>
+        <p id="youtube-live-counts" role="status"></p>
+        <p id="youtube-live-feedback" role="status" hidden></p>
       </section>
       <section aria-labelledby="secrets-heading">
         <h2 id="secrets-heading">Khóa giọng đọc OpenAI</h2>

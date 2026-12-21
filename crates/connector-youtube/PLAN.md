@@ -25,7 +25,8 @@ Nhận YouTube Live chat bằng API chính thức và chuyển thành PlatformEv
 - [x] Parse text message và author details. Kiểm bằng fixture ở [09.04a](./plans/04a-fixture-conformance.md).
 - [x] Resume bằng page token. Kiểm bằng fixture ở [09.04a](./plans/04a-fixture-conformance.md).
 - [x] Reconnect/backoff/quota handling. [09.03](./plans/03-chat-transport.md)
-- [ ] Nối vào Studio: token source, đưa event vào Engine, phiên Live, lưu cursor (09.05, xem [09.03](./plans/03-chat-transport.md)).
+- [x] Nối vào Studio: token source, đưa event vào Engine, phiên Live, nút Bắt đầu và Dừng. [09.05](./plans/05-studio-live-chat.md)
+- [ ] Lưu cursor để resume sau khi khởi động lại (hoãn: dedup bền của Engine đủ đảm bảo tính đúng).
 
 ### 09.04 — Tests và diagnostics
 

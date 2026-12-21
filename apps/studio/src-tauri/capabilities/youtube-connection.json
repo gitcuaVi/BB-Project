@@ -8,6 +8,9 @@
     "allow-list-youtube-broadcasts",
     "allow-select-youtube-broadcast",
     "allow-cancel-youtube-connect",
-    "allow-disconnect-youtube"
+    "allow-disconnect-youtube",
+    "allow-youtube-live-status",
+    "allow-start-youtube-live",
+    "allow-stop-youtube-live"
   ]
 }

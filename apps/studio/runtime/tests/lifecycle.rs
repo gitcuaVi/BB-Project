@@ -11,6 +11,8 @@ mod public_settings;
 mod round_control;
 #[path = "lifecycle/simulator.rs"]
 mod simulator;
+#[path = "lifecycle/youtube_live.rs"]
+mod youtube_live;
 
 use futures_util::{SinkExt, StreamExt};
 use live_quiz_studio_runtime::preflight::{CheckStatus, PreflightReport, VoiceAvailability};

@@ -32,6 +32,9 @@ fn main() {
         "select_youtube_broadcast",
         "cancel_youtube_connect",
         "disconnect_youtube",
+        "youtube_live_status",
+        "start_youtube_live",
+        "stop_youtube_live",
     ]);
     if let Err(error) =
         tauri_build::try_build(tauri_build::Attributes::new().app_manifest(manifest))

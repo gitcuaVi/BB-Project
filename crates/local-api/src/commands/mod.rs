@@ -4,6 +4,7 @@ mod http;
 mod ingress;
 mod mute;
 mod mute_http;
+mod native_ingress;
 mod native_round;
 mod native_session;
 #[cfg(test)]
@@ -13,6 +14,7 @@ mod wire;
 mod worker;
 
 pub(crate) use http::{event_routes, routes};
+pub use native_ingress::{NativeEventIngress, NativeIngestOutcome};
 pub use native_round::{
     NativeRoundAction, NativeRoundControl, NativeRoundCursor, NativeRoundStatus, NativeStandingRow,
     NativeStandings, NativeVoiceStatus,

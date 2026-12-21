@@ -31,14 +31,14 @@ Vòng chạy không ngủ và không random; `RunnerEnv` cấp việc chờ và 
 - Transport: 7 test bằng server giả (header và tham số truy vấn, thay token khi 401 đúng một lần, không có token thì không gọi, reason và Retry-After, phản hồi sai hoặc quá lớn, server chết không lộ địa chỉ hay token).
 - Vòng chạy: 13 test (nhịp theo YouTube, commit sau khi giao, reconnect không thiếu không lặp, backoff và đặt lại, 401 dừng, quota, rate limit, chat đã kết thúc, sink lỗi, hủy, resume, trang rỗng, API đổi dạng, kẹp nhịp).
 
-## Chưa làm (09.05 — nối vào Studio)
+## Nối vào Studio
 
-- Studio implement `AccessTokenSource`: refresh token từ vault, giữ access token đến gần hết hạn.
-- Sink chuẩn hóa event (`normalize_event` với `ReceiveStamp` monotonic) và đưa vào Engine. Ingress của Studio hiện chỉ nhận Simulator.
-- Bắt đầu phiên ở chế độ Live với buổi live đã chọn ở [09.02](./02-live-discovery.md), và nối vào preflight.
-- Lưu cursor để resume sau khi khởi động lại Studio.
-- Hiển thị health và quota trên Studio (phần còn lại của 09.04).
+Đã làm ở [09.05](./05-studio-live-chat.md): token source, đưa event vào Engine, phiên Live và nút điều khiển.
+
+## Chưa làm
+
 - Gọi thử với YouTube thật: đo quota thực tế, độ trễ chat và thử `streamList`.
+- Lưu cursor để resume sau khi khởi động lại Studio (xem 09.05).
 
 ## Tài liệu liên quan
 

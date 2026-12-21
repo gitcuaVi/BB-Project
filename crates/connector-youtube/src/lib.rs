@@ -48,6 +48,19 @@ pub trait ChatTransport: Send {
     ) -> impl Future<Output = Result<serde_json::Value, TransportError>> + Send;
 }
 
+/// Những gì connector YouTube phát ra. Dùng để dựng ingress mà chưa cần có transport.
+pub fn youtube_capabilities() -> ConnectorCapabilities {
+    ConnectorCapabilities {
+        comments: true,
+        gifts: true,
+        subscriptions: true,
+        avatars: true,
+        platform_timestamps: true,
+        resume: true,
+        ..ConnectorCapabilities::default()
+    }
+}
+
 /// Map lỗi HTTP/reason của YouTube Data API sang code ổn định của connector-core.
 pub fn map_transport_error(error: &TransportError) -> ConnectorError {
     let reason = error.reason.as_deref().unwrap_or_default();
@@ -150,15 +163,7 @@ impl<T: ChatTransport> PlatformConnector for YouTubeConnector<T> {
     }
 
     fn capabilities(&self) -> ConnectorCapabilities {
-        ConnectorCapabilities {
-            comments: true,
-            gifts: true,
-            subscriptions: true,
-            avatars: true,
-            platform_timestamps: true,
-            resume: true,
-            ..ConnectorCapabilities::default()
-        }
+        youtube_capabilities()
     }
 
     fn health(&self) -> ConnectorHealth {

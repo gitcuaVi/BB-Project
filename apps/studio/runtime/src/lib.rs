@@ -14,12 +14,13 @@ pub mod round_control;
 pub mod secret;
 pub mod simulator_session;
 pub mod youtube_connection;
+pub mod youtube_live;
 
 use live_quiz_game_engine::SessionEngine;
 use live_quiz_local_api::auth::{LocalAuth, LocalAuthError, LocalSessionToken};
 use live_quiz_local_api::commands::{
-    CommandApi, CommandRuntime, CommandRuntimeConfig, EventIngressApi, NativeRoundControl,
-    NativeSessionControl, RuntimeClock, StoreFailure, SystemClock,
+    CommandApi, CommandRuntime, CommandRuntimeConfig, EventIngressApi, NativeEventIngress,
+    NativeRoundControl, NativeSessionControl, RuntimeClock, StoreFailure, SystemClock,
 };
 use live_quiz_local_api::sync::{
     OverlayConnectionGeneration, OverlayConnectionMonitor, StateSyncApi,
@@ -102,6 +103,7 @@ pub struct StudioRuntime {
     obs_browser_monitor: OverlayConnectionMonitor,
     obs_playback_confirmation: Option<OverlayConnectionGeneration>,
     simulator_control: Option<NativeSessionControl>,
+    youtube_live: Option<youtube_live::LiveParts>,
     round_control: NativeRoundControl,
     simulator_round_slot: std::sync::Arc<tokio::sync::Semaphore>,
     // Dropping the sender also requests shutdown if the native app drops the handle.
@@ -142,6 +144,7 @@ impl StudioRuntime {
                 address,
                 preflight,
                 simulator_control,
+                youtube_live,
                 round_control,
             }) => Ok(Self {
                 address,
@@ -155,6 +158,7 @@ impl StudioRuntime {
                 obs_browser_monitor,
                 obs_playback_confirmation: None,
                 simulator_control,
+                youtube_live,
                 round_control,
                 simulator_round_slot: std::sync::Arc::new(tokio::sync::Semaphore::new(1)),
                 stop,
@@ -221,6 +225,7 @@ struct RuntimeStarted {
     address: SocketAddr,
     preflight: PreflightReport,
     simulator_control: Option<NativeSessionControl>,
+    youtube_live: Option<youtube_live::LiveParts>,
     round_control: NativeRoundControl,
 }
 
@@ -242,6 +247,7 @@ async fn serve_runtime(
         preferred_port,
     } = config;
     let discovery = data_dir.join("local-api.lock");
+    let database_path = data_dir.join("local.sqlite");
     let (_lease, overlay, worker, has_selected_pack) = spawn_blocking(move || {
         std::fs::create_dir_all(&data_dir).map_err(at("create Studio data directory"))?;
         let lease = OpenOptions::new()
@@ -300,6 +306,15 @@ async fn serve_runtime(
     let simulator_control = mode
         .is_simulator()
         .then(|| NativeSessionControl::new(worker.handle(), readiness.clone()));
+    let youtube_live = (!mode.is_simulator()).then(|| youtube_live::LiveParts {
+        control: NativeSessionControl::new(worker.handle(), readiness.clone()),
+        ingress: NativeEventIngress::new(
+            worker.handle(),
+            live_quiz_domain::Platform::Youtube,
+            live_quiz_connector_youtube::youtube_capabilities(),
+        ),
+        database_path: database_path.clone(),
+    });
     let round_control = NativeRoundControl::new(worker.handle());
     let services = RuntimeServices {
         commands: Some(
@@ -326,6 +341,7 @@ async fn serve_runtime(
                 address: server.address(),
                 preflight,
                 simulator_control,
+                youtube_live,
                 round_control,
             });
             server

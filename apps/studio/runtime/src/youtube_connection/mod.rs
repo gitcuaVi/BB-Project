@@ -116,6 +116,8 @@ pub trait OAuthGateway: Send + Sync {
 /// replaces the stored one.
 pub struct RefreshedAccess {
     pub access_token: AccessToken,
+    /// How long the access token stays valid, counted from when it was received.
+    pub expires_in: Duration,
     pub rotated_refresh_token: Option<RefreshToken>,
 }
 
@@ -166,6 +168,7 @@ impl OAuthGateway for OAuthClient {
         let grant = Self::refresh(self, token).await?;
         Ok(RefreshedAccess {
             access_token: grant.access_token().clone(),
+            expires_in: grant.expires_in(),
             rotated_refresh_token: grant.refresh_token().cloned(),
         })
     }

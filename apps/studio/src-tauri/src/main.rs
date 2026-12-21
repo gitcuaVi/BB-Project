@@ -18,6 +18,8 @@ mod secret_vault;
 mod simulator_session;
 #[cfg(windows)]
 mod youtube_connection;
+#[cfg(windows)]
+mod youtube_live;
 
 use live_quiz_studio_runtime::preflight::{CheckStatus, VoiceAvailability};
 use live_quiz_studio_runtime::redaction::redact;
@@ -347,6 +349,7 @@ fn main() {
     let builder = builder
         .manage(onboarding::Onboarding::from_environment())
         .manage(overlay_preview::PreviewOpening::default())
+        .manage(live_quiz_studio_runtime::youtube_live::YoutubeLive::default())
         .manage(std::sync::Arc::new(
             live_quiz_studio_runtime::youtube_connection::ConnectionGate::default(),
         ))
@@ -382,7 +385,10 @@ fn main() {
             youtube_connection::list_youtube_broadcasts,
             youtube_connection::select_youtube_broadcast,
             youtube_connection::cancel_youtube_connect,
-            youtube_connection::disconnect_youtube
+            youtube_connection::disconnect_youtube,
+            youtube_live::youtube_live_status,
+            youtube_live::start_youtube_live,
+            youtube_live::stop_youtube_live
         ]);
     let app = builder
         .setup(|app| {
