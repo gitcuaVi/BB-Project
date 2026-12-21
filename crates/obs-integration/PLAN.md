@@ -33,7 +33,7 @@ Thiết lập Browser Source, kiểm tra OBS, điều khiển scene/audio có s�
 
 ## Trạng thái (2026-12-21)
 
-11.02 và lõi 11.03 hoàn tất trong crate `live-quiz-obs-integration`, kiểm bằng OBS giả lập giao thức (3 test đơn vị, 8 test client, 10 test ducking). Quyết định ở [ADR 0058](../../docs/decisions/0058-obs-websocket-and-ducking.md). 11.05 đã nối vào Studio: mật khẩu trong Credential Manager, panel kết nối, ducking theo tín hiệu công bố, sửa âm lượng sau crash khi khởi động và khi thoát ([11.05](./plans/05-studio-wiring.md)). Chưa thử với OBS thật.
+11.02 và lõi 11.03 hoàn tất trong crate `live-quiz-obs-integration`, kiểm bằng OBS giả lập giao thức (3 test đơn vị, 8 test client, 10 test ducking). Quyết định ở [ADR 0058](../../docs/decisions/0058-obs-websocket-and-ducking.md). 11.05 đã nối vào Studio: mật khẩu trong Credential Manager, panel kết nối, ducking theo tín hiệu công bố, sửa âm lượng sau crash khi khởi động và khi thoát ([11.05](./plans/05-studio-wiring.md)). Studio tự nối lại khi OBS mất kết nối. Chưa thử với OBS thật.
 
 ## Nghiệm thu
 

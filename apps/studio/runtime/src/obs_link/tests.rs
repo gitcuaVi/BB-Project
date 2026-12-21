@@ -2,6 +2,7 @@ use super::*;
 use futures_util::{SinkExt, StreamExt};
 use serde_json::{Value, json};
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, Ordering};
 use tokio::net::TcpListener;
 use tokio_tungstenite::{accept_async, tungstenite::Message};
 
@@ -13,10 +14,23 @@ const DUCKED: f64 = -25.0;
 struct MockObs {
     port: u16,
     volumes: Volumes,
-    kill: watch::Sender<bool>,
+    /// Bumped to drop every open connection.
+    kill: watch::Sender<u32>,
+    /// While false, new connections are refused.
+    accepting: Arc<AtomicBool>,
 }
 
 impl MockObs {
+    /// OBS goes away: open connections drop and new ones are refused.
+    fn go_away(&self) {
+        self.accepting.store(false, Ordering::SeqCst);
+        self.kill.send_modify(|generation| *generation += 1);
+    }
+
+    fn come_back(&self) {
+        self.accepting.store(true, Ordering::SeqCst);
+    }
+
     fn volume(&self, input: &str) -> Option<f64> {
         self.volumes
             .lock()
@@ -30,11 +44,17 @@ async fn mock_obs(music: f64) -> TestResult<MockObs> {
     let listener = TcpListener::bind("127.0.0.1:0").await?;
     let port = listener.local_addr()?.port();
     let volumes: Volumes = Arc::new(Mutex::new(HashMap::from([("Music".to_owned(), music)])));
-    let (kill, killed) = watch::channel(false);
-    let shared = volumes.clone();
+    let (kill, killed) = watch::channel(0_u32);
+    let accepting = Arc::new(AtomicBool::new(true));
+    let (shared, gate) = (volumes.clone(), accepting.clone());
     tokio::spawn(async move {
         while let Ok((stream, _)) = listener.accept().await {
+            if !gate.load(Ordering::SeqCst) {
+                continue; // Dropping the stream refuses the connection.
+            }
             let (volumes, mut killed) = (shared.clone(), killed.clone());
+            // Only a kill after this point may end this connection.
+            killed.borrow_and_update();
             tokio::spawn(async move {
                 tokio::select! {
                     _ = serve(stream, volumes) => {}
@@ -47,6 +67,7 @@ async fn mock_obs(music: f64) -> TestResult<MockObs> {
         port,
         volumes,
         kill,
+        accepting,
     })
 }
 
@@ -108,12 +129,33 @@ async fn eventually(mut condition: impl FnMut() -> bool) -> bool {
 }
 
 fn link(directory: &tempfile::TempDir) -> (ObsLink, watch::Sender<bool>) {
+    link_with(directory, ReconnectPolicy::default())
+}
+
+fn link_with(
+    directory: &tempfile::TempDir,
+    policy: ReconnectPolicy,
+) -> (ObsLink, watch::Sender<bool>) {
     let (announcing, receiver) = watch::channel(false);
     (
-        ObsLink::new(journal_path(directory.path()), receiver),
+        ObsLink::with_policy(journal_path(directory.path()), receiver, policy),
         announcing,
     )
 }
+
+/// Reconnecting in tens of milliseconds, so tests do not wait for real backoff.
+const FAST: ReconnectPolicy = ReconnectPolicy {
+    first_delay: Duration::from_millis(30),
+    max_delay: Duration::from_millis(120),
+    heartbeat: Duration::from_millis(40),
+};
+
+/// Never reconnects within a test: the link must stay lost so its state can be inspected.
+const NEVER: ReconnectPolicy = ReconnectPolicy {
+    first_delay: Duration::from_secs(3600),
+    max_delay: Duration::from_secs(3600),
+    heartbeat: Duration::from_secs(3600),
+};
 
 #[tokio::test]
 async fn follows_the_announcing_signal_by_ducking_then_restoring() -> TestResult {
@@ -204,16 +246,17 @@ async fn disconnecting_while_ducked_restores_the_music() -> TestResult {
 #[tokio::test]
 async fn losing_obs_while_ducked_keeps_the_journal_and_a_later_run_repairs_it() -> TestResult {
     let (directory, obs) = (tempfile::tempdir()?, mock_obs(-8.0).await?);
-    let (link, announcing) = link(&directory);
+    let (link, announcing) = link_with(&directory, NEVER);
     link.connect(&settings(obs.port)?, None).await?;
     announcing.send(true)?;
     assert!(eventually(|| obs.volume("Music") == Some(DUCKED)).await);
 
     // OBS goes away mid-announcement, then the announcement ends.
-    obs.kill.send(true)?;
+    obs.go_away();
     announcing.send(false)?;
     assert!(eventually(|| !link.status().is_connected).await);
     let status = link.status();
+    assert!(status.is_reconnecting);
     assert!(status.restore_pending);
     assert!(status.error_code.is_some());
     assert!(journal_path(directory.path()).exists());
@@ -229,6 +272,100 @@ async fn losing_obs_while_ducked_keeps_the_journal_and_a_later_run_repairs_it() 
     assert!(repaired);
     assert_eq!(revived.volume("Music"), Some(-8.0));
     assert!(!journal_path(directory.path()).exists());
+    Ok(())
+}
+
+#[tokio::test]
+async fn reconnects_by_itself_after_obs_restarts_and_keeps_ducking() -> TestResult {
+    let (directory, obs) = (tempfile::tempdir()?, mock_obs(-8.0).await?);
+    let (link, announcing) = link_with(&directory, FAST);
+    link.connect(&settings(obs.port)?, None).await?;
+
+    obs.go_away();
+    assert!(eventually(|| link.status().is_reconnecting).await);
+    let lost = link.status();
+    assert!(!lost.is_connected);
+    assert!(lost.error_code.is_some());
+
+    obs.come_back();
+    assert!(eventually(|| link.status().is_connected).await);
+    let back = link.status();
+    assert!(!back.is_reconnecting);
+    assert_eq!(back.error_code, None);
+
+    announcing.send(true)?;
+    assert!(eventually(|| obs.volume("Music") == Some(DUCKED)).await);
+    announcing.send(false)?;
+    assert!(eventually(|| obs.volume("Music") == Some(-8.0)).await);
+    Ok(())
+}
+
+#[tokio::test]
+async fn an_announcement_that_ended_while_obs_was_gone_is_restored_on_reconnect() -> TestResult {
+    let (directory, obs) = (tempfile::tempdir()?, mock_obs(-8.0).await?);
+    let (link, announcing) = link_with(&directory, FAST);
+    link.connect(&settings(obs.port)?, None).await?;
+    announcing.send(true)?;
+    assert!(eventually(|| obs.volume("Music") == Some(DUCKED)).await);
+
+    obs.go_away();
+    announcing.send(false)?;
+    assert!(eventually(|| link.status().is_reconnecting).await);
+    assert!(link.status().restore_pending);
+    assert!(journal_path(directory.path()).exists());
+
+    obs.come_back();
+    assert!(eventually(|| link.status().is_connected).await);
+    assert!(eventually(|| obs.volume("Music") == Some(-8.0)).await);
+    assert!(!link.status().restore_pending);
+    assert!(!journal_path(directory.path()).exists());
+    Ok(())
+}
+
+#[tokio::test]
+async fn an_idle_dead_connection_is_noticed_by_the_heartbeat() -> TestResult {
+    let (directory, obs) = (tempfile::tempdir()?, mock_obs(-8.0).await?);
+    let (link, _announcing) = link_with(&directory, FAST);
+    link.connect(&settings(obs.port)?, None).await?;
+    // Nothing is announcing and nothing asks OBS for anything.
+    obs.go_away();
+    assert!(eventually(|| link.status().is_reconnecting).await);
+    Ok(())
+}
+
+#[tokio::test]
+async fn disconnecting_stops_the_reconnecting_for_good() -> TestResult {
+    let (directory, obs) = (tempfile::tempdir()?, mock_obs(-8.0).await?);
+    let (link, _announcing) = link_with(&directory, FAST);
+    link.connect(&settings(obs.port)?, None).await?;
+    obs.go_away();
+    assert!(eventually(|| link.status().is_reconnecting).await);
+
+    let status = link.disconnect().await;
+    assert!(!status.is_reconnecting);
+    assert!(!status.is_connected);
+
+    obs.come_back();
+    tokio::time::sleep(Duration::from_millis(400)).await;
+    let later = link.status();
+    assert!(!later.is_connected && !later.is_reconnecting);
+    Ok(())
+}
+
+#[tokio::test]
+async fn a_failing_first_connection_is_reported_not_retried_in_the_background() -> TestResult {
+    let directory = tempfile::tempdir()?;
+    let port = {
+        let listener = TcpListener::bind("127.0.0.1:0").await?;
+        listener.local_addr()?.port()
+    };
+    let (link, _announcing) = link_with(&directory, FAST);
+    assert_eq!(
+        link.connect(&settings(port)?, None).await,
+        Err(ObsLinkError::Obs(ObsError::Unreachable))
+    );
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    assert!(!link.status().is_reconnecting);
     Ok(())
 }
 
@@ -279,6 +416,7 @@ async fn a_torn_journal_does_not_block_connecting() -> TestResult {
 fn status_serialises_without_secrets() -> TestResult {
     let status = ObsStatus {
         is_connected: true,
+        is_reconnecting: false,
         obs_version: Some("31.0.0".into()),
         music_input: Some("Music".into()),
         error_code: None,

@@ -6,7 +6,7 @@ const script = readFileSync(new URL("../shell/obs-link.js", import.meta.url));
 let sequence = 0;
 
 const obs = (extra = {}) => ({
-  is_connected: false, obs_version: null, music_input: null, error_code: null,
+  is_connected: false, is_reconnecting: false, obs_version: null, music_input: null, error_code: null,
   restore_pending: false, ...extra,
 });
 const secrets = (is_configured = false) => [
@@ -130,13 +130,25 @@ test("explains each failure and never echoes an unknown one", async () => {
   assert.ok(!unknown.element("feedback").textContent.includes("hunter2"));
 });
 
-test("warns that the music may still be low after OBS was lost", async () => {
-  const { element } = await runWindow((command) => (command === "obs_status"
-    ? obs({ restore_pending: true, error_code: "obs_closed" }) : secrets()));
-  assert.match(element("status").textContent, /nhạc đang nhỏ/);
-  assert.match(element("status").textContent, /kết nối lại để khôi phục/);
+test("says Studio is retrying when OBS was lost, and that the music may be low", async () => {
+  const idle = await runWindow((command) => (command === "obs_status"
+    ? obs({ is_reconnecting: true, error_code: "obs_closed" }) : secrets()));
+  assert.match(idle.element("status").textContent, /đang thử nối lại/);
+  assert.equal(idle.element("disconnect").disabled, false);
+  assert.equal(idle.element("connect").textContent, "Kết nối lại");
+
+  const low = await runWindow((command) => (command === "obs_status"
+    ? obs({ is_reconnecting: true, restore_pending: true, error_code: "obs_closed" }) : secrets()));
+  assert.match(low.element("status").textContent, /nhạc đang nhỏ/);
+  assert.match(low.element("status").textContent, /khôi phục âm lượng/);
 });
 
+test("when nothing is retrying, a pending restore asks the person to reconnect", async () => {
+  const { element } = await runWindow((command) => (command === "obs_status"
+    ? obs({ restore_pending: true, error_code: "obs_closed" }) : secrets()));
+  assert.match(element("status").textContent, /Nhạc có thể còn nhỏ/);
+  assert.match(element("status").textContent, /kết nối lại OBS/);
+});
 test("disconnecting calls the host and refreshes", async () => {
   const state = { status: obs({ is_connected: true, obs_version: "31", music_input: "Music" }) };
   const { element, click, calls } = await runWindow((command) => {

@@ -15,6 +15,14 @@ Trạng thái: hoàn tất phần Studio (2026-12-21), kiểm bằng OBS giả l
 - [x] Preflight giữ nguyên: OBS WebSocket là tùy chọn nên chỉ hiển thị trạng thái ở panel, không chặn bắt đầu phiên.
 - [x] Sửa lỗi có từ trước: `tauri.conf.json` chưa liệt kê capability `secrets` và `public-settings`, nên cửa sổ không gọi được `save_secret` và các lệnh cài đặt. Nay đã liệt kê cùng `obs-link`.
 
+## Tự nối lại (2026-12-21)
+
+- [x] `ObsLink` có vòng giám sát (`Supervisor`) sở hữu kết nối. Nhịp kiểm tra (mặc định 10 giây) phát hiện kết nối chết ngay cả khi nhàn rỗi, nên không phải đợi đến lúc cần hạ nhạc mới biết.
+- [x] Mất kết nối thì thử lại sau 1 giây, gấp đôi sau mỗi lần thất bại, tối đa 30 giây (`ReconnectPolicy`). Trạng thái báo `is_reconnecting`.
+- [x] Mỗi lần nối lại thành công đều kiểm nguồn nhạc và sửa mức âm lượng còn sót từ journal, nên một vòng kết thúc trong lúc OBS vắng mặt vẫn được trả nhạc về mức cũ ngay khi OBS quay lại. Nếu đang công bố lúc nối lại thì hạ nhạc ngay.
+- [x] Lần kết nối đầu tiên do người dùng bấm vẫn báo lỗi ngay cho cửa sổ và không tự thử lại ngầm. Chỉ kết nối đã từng thành công mới tự nối lại. "Ngắt kết nối" dừng hẳn việc nối lại.
+- Mật khẩu được giữ trong bộ nhớ của tác vụ giám sát suốt thời gian kết nối để nối lại; nó không rời tác vụ này và không được xóa bộ nhớ khi hủy.
+
 ## Rà soát bảo mật (2026-12-21)
 
 Không có lỗi CRITICAL hay HIGH. Đã sửa: journal được giới hạn 4 KiB và kiểm tên input khi đọc; journal hỏng hoặc bị sửa được cách ly sang `.corrupt` thay vì chặn mọi lần kết nối; khôi phục tự động lúc khởi động chỉ chạm nguồn nhạc đã cài, journal trỏ input khác chờ người dùng bấm kết nối; `sync_all` trước khi đổi tên tệp; chuỗi phiên bản OBS bị cắt còn 32 ký tự; endpoint chỉ nhận địa chỉ loopback dạng số, không nhận tên `localhost`.
@@ -25,7 +33,6 @@ Không có lỗi CRITICAL hay HIGH. Đã sửa: journal được giới hạn 4 
 
 - Chỉ giảm một nguồn nhạc nền, mức giảm cố định theo cài đặt.
 - Nếu người vận hành chỉnh tay âm lượng khi đang giảm, lúc khôi phục sẽ về mức đã lưu ([ADR 0058](../../../docs/decisions/0058-obs-websocket-and-ducking.md), mục 7).
-- Chưa kết nối lại OBS tự động sau khi mất kết nối; người vận hành bấm "Kết nối lại".
 - Chưa thử với OBS thật (WebSocket server bật, có mật khẩu). Giao thức được kiểm bằng server giả theo đặc tả v5.
 
 ## Nghiệm thu

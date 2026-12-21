@@ -4,6 +4,9 @@
 //! The link never starts or stops a stream. It reacts to the announcing signal of the state
 //! stream, so every way a voice can end (finished, failed, timed out, cancelled, muted, session
 //! closed) restores the music. A journal on disk repairs the level if Studio dies while ducked.
+//!
+//! When OBS goes away the link keeps trying to reconnect with a growing delay. Every successful
+//! connection first repairs a level the journal says may still be lowered.
 mod settings;
 #[cfg(test)]
 mod tests;
@@ -25,8 +28,8 @@ const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
 const RESTORE_ATTEMPTS: u32 = 3;
 const RESTORE_RETRY: Duration = Duration::from_millis(500);
 const STOP_GRACE: Duration = Duration::from_secs(7);
-/// OBS answers `ResourceNotFound` (600) for an input that does not exist.
 const MAX_VERSION_CHARS: usize = 32;
+/// OBS answers `ResourceNotFound` (600) for an input that does not exist.
 const OBS_RESOURCE_NOT_FOUND: u16 = 600;
 
 /// The OBS WebSocket password from the credential vault, ready to authenticate.
@@ -87,17 +90,20 @@ impl From<DuckError> for ObsLinkError {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct ObsStatus {
     pub is_connected: bool,
+    /// The connection was lost and Studio is retrying.
+    pub is_reconnecting: bool,
     pub obs_version: Option<String>,
     pub music_input: Option<String>,
     pub error_code: Option<&'static str>,
-    /// A restore did not complete: the music may still be lowered. It is restored on the next
-    /// connection, or when OBS answers again. Not set during a normal announcement.
+    /// A restore did not complete: the music may still be lowered. It is restored as soon as
+    /// OBS answers again. Not set during a normal announcement.
     pub restore_pending: bool,
 }
 
 #[derive(Debug, Default)]
 struct Shared {
     is_connected: bool,
+    is_reconnecting: bool,
     obs_version: Option<String>,
     music_input: Option<String>,
     error_code: Option<&'static str>,
@@ -108,6 +114,7 @@ impl Shared {
     fn status(&self) -> ObsStatus {
         ObsStatus {
             is_connected: self.is_connected,
+            is_reconnecting: self.is_reconnecting,
             obs_version: self.obs_version.clone(),
             music_input: self.music_input.clone(),
             error_code: self.error_code,
@@ -118,13 +125,35 @@ impl Shared {
 
 type SharedState = Arc<Mutex<Shared>>;
 type MusicDucker = Ducker<Arc<ObsClient>>;
+type CurrentDucker = Arc<Mutex<Arc<MusicDucker>>>;
 
 fn update(shared: &SharedState, change: impl FnOnce(&mut Shared)) {
     change(&mut shared.lock().unwrap_or_else(PoisonError::into_inner));
 }
 
+/// Timing of the reconnect loop.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ReconnectPolicy {
+    /// Wait before the first retry; doubles after every failure.
+    pub first_delay: Duration,
+    pub max_delay: Duration,
+    /// How often an idle connection is checked, so a dead one is noticed before an
+    /// announcement needs it.
+    pub heartbeat: Duration,
+}
+
+impl Default for ReconnectPolicy {
+    fn default() -> Self {
+        Self {
+            first_delay: Duration::from_secs(1),
+            max_delay: Duration::from_secs(30),
+            heartbeat: Duration::from_secs(10),
+        }
+    }
+}
+
 struct Active {
-    ducker: Arc<MusicDucker>,
+    current: CurrentDucker,
     cancel: watch::Sender<bool>,
     task: JoinHandle<()>,
 }
@@ -132,6 +161,7 @@ struct Active {
 pub struct ObsLink {
     journal: PathBuf,
     announcing: watch::Receiver<bool>,
+    policy: ReconnectPolicy,
     active: tokio::sync::Mutex<Option<Active>>,
     shared: SharedState,
 }
@@ -142,11 +172,28 @@ impl std::fmt::Debug for ObsLink {
     }
 }
 
+/// One live connection: the client (for heartbeats) and the ducker built on it.
+struct Session {
+    client: Arc<ObsClient>,
+    ducker: Arc<MusicDucker>,
+    version: String,
+    restore_failure: Option<ObsLinkError>,
+}
+
 impl ObsLink {
     pub fn new(journal: PathBuf, announcing: watch::Receiver<bool>) -> Self {
+        Self::with_policy(journal, announcing, ReconnectPolicy::default())
+    }
+
+    pub fn with_policy(
+        journal: PathBuf,
+        announcing: watch::Receiver<bool>,
+        policy: ReconnectPolicy,
+    ) -> Self {
         Self {
             journal,
             announcing,
+            policy,
             active: tokio::sync::Mutex::new(None),
             shared: Arc::new(Mutex::new(Shared::default())),
         }
@@ -160,7 +207,8 @@ impl ObsLink {
     }
 
     /// Connects, repairs any music level left lowered by a crash, then follows the announcing
-    /// signal. Replaces an existing connection.
+    /// signal and reconnects if OBS goes away. Replaces an existing connection. The first
+    /// attempt reports its error to the caller; later ones are retried in the background.
     pub async fn connect(
         &self,
         settings: &ObsSettings,
@@ -175,41 +223,30 @@ impl ObsLink {
             }
         });
 
-        let (client, version) = open_client(settings, password).await?;
-        // Promise to duck only an input that exists.
-        match client.input_volume_db(settings.music_input()).await {
-            Ok(_) => {}
-            Err(ObsError::Rejected {
-                code: OBS_RESOURCE_NOT_FOUND,
-            }) => return Err(ObsLinkError::InputNotFound),
-            Err(error) => return Err(error.into()),
-        }
-        let ducker = Arc::new(Ducker::open(client, self.journal.clone())?);
-        let restore_failure = ducker.restore().await.err();
-        update(&self.shared, |shared| {
-            shared.is_connected = true;
-            shared.obs_version = Some(version);
-            shared.music_input = Some(settings.music_input().to_owned());
-            shared.restore_pending = restore_failure.is_some();
-            shared.error_code = restore_failure.map(|error| ObsLinkError::from(error).code());
-        });
+        let session = establish(settings, password, &self.journal).await?;
+        publish_session(&self.shared, &session, settings);
+        let current: CurrentDucker = Arc::new(Mutex::new(session.ducker.clone()));
         let (cancel, cancelled) = watch::channel(false);
-        let task = tokio::spawn(follow_announcements(
-            ducker.clone(),
-            self.announcing.clone(),
+        let supervisor = Supervisor {
+            settings: settings.clone(),
+            password: password.cloned(),
+            journal: self.journal.clone(),
+            announcing: self.announcing.clone(),
             cancelled,
-            settings.clone(),
-            self.shared.clone(),
-        ));
+            shared: self.shared.clone(),
+            current: current.clone(),
+            policy: self.policy,
+        };
+        let task = tokio::spawn(supervisor.run(session));
         *active = Some(Active {
-            ducker,
+            current,
             cancel,
             task,
         });
         Ok(self.status())
     }
 
-    /// Restores the music (best effort) and drops the connection.
+    /// Restores the music (best effort) and drops the connection. Stops any reconnecting.
     pub async fn disconnect(&self) -> ObsStatus {
         let mut active = self.active.lock().await;
         self.stop(&mut active).await;
@@ -230,7 +267,7 @@ impl ObsLink {
 
     async fn stop(&self, active: &mut Option<Active>) {
         let Some(Active {
-            ducker,
+            current,
             cancel,
             mut task,
         }) = active.take()
@@ -242,9 +279,49 @@ impl ObsLink {
             // Aborting mid-duck is safe: the journal was written before any level changed.
             task.abort();
         }
+        let ducker = current
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone();
         let restored = restore_with_retry(&ducker).await.is_ok();
         update(&self.shared, |shared| shared.restore_pending = !restored);
     }
+}
+
+fn publish_session(shared: &SharedState, session: &Session, settings: &ObsSettings) {
+    update(shared, |shared| {
+        shared.is_connected = true;
+        shared.is_reconnecting = false;
+        shared.obs_version = Some(session.version.clone());
+        shared.music_input = Some(settings.music_input().to_owned());
+        shared.restore_pending = session.restore_failure.is_some();
+        shared.error_code = session.restore_failure.as_ref().map(ObsLinkError::code);
+    });
+}
+
+/// Opens a connection, checks the music input and repairs a level the journal says is lowered.
+async fn establish(
+    settings: &ObsSettings,
+    password: Option<&ObsPassword>,
+    journal: &std::path::Path,
+) -> Result<Session, ObsLinkError> {
+    let (client, version) = open_client(settings, password).await?;
+    // Promise to duck only an input that exists.
+    match client.input_volume_db(settings.music_input()).await {
+        Ok(_) => {}
+        Err(ObsError::Rejected {
+            code: OBS_RESOURCE_NOT_FOUND,
+        }) => return Err(ObsLinkError::InputNotFound),
+        Err(error) => return Err(error.into()),
+    }
+    let ducker = Arc::new(Ducker::open(client.clone(), journal.to_path_buf())?);
+    let restore_failure = ducker.restore().await.err().map(ObsLinkError::from);
+    Ok(Session {
+        client,
+        ducker,
+        version,
+        restore_failure,
+    })
 }
 
 /// Repairs a music level that a previous run left lowered. Needs saved settings; with no
@@ -288,13 +365,15 @@ async fn open_client(
     Ok((client, version))
 }
 
-fn is_connection_lost(error: &DuckError) -> bool {
+fn is_lost(error: &ObsError) -> bool {
     matches!(
         error,
-        DuckError::Obs(
-            ObsError::Closed | ObsError::Timeout | ObsError::Unreachable | ObsError::Protocol
-        )
+        ObsError::Closed | ObsError::Timeout | ObsError::Unreachable | ObsError::Protocol
     )
+}
+
+fn is_connection_lost(error: &DuckError) -> bool {
+    matches!(error, DuckError::Obs(error) if is_lost(error))
 }
 
 async fn restore_with_retry<M: AudioMixer>(ducker: &Ducker<M>) -> Result<(), DuckError> {
@@ -313,47 +392,117 @@ async fn restore_with_retry<M: AudioMixer>(ducker: &Ducker<M>) -> Result<(), Duc
     }
 }
 
-async fn follow_announcements(
-    ducker: Arc<MusicDucker>,
-    mut announcing: watch::Receiver<bool>,
-    mut cancelled: watch::Receiver<bool>,
+enum Ended {
+    Cancelled,
+    Lost,
+}
+
+/// Owns the connection for as long as the link is connected: follows announcements, notices a
+/// lost connection and reconnects with a growing delay.
+struct Supervisor {
     settings: ObsSettings,
+    /// Kept in memory for reconnecting; it never leaves this task.
+    password: Option<ObsPassword>,
+    journal: PathBuf,
+    announcing: watch::Receiver<bool>,
+    cancelled: watch::Receiver<bool>,
     shared: SharedState,
-) {
-    loop {
-        let is_announcing = *announcing.borrow_and_update();
-        let result = if is_announcing {
-            ducker
-                .duck(settings.music_input(), settings.duck_db())
-                .await
-                .map(|_| ())
-        } else {
-            restore_with_retry(&ducker).await
-        };
-        match result {
-            Ok(()) => update(&shared, |shared| {
-                shared.restore_pending = false;
-                shared.error_code = None;
-            }),
-            Err(error) => {
-                let lost = is_connection_lost(&error);
-                update(&shared, |shared| {
-                    // A failed restore, or a duck that may have changed the level, leaves the
-                    // journal in place; the next connection repairs it.
-                    shared.restore_pending = true;
-                    shared.error_code = Some(ObsLinkError::from(error).code());
-                    shared.is_connected &= !lost;
-                });
-                if lost {
-                    return;
+    current: CurrentDucker,
+    policy: ReconnectPolicy,
+}
+
+impl Supervisor {
+    async fn run(mut self, first: Session) {
+        let mut session = first;
+        loop {
+            if matches!(self.follow(&session).await, Ended::Cancelled) {
+                return;
+            }
+            let pending = session.ducker.has_pending_restore().await;
+            update(&self.shared, |shared| {
+                shared.is_connected = false;
+                shared.is_reconnecting = true;
+                shared.restore_pending = pending;
+            });
+            let Some(next) = self.reconnect().await else {
+                return;
+            };
+            *self.current.lock().unwrap_or_else(PoisonError::into_inner) = next.ducker.clone();
+            publish_session(&self.shared, &next, &self.settings);
+            session = next;
+        }
+    }
+
+    /// Retries until a connection is established. `None` when the link was disconnected.
+    async fn reconnect(&mut self) -> Option<Session> {
+        let mut delay = self.policy.first_delay;
+        loop {
+            tokio::select! {
+                _ = self.cancelled.changed() => return None,
+                () = tokio::time::sleep(delay) => {}
+            }
+            match establish(&self.settings, self.password.as_ref(), &self.journal).await {
+                Ok(session) => return Some(session),
+                Err(error) => {
+                    update(&self.shared, |shared| {
+                        shared.error_code = Some(error.code())
+                    });
+                    delay = (delay * 2).min(self.policy.max_delay);
                 }
             }
         }
-        tokio::select! {
-            _ = cancelled.changed() => return,
-            changed = announcing.changed() => {
-                if changed.is_err() {
-                    return;
+    }
+
+    async fn follow(&mut self, session: &Session) -> Ended {
+        loop {
+            let is_announcing = *self.announcing.borrow_and_update();
+            let result = if is_announcing {
+                session
+                    .ducker
+                    .duck(self.settings.music_input(), self.settings.duck_db())
+                    .await
+                    .map(|_| ())
+            } else {
+                restore_with_retry(&session.ducker).await
+            };
+            match result {
+                Ok(()) => update(&self.shared, |shared| {
+                    shared.restore_pending = false;
+                    shared.error_code = None;
+                }),
+                Err(error) => {
+                    let lost = is_connection_lost(&error);
+                    update(&self.shared, |shared| {
+                        // A failed restore, or a duck that may have changed the level, leaves
+                        // the journal in place; the next connection repairs it.
+                        shared.restore_pending = true;
+                        shared.error_code = Some(ObsLinkError::from(error).code());
+                    });
+                    if lost {
+                        return Ended::Lost;
+                    }
+                }
+            }
+            if let Some(ended) = self.wait_for_change(session).await {
+                return ended;
+            }
+        }
+    }
+
+    /// Waits for the next announcement change. Heartbeats run meanwhile. `None` means the
+    /// signal changed; `Some` means the connection ended.
+    async fn wait_for_change(&mut self, session: &Session) -> Option<Ended> {
+        loop {
+            tokio::select! {
+                _ = self.cancelled.changed() => return Some(Ended::Cancelled),
+                changed = self.announcing.changed() => {
+                    return changed.is_err().then_some(Ended::Cancelled);
+                }
+                () = tokio::time::sleep(self.policy.heartbeat) => {
+                    if matches!(session.client.version().await, Err(error) if is_lost(&error)) {
+                        update(&self.shared, |shared| shared.error_code = Some("obs_closed"));
+                        return Some(Ended::Lost);
+                    }
                 }
             }
         }

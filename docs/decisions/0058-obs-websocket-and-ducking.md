@@ -29,6 +29,7 @@ Kế hoạch tổng ([mục 12](../../LIVE_QUIZ_STUDIO_IMPLEMENTATION_PLAN.md)) 
 ## Hệ quả
 
 - Studio nối ở [11.05](../../crates/obs-integration/plans/05-studio-wiring.md). Ducking không quan sát từng voice job mà bám `StateStream::announcing()`, tín hiệu bật khi vòng ở trạng thái `announcing`. Mọi cách voice kết thúc đều đưa vòng ra khỏi trạng thái này, nên không cần một điểm quan sát vòng đời voice riêng. Đổi lại nhạc nhỏ lại từ lúc kết quả chốt, trước khi Overlay báo bắt đầu phát.
+- Studio tự nối lại khi OBS mất kết nối: nhịp kiểm tra định kỳ, chờ tăng dần từ 1 đến 30 giây, và mỗi lần nối lại đều sửa mức âm lượng theo journal trước khi theo dõi tiếp. Chỉ kết nối đã từng thành công mới được nối lại; lỗi của lần bấm đầu tiên báo thẳng cho người dùng.
 - Mật khẩu OBS là `SecretKind::ObsWebSocketPassword`, ghi một chiều như khóa OpenAI. Cổng, tên nguồn nhạc và mức giảm nằm ở tệp JSON trong thư mục dữ liệu, không vào SQLite.
 - Test dùng OBS giả lập giao thức. Chưa chạy với OBS thật.
 

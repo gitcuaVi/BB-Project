@@ -34,6 +34,7 @@ let hasPassword = false;
 
 function validStatus(value) {
   return value && typeof value.is_connected === "boolean"
+    && typeof value.is_reconnecting === "boolean"
     && typeof value.restore_pending === "boolean"
     && (value.obs_version === null || typeof value.obs_version === "string")
     && (value.music_input === null || typeof value.music_input === "string")
@@ -49,8 +50,13 @@ function describe() {
     const base = `Đã kết nối OBS ${current.obs_version}. Nhạc nền "${current.music_input}" sẽ nhỏ lại khi đọc kết quả.`;
     return current.error_code === null ? base : `${base} ${problem(current.error_code)}`;
   }
+  if (current.is_reconnecting) {
+    return current.restore_pending
+      ? "Mất kết nối OBS khi nhạc đang nhỏ. Studio đang thử nối lại để khôi phục âm lượng."
+      : "Mất kết nối OBS. Studio đang thử nối lại.";
+  }
   if (current.restore_pending) {
-    return "Mất kết nối OBS khi nhạc đang nhỏ. Hãy kết nối lại để khôi phục âm lượng.";
+    return "Nhạc có thể còn nhỏ. Hãy kết nối lại OBS để khôi phục âm lượng.";
   }
   return current.error_code === null ? "Chưa kết nối OBS (không bắt buộc)." : problem(current.error_code);
 }
@@ -59,8 +65,8 @@ function render() {
   if (!current) return;
   status.textContent = describe();
   connect.disabled = busy;
-  connect.textContent = current.is_connected ? "Kết nối lại" : "Kết nối OBS";
-  disconnect.disabled = busy || !current.is_connected;
+  connect.textContent = current.is_connected || current.is_reconnecting ? "Kết nối lại" : "Kết nối OBS";
+  disconnect.disabled = busy || !(current.is_connected || current.is_reconnecting);
   password.placeholder = hasPassword ? "Đã lưu — để trống để giữ nguyên" : "Mật khẩu WebSocket (nếu OBS có đặt)";
 }
 
