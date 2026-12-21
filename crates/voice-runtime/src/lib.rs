@@ -15,7 +15,7 @@ pub use queue::{
 };
 pub use synth::{SpeechSynthesizer, SynthesisError};
 pub use wav::{WavError, decode_wav, encode_wav};
-pub use windows_tts::WindowsTts;
+pub use windows_tts::{InstalledVoice, WindowsTts};
 
 pub use template::{
     Announcement, AnnouncementKind, MAX_ANNOUNCEMENT_CHARS, TEMPLATE_VERSION, announce,

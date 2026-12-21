@@ -38,6 +38,81 @@ impl WindowsTts {
     }
 }
 
+/// A voice the OS reports as installed and enabled.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InstalledVoice {
+    pub culture: String,
+    pub name: String,
+}
+
+const MAX_VOICE_LIST_BYTES: usize = 64 * 1024;
+const VIETNAMESE_CULTURE: &str = "vi-VN";
+
+impl WindowsTts {
+    /// Voices installed on this machine. Used by Studio to decide whether spoken announcements
+    /// are possible; it never changes the OS voice settings.
+    pub fn installed_voices(timeout: Duration) -> Result<Vec<InstalledVoice>, SynthesisError> {
+        #[cfg(windows)]
+        {
+            let mut command = process::powershell()?;
+            command.arg(include_str!("windows_voices.ps1"));
+            parse_voices(&process::run_text(command, timeout)?)
+        }
+        #[cfg(not(windows))]
+        {
+            let _ = timeout;
+            Err(SynthesisError::Unavailable)
+        }
+    }
+
+    /// Builds the adapter only when speech can actually be produced: the preferred voice must be
+    /// installed, or (without a preference) an installed `vi-VN` voice must exist.
+    /// `Ok(None)` means "use the recorded clips"; it is not an error.
+    pub fn detect(
+        synthesis_timeout: Duration,
+        probe_timeout: Duration,
+        preferred_voice: Option<&str>,
+    ) -> Result<Option<Self>, SynthesisError> {
+        let installed = Self::installed_voices(probe_timeout)?;
+        let Some(voice) = select_voice(&installed, preferred_voice) else {
+            return Ok(None);
+        };
+        Self::new(synthesis_timeout, Some(voice.name.clone())).map(Some)
+    }
+}
+
+fn parse_voices(output: &str) -> Result<Vec<InstalledVoice>, SynthesisError> {
+    output
+        .lines()
+        .filter(|line| !line.trim().is_empty())
+        .map(|line| {
+            let (culture, name) = line
+                .trim_end_matches('\r')
+                .split_once('\t')
+                .ok_or(SynthesisError::InvalidAudio)?;
+            if culture.is_empty() || name.is_empty() {
+                return Err(SynthesisError::InvalidAudio);
+            }
+            Ok(InstalledVoice {
+                culture: culture.to_owned(),
+                name: name.to_owned(),
+            })
+        })
+        .collect()
+}
+
+fn select_voice<'a>(
+    installed: &'a [InstalledVoice],
+    preferred: Option<&str>,
+) -> Option<&'a InstalledVoice> {
+    match preferred {
+        Some(name) => installed.iter().find(|voice| voice.name == name),
+        None => installed
+            .iter()
+            .find(|voice| voice.culture == VIETNAMESE_CULTURE),
+    }
+}
+
 impl SpeechSynthesizer for WindowsTts {
     fn synthesize(&self, announcement: &Announcement) -> Result<Vec<i16>, SynthesisError> {
         #[cfg(windows)]
@@ -110,6 +185,73 @@ mod process {
         }
         child.wait().map_err(|_| SynthesisError::Unavailable)?;
         Ok(())
+    }
+
+    /// Runs a static script with no input and returns bounded UTF-8 stdout.
+    pub(super) fn run_text(
+        mut command: Command,
+        timeout: Duration,
+    ) -> Result<String, SynthesisError> {
+        let started = Instant::now();
+        let mut child = command
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .map_err(|_| SynthesisError::Unavailable)?;
+        let Some(output) = child.stdout.take() else {
+            terminate(&mut child)?;
+            return Err(SynthesisError::Unavailable);
+        };
+        let (sender, receiver) = sync_channel(1);
+        let reader = match std::thread::Builder::new()
+            .name("windows-voices-pipe".into())
+            .spawn(move || {
+                let mut bytes = Vec::new();
+                let result = output
+                    .take((MAX_VOICE_LIST_BYTES + 1) as u64)
+                    .read_to_end(&mut bytes)
+                    .map(|_| bytes)
+                    .map_err(|_| SynthesisError::Unavailable);
+                let _ = sender.send(result);
+            }) {
+            Ok(reader) => reader,
+            Err(_) => {
+                terminate(&mut child)?;
+                return Err(SynthesisError::Unavailable);
+            }
+        };
+        let result = match receiver.recv_timeout(timeout.saturating_sub(started.elapsed())) {
+            Ok(result) => result,
+            Err(RecvTimeoutError::Timeout) => Err(SynthesisError::Timeout),
+            Err(RecvTimeoutError::Disconnected) => Err(SynthesisError::Unavailable),
+        };
+        let exit = terminate_with_status(&mut child, started, timeout);
+        let joined = reader.join().map_err(|_| SynthesisError::Unavailable);
+        joined?;
+        let bytes = result?;
+        if !exit? || bytes.len() > MAX_VOICE_LIST_BYTES {
+            return Err(SynthesisError::Unavailable);
+        }
+        String::from_utf8(bytes).map_err(|_| SynthesisError::InvalidAudio)
+    }
+
+    /// Like `terminate`, but reports whether the child had already exited successfully.
+    fn terminate_with_status(
+        child: &mut Child,
+        started: Instant,
+        timeout: Duration,
+    ) -> Result<bool, SynthesisError> {
+        // Closed stdout does not mean the process exited yet; wait within the same deadline.
+        let succeeded = loop {
+            match child.try_wait().map_err(|_| SynthesisError::Unavailable)? {
+                Some(status) => break status.success(),
+                None if started.elapsed() < timeout => std::thread::sleep(Duration::from_millis(5)),
+                None => break false,
+            }
+        };
+        terminate(child)?;
+        Ok(succeeded)
     }
 
     pub(super) fn run(
@@ -200,6 +342,53 @@ mod process {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn voice(culture: &str, name: &str) -> InstalledVoice {
+        InstalledVoice {
+            culture: culture.into(),
+            name: name.into(),
+        }
+    }
+
+    #[test]
+    fn parses_voice_list_and_rejects_malformed_lines() {
+        assert_eq!(
+            parse_voices("en-US\tMicrosoft Zira\r\nvi-VN\tHoaiMy\r\n\r\n"),
+            Ok(vec![
+                voice("en-US", "Microsoft Zira"),
+                voice("vi-VN", "HoaiMy")
+            ])
+        );
+        assert_eq!(parse_voices(""), Ok(vec![]));
+        for bad in ["no tab here", "\tname", "vi-VN\t"] {
+            assert_eq!(parse_voices(bad), Err(SynthesisError::InvalidAudio));
+        }
+    }
+
+    #[test]
+    fn selects_vietnamese_by_default_and_only_installed_preferred_voices() {
+        let installed = [voice("en-US", "Zira"), voice("vi-VN", "HoaiMy")];
+        assert_eq!(select_voice(&installed, None), Some(&installed[1]));
+        assert_eq!(select_voice(&installed, Some("Zira")), Some(&installed[0]));
+        assert_eq!(select_voice(&installed, Some("Missing")), None);
+        // English-only machines get clips, not mispronounced Vietnamese.
+        assert_eq!(select_voice(&installed[..1], None), None);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn lists_installed_voices_from_the_os() {
+        let voices = WindowsTts::installed_voices(Duration::from_secs(20)).unwrap_or_default();
+        assert!(
+            voices
+                .iter()
+                .all(|v| !v.name.is_empty() && !v.culture.is_empty())
+        );
+        assert!(
+            WindowsTts::installed_voices(Duration::from_millis(1)).is_err(),
+            "a 1 ms budget cannot start PowerShell"
+        );
+    }
 
     #[test]
     fn rejects_invalid_configuration_and_pcm() {

@@ -57,7 +57,7 @@ Tài liệu này là điểm bắt đầu cho toàn bộ quá trình code. Kiế
 - [ ] Live đồng thời YouTube, Facebook và TikTok trong một phiên ([ADR 0055](./docs/decisions/0055-multi-platform-sessions.md)). Engine và Local API đã nhận nhiều nền tảng trong một phiên ([03.08](./crates/game-engine/plans/08-multi-source-ingress.md)); còn connector Facebook và TikTok (chờ quyền truy cập chính thức) và phần Studio 08.05. Bản đầu có thể phát hành với các nền tảng đã có quyền.
 - [ ] Dedup/reconnect không chấm trùng.
 - [x] OBS Browser Source nhận Overlay và audio clip offline trên mixer. [15.02b](./tests/plans/03-obs-browser-source.md)
-- [ ] Voice đọc người thắng và có fallback. Pipeline và clip fallback đã kiểm qua mixer OBS. Còn composition Studio và nghiệm thu chất lượng giọng Windows TTS với installed voice tiếng Việt. OpenAI 10.03 vẫn bị chặn.
+- [ ] Voice đọc người thắng và có fallback. Pipeline và clip fallback đã kiểm qua mixer OBS. Studio đã dò và dùng giọng Windows `vi-VN` đã cài để đọc người thắng, không có thì rơi về clip. Còn nghiệm thu chất lượng giọng với installed voice tiếng Việt thật và nghe qua OBS. OpenAI 10.03 vẫn bị chặn.
 
 ### Milestone C — Kho nội dung cloud
 

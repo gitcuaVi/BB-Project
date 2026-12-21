@@ -82,6 +82,7 @@ async fn synced_signed_pack_starts_a_round_after_cloud_stops_and_studio_restarts
         data_dir: directory.path().to_owned(),
         overlay_dist: overlay_dist.clone(),
         preferred_port: None,
+        voice: crate::VoiceSelection::ClipsOnly,
     };
     let mut runtime = StudioRuntime::start(config()).await?;
     let selection = runtime.select_pack(&package.package_id)?;

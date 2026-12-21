@@ -23,7 +23,7 @@ mod youtube_live;
 
 use live_quiz_studio_runtime::preflight::{CheckStatus, VoiceAvailability};
 use live_quiz_studio_runtime::redaction::redact;
-use live_quiz_studio_runtime::{RuntimeConfig, StudioMode, StudioRuntime};
+use live_quiz_studio_runtime::{RuntimeConfig, StudioMode, StudioRuntime, VoiceSelection};
 use std::{
     error::Error,
     fs::{File, OpenOptions},
@@ -262,6 +262,9 @@ fn start_studio(app: &mut App) -> Result<(), Box<dyn Error>> {
             data_dir,
             overlay_dist,
             preferred_port: None,
+            // Default: speak with an installed vi-VN voice. `LQS_TTS_VOICE` names another
+            // installed voice, or `off` to play only the recorded clips.
+            voice: VoiceSelection::from_setting(std::env::var("LQS_TTS_VOICE").ok().as_deref()),
         },
         mode,
     ))?;

@@ -13,6 +13,7 @@ pub mod redaction;
 pub mod round_control;
 pub mod secret;
 pub mod simulator_session;
+mod voice_provider;
 pub mod youtube_connection;
 pub mod youtube_live;
 
@@ -30,9 +31,8 @@ use live_quiz_local_api::{
     BootstrapConfig, BoundServer, OverlayAssets, Readiness, RuntimeServices,
 };
 use live_quiz_persistence_sqlite::{LocalDatabase, PersistenceError};
-use live_quiz_voice_runtime::{BreakerPolicy, ClipLibrary, FallbackSynthesizer};
 pub use mode::StudioMode;
-use preflight::{PreflightReport, VoiceAvailability};
+use preflight::PreflightReport;
 use std::error::Error;
 use std::fmt;
 use std::fs::OpenOptions;
@@ -41,12 +41,14 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use tokio::sync::oneshot;
 use tokio::task::{JoinHandle, spawn_blocking};
+pub use voice_provider::VoiceSelection;
 
 #[derive(Debug)]
 pub struct RuntimeConfig {
     pub data_dir: PathBuf,
     pub overlay_dist: PathBuf,
     pub preferred_port: Option<u16>,
+    pub voice: VoiceSelection,
 }
 
 #[derive(Debug)]
@@ -245,58 +247,64 @@ async fn serve_runtime(
         data_dir,
         overlay_dist,
         preferred_port,
+        voice: voice_selection,
     } = config;
     let discovery = data_dir.join("local-api.lock");
     let database_path = data_dir.join("local.sqlite");
-    let (_lease, overlay, worker, has_selected_pack) = spawn_blocking(move || {
-        std::fs::create_dir_all(&data_dir).map_err(at("create Studio data directory"))?;
-        let lease = OpenOptions::new()
-            .create(true)
-            .truncate(false)
-            .read(true)
-            .write(true)
-            .open(data_dir.join("runtime.guard"))
-            .map_err(at("open Studio runtime lease"))?;
-        if let Err(error) = fs2::FileExt::try_lock_exclusive(&lease) {
-            if error.raw_os_error() == fs2::lock_contended_error().raw_os_error() {
-                return Err(RuntimeError::AlreadyRunning);
+    let (_lease, overlay, worker, has_selected_pack, voice_availability) =
+        spawn_blocking(move || {
+            std::fs::create_dir_all(&data_dir).map_err(at("create Studio data directory"))?;
+            let lease = OpenOptions::new()
+                .create(true)
+                .truncate(false)
+                .read(true)
+                .write(true)
+                .open(data_dir.join("runtime.guard"))
+                .map_err(at("open Studio runtime lease"))?;
+            if let Err(error) = fs2::FileExt::try_lock_exclusive(&lease) {
+                if error.raw_os_error() == fs2::lock_contended_error().raw_os_error() {
+                    return Err(RuntimeError::AlreadyRunning);
+                }
+                return Err(at("lock Studio runtime lease")(error));
             }
-            return Err(at("lock Studio runtime lease")(error));
-        }
-        let overlay = OverlayAssets::load(&overlay_dist).map_err(at("load Overlay bundle"))?;
-        let store = LocalDatabase::open(data_dir.join("local.sqlite"))
-            .map_err(at("open local database"))?;
-        let has_selected_pack = store
-            .selected_pack()
-            .map_err(at("read selected package"))?
-            .is_some();
-        let (engine, _recovery) =
-            SessionEngine::restore(store).map_err(at("restore local Engine"))?;
-        let clock = Arc::new(SystemClock::default());
-        let fallback_clock = clock.clone();
-        let voice = FallbackSynthesizer::new(
-            None,
-            ClipLibrary::chimes(),
-            BreakerPolicy::default(),
-            Arc::new(move || fallback_clock.monotonic_ms()),
-        );
-        let worker = CommandRuntime::spawn_with_voice(
-            engine,
-            classify_store,
-            clock,
-            CommandRuntimeConfig::standard().map_err(at("configure local Engine"))?,
-            Arc::new(voice),
-        )
-        .map_err(at("start local Engine worker"))?;
-        Ok((lease, overlay, worker, has_selected_pack))
-    })
-    .await
-    .map_err(at("join Studio startup"))??;
+            let overlay = OverlayAssets::load(&overlay_dist).map_err(at("load Overlay bundle"))?;
+            let store = LocalDatabase::open(data_dir.join("local.sqlite"))
+                .map_err(at("open local database"))?;
+            let has_selected_pack = store
+                .selected_pack()
+                .map_err(at("read selected package"))?
+                .is_some();
+            let (engine, _recovery) =
+                SessionEngine::restore(store).map_err(at("restore local Engine"))?;
+            let clock = Arc::new(SystemClock::default());
+            let fallback_clock = clock.clone();
+            let voice = voice_provider::compose(
+                &voice_selection,
+                Arc::new(move || fallback_clock.monotonic_ms()),
+            );
+            let worker = CommandRuntime::spawn_with_voice(
+                engine,
+                classify_store,
+                clock,
+                CommandRuntimeConfig::standard().map_err(at("configure local Engine"))?,
+                Arc::new(voice.synthesizer),
+            )
+            .map_err(at("start local Engine worker"))?;
+            Ok((
+                lease,
+                overlay,
+                worker,
+                has_selected_pack,
+                voice.availability,
+            ))
+        })
+        .await
+        .map_err(at("join Studio startup"))??;
 
     let preflight = PreflightReport::evaluate(
         mode.is_simulator(),
         has_selected_pack,
-        VoiceAvailability::FallbackOnly,
+        voice_availability,
         false,
     );
     readiness.set_ready(preflight.can_start());

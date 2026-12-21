@@ -26,6 +26,8 @@ fn config(root: &Path) -> RuntimeConfig {
         data_dir: root.to_owned(),
         overlay_dist: root.join("overlay"),
         preferred_port: None,
+        // Keep the suite independent of voices installed on the machine running it.
+        voice: live_quiz_studio_runtime::VoiceSelection::ClipsOnly,
     }
 }
 

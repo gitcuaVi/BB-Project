@@ -26,6 +26,7 @@ async fn simulator_cli_scores_an_isolated_studio_round_once() -> TestResult {
             data_dir: root.to_owned(),
             overlay_dist: root.join("overlay"),
             preferred_port: None,
+            voice: live_quiz_studio_runtime::VoiceSelection::ClipsOnly,
         },
         StudioMode::Simulator,
     )
