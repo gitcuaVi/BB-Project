@@ -7,7 +7,7 @@ use std::{
     fmt,
     sync::{Arc, Mutex, PoisonError},
 };
-use tokio::sync::broadcast;
+use tokio::sync::{broadcast, watch};
 
 /// Số delta gần nhất giữ để replay khi client reconnect với cursor còn trong buffer.
 pub(crate) const HISTORY_DELTAS: usize = 256;
@@ -37,6 +37,9 @@ pub struct StateStream {
     clock: Arc<dyn RuntimeClock>,
     inner: Arc<Mutex<Inner>>,
     sender: broadcast::Sender<StreamMessage>,
+    /// `true` while the current round is announcing its result (the voice is being prepared or
+    /// played). Native observers such as OBS ducking watch it; it carries no game data.
+    announcing: Arc<watch::Sender<bool>>,
 }
 impl fmt::Debug for StateStream {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -70,11 +73,18 @@ impl StateStream {
                 history: VecDeque::new(),
             })),
             sender,
+            announcing: Arc::new(watch::channel(false).0),
         }
     }
 
     pub fn stream_id(&self) -> &str {
         &self.stream_id
+    }
+
+    /// Follows whether a round result is being announced. Changes are published together with
+    /// the round delta, so a watcher never sees a state the Overlay has not been sent.
+    pub fn announcing(&self) -> watch::Receiver<bool> {
+        self.announcing.subscribe()
     }
 
     fn lock(&self) -> std::sync::MutexGuard<'_, Inner> {
@@ -127,6 +137,16 @@ impl StateStream {
             // Không có subscriber không phải lỗi: delta vẫn nằm trong history.
             let _ = self.sender.send(message);
         }
+        let is_announcing = view
+            .round
+            .get("round_state")
+            .and_then(|state| state.as_str())
+            == Some("announcing");
+        self.announcing.send_if_modified(|current| {
+            let changed = *current != is_announcing;
+            *current = is_announcing;
+            changed
+        });
         inner.current = view;
         count
     }

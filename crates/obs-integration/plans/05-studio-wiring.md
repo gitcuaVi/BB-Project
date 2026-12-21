@@ -1,22 +1,40 @@
 # 11.05 — Nối OBS Integration vào Studio
 
-Trạng thái: chưa bắt đầu. Crate đã sẵn sàng ([ADR 0058](../../../docs/decisions/0058-obs-websocket-and-ducking.md)); còn phần Studio sở hữu.
+Trạng thái: hoàn tất phần Studio (2026-12-21), kiểm bằng OBS giả lập giao thức và Engine thật. Chưa thử với OBS thật. Crate nền: [ADR 0058](../../../docs/decisions/0058-obs-websocket-and-ducking.md).
 
-## Phạm vi
+## Kết quả
 
-- [ ] `SecretKind::ObsWebSocketPassword` (write-only, chỉ native đọc).
-- [ ] Lệnh Studio: kết nối/ngắt OBS (cổng, mật khẩu), trạng thái và phiên bản; không có lệnh nào khởi động stream.
-- [ ] Cấu hình tên input nhạc nền và mức giảm (dB) trong public settings.
-- [ ] Gọi `Ducker::duck` khi voice job bắt đầu phát và `restore` khi job hoàn tất, hết hạn, bị hủy hoặc mute khẩn cấp. Cần một điểm quan sát vòng đời voice job từ Local API worker.
-- [ ] Gọi `restore` khi Studio khởi động và khi thoát, đọc journal trong thư mục dữ liệu.
-- [ ] Preflight: trạng thái kết nối OBS là cảnh báo, không chặn bắt đầu phiên.
+- [x] `SecretKind::ObsWebSocketPassword`: nhập từ cửa sổ, lưu trong Windows Credential Manager, không đọc ngược; chỉ lệnh native đọc để xác thực.
+- [x] Lệnh `obs_status`, `obs_settings`, `connect_obs`, `disconnect_obs` và capability `obs-link`. Không có lệnh nào bắt đầu hay dừng stream, và không lệnh nào trả mật khẩu.
+- [x] Cài đặt không bí mật (cổng, tên nguồn nhạc nền, mức giảm dB) lưu ở `obs-settings.json` trong thư mục dữ liệu của hồ sơ, ghi tạm rồi đổi tên và kiểm lại khi đọc. Không dùng migration SQLite vì đây không phải dữ liệu của phiên.
+- [x] **Tín hiệu "đang công bố".** `StateStream::announcing()` (Local API) là `watch<bool>` bật khi vòng ở `announcing` và tắt khi vòng rời trạng thái đó hoặc phiên đóng. Ducking bám theo tín hiệu này thay vì quan sát từng voice job, nên mọi cách voice kết thúc đều khôi phục nhạc: phát xong, lỗi, quá hạn, hủy, mute khẩn cấp, đóng phiên. Hệ quả: nhạc nhỏ lại từ lúc kết quả chốt (đang tổng hợp giọng), không phải từ lúc Overlay báo bắt đầu phát.
+- [x] `ObsLink` (Studio runtime): kết nối, kiểm nguồn nhạc nền tồn tại (`obs_input_not_found`), sửa mức âm lượng còn sót từ journal ngay khi kết nối, rồi theo tín hiệu. Mất kết nối OBS giữa chừng thì ngừng theo dõi, báo `restore_pending` và giữ journal.
+- [x] Khi Studio khởi động, nếu còn journal và có cài đặt đã lưu, Studio thử kết nối một lần để khôi phục âm lượng (`recover_pending_duck`). Không có journal thì không chạm OBS.
+- [x] Khi thoát, `restore_on_exit` khôi phục nhạc trước khi dừng runtime, chờ tối đa 10 giây.
+- [x] Panel "Kết nối OBS" trong cửa sổ Studio với trạng thái, lỗi có hướng dẫn tiếng Việt và cảnh báo khi nhạc có thể còn nhỏ.
+- [x] Preflight giữ nguyên: OBS WebSocket là tùy chọn nên chỉ hiển thị trạng thái ở panel, không chặn bắt đầu phiên.
+- [x] Sửa lỗi có từ trước: `tauri.conf.json` chưa liệt kê capability `secrets` và `public-settings`, nên cửa sổ không gọi được `save_secret` và các lệnh cài đặt. Nay đã liệt kê cùng `obs-link`.
+
+## Rà soát bảo mật (2026-12-21)
+
+Không có lỗi CRITICAL hay HIGH. Đã sửa: journal được giới hạn 4 KiB và kiểm tên input khi đọc; journal hỏng hoặc bị sửa được cách ly sang `.corrupt` thay vì chặn mọi lần kết nối; khôi phục tự động lúc khởi động chỉ chạm nguồn nhạc đã cài, journal trỏ input khác chờ người dùng bấm kết nối; `sync_all` trước khi đổi tên tệp; chuỗi phiên bản OBS bị cắt còn 32 ký tự; endpoint chỉ nhận địa chỉ loopback dạng số, không nhận tên `localhost`.
+
+## Giới hạn đã biết
+
+- Studio gửi phản hồi xác thực (đã băm theo salt) tới bất kỳ tiến trình nào đang lắng nghe ở cổng đã cấu hình trên máy này. Đây là bản chất của giao thức OBS: hãy đặt mật khẩu WebSocket mạnh.
+
+- Chỉ giảm một nguồn nhạc nền, mức giảm cố định theo cài đặt.
+- Nếu người vận hành chỉnh tay âm lượng khi đang giảm, lúc khôi phục sẽ về mức đã lưu ([ADR 0058](../../../docs/decisions/0058-obs-websocket-and-ducking.md), mục 7).
+- Chưa kết nối lại OBS tự động sau khi mất kết nối; người vận hành bấm "Kết nối lại".
+- Chưa thử với OBS thật (WebSocket server bật, có mật khẩu). Giao thức được kiểm bằng server giả theo đặc tả v5.
 
 ## Nghiệm thu
 
-- Kill Studio khi đang giảm nhạc: lần mở sau nhạc về mức gốc.
-- OBS tắt giữa chừng: vòng chơi và voice vẫn chạy; nhạc được khôi phục khi kết nối lại.
-- Không có đường nào gọi start/stop stream.
-- Thử với OBS thật (WebSocket server bật, có mật khẩu).
+- [x] Kill Studio khi đang giảm nhạc: lần mở sau nhạc về mức gốc (test journal và `recover_pending_duck`).
+- [x] OBS tắt giữa chừng: vòng chơi và voice vẫn chạy; nhạc được khôi phục khi kết nối lại.
+- [x] Tín hiệu theo vòng thật của Engine: bật khi công bố, tắt khi hủy voice (test lifecycle).
+- [x] Không có đường nào gọi start/stop stream hay recording.
+- [ ] Thử với OBS thật.
 
 ## Tài liệu liên quan
 

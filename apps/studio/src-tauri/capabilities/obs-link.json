@@ -1,0 +1,11 @@
+{
+  "identifier": "obs-link",
+  "description": "Connect Studio to OBS and show its status from the main window. No command returns the OBS password and none starts or stops a stream.",
+  "windows": ["main"],
+  "permissions": [
+    "allow-obs-status",
+    "allow-obs-settings",
+    "allow-connect-obs",
+    "allow-disconnect-obs"
+  ]
+}

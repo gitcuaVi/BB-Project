@@ -29,6 +29,17 @@ impl AudioMixer for ObsClient {
     }
 }
 
+/// Lets one connection be shared by the ducker and by callers that also verify inputs.
+impl<M: AudioMixer> AudioMixer for std::sync::Arc<M> {
+    async fn volume_db(&self, input: &str) -> Result<f64, ObsError> {
+        self.as_ref().volume_db(input).await
+    }
+
+    async fn set_volume_db(&self, input: &str, db: f64) -> Result<(), ObsError> {
+        self.as_ref().set_volume_db(input, db).await
+    }
+}
+
 #[derive(Debug)]
 pub enum DuckError {
     Obs(ObsError),
@@ -100,6 +111,15 @@ impl<M: AudioMixer> Ducker<M> {
         })
     }
 
+    /// The input that a journal says may still be lowered.
+    pub async fn pending_input(&self) -> Option<String> {
+        self.active
+            .lock()
+            .await
+            .as_ref()
+            .map(|ducked| ducked.input.clone())
+    }
+
     pub async fn has_pending_restore(&self) -> bool {
         self.active.lock().await.is_some()
     }
@@ -154,34 +174,78 @@ impl<M: AudioMixer> Ducker<M> {
     }
 }
 
+/// A journal is a few dozen bytes; anything larger is not ours.
+const MAX_JOURNAL_BYTES: u64 = 4 * 1024;
+const MAX_INPUT_NAME_BYTES: usize = 256;
+
 fn read_journal(path: &PathBuf) -> Result<Option<Ducked>, DuckError> {
-    let text = match std::fs::read_to_string(path) {
+    let text = match read_bounded(path) {
         Ok(text) => text,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(error) if error.kind() == std::io::ErrorKind::InvalidData => {
+            quarantine(path)?;
+            return Ok(None);
+        }
         Err(_) => return Err(DuckError::Journal),
     };
-    let value: Value = serde_json::from_str(&text).map_err(|_| DuckError::Journal)?;
-    let input = value
-        .get("input")
-        .and_then(Value::as_str)
-        .ok_or(DuckError::Journal)?;
+    match parse_journal(&text) {
+        Some(ducked) => Ok(Some(ducked)),
+        None => {
+            // A torn or edited journal must not block every later connection. The original
+            // level it held is lost, which is why it is kept aside rather than deleted.
+            quarantine(path)?;
+            Ok(None)
+        }
+    }
+}
+
+fn read_bounded(path: &PathBuf) -> std::io::Result<String> {
+    use std::io::Read;
+    let file = std::fs::File::open(path)?;
+    let mut text = String::new();
+    file.take(MAX_JOURNAL_BYTES + 1).read_to_string(&mut text)?;
+    if text.len() as u64 > MAX_JOURNAL_BYTES {
+        return Err(std::io::ErrorKind::InvalidData.into());
+    }
+    Ok(text)
+}
+
+fn parse_journal(text: &str) -> Option<Ducked> {
+    let value: Value = serde_json::from_str(text).ok()?;
+    let input = value.get("input")?.as_str()?;
+    if input.is_empty() || input.len() > MAX_INPUT_NAME_BYTES || input.chars().any(char::is_control)
+    {
+        return None;
+    }
     let original_db = value
-        .get("original_db")
-        .and_then(Value::as_f64)
-        .filter(|db| db.is_finite() && (MIN_VOLUME_DB..=MAX_VOLUME_DB).contains(db))
-        .ok_or(DuckError::Journal)?;
-    Ok(Some(Ducked {
+        .get("original_db")?
+        .as_f64()
+        .filter(|db| db.is_finite() && (MIN_VOLUME_DB..=MAX_VOLUME_DB).contains(db))?;
+    Some(Ducked {
         input: input.to_owned(),
         original_db,
-    }))
+    })
+}
+
+fn quarantine(path: &PathBuf) -> Result<(), DuckError> {
+    let aside = path.with_extension("corrupt");
+    std::fs::rename(path, &aside)
+        .or_else(|_| std::fs::remove_file(path))
+        .map_err(|_| DuckError::Journal)
 }
 
 fn write_journal(path: &PathBuf, ducked: &Ducked) -> Result<(), DuckError> {
+    use std::io::Write;
     let temporary = path.with_extension("tmp");
     let body = json!({ "input": ducked.input, "original_db": ducked.original_db }).to_string();
-    std::fs::write(&temporary, body)
-        .and_then(|()| std::fs::rename(&temporary, path))
-        .map_err(|_| DuckError::Journal)
+    let write = || -> std::io::Result<()> {
+        let mut file = std::fs::File::create(&temporary)?;
+        file.write_all(body.as_bytes())?;
+        // Flush to disk before the rename so a power cut cannot leave an empty journal.
+        file.sync_all()?;
+        std::fs::rename(&temporary, path)
+    };
+    write().map_err(|_| DuckError::Journal)
 }
 
 fn remove_journal(path: &PathBuf) -> Result<(), DuckError> {

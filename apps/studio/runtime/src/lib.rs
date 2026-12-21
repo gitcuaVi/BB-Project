@@ -3,6 +3,7 @@
 pub mod browser_source;
 pub mod device_activation;
 mod mode;
+pub mod obs_link;
 pub mod pack_selection;
 pub mod package_cache;
 pub mod package_download;
@@ -107,6 +108,7 @@ pub struct StudioRuntime {
     simulator_control: Option<NativeSessionControl>,
     youtube_live: Option<youtube_live::LiveParts>,
     round_control: NativeRoundControl,
+    voice_announcing: tokio::sync::watch::Receiver<bool>,
     simulator_round_slot: std::sync::Arc<tokio::sync::Semaphore>,
     // Dropping the sender also requests shutdown if the native app drops the handle.
     stop: oneshot::Sender<()>,
@@ -148,6 +150,7 @@ impl StudioRuntime {
                 simulator_control,
                 youtube_live,
                 round_control,
+                voice_announcing,
             }) => Ok(Self {
                 address,
                 database_path,
@@ -162,6 +165,7 @@ impl StudioRuntime {
                 simulator_control,
                 youtube_live,
                 round_control,
+                voice_announcing,
                 simulator_round_slot: std::sync::Arc::new(tokio::sync::Semaphore::new(1)),
                 stop,
                 serving,
@@ -175,6 +179,16 @@ impl StudioRuntime {
 
     pub fn address(&self) -> SocketAddr {
         self.address
+    }
+
+    /// `true` while a round result is being announced (voice preparing or playing).
+    pub fn voice_announcing(&self) -> tokio::sync::watch::Receiver<bool> {
+        self.voice_announcing.clone()
+    }
+
+    /// Directory that holds this profile's database and small state files.
+    pub fn data_dir(&self) -> Option<&std::path::Path> {
+        self.database_path.parent()
     }
 
     /// Current checks from the Studio onboarding flow.
@@ -229,6 +243,7 @@ struct RuntimeStarted {
     simulator_control: Option<NativeSessionControl>,
     youtube_live: Option<youtube_live::LiveParts>,
     round_control: NativeRoundControl,
+    voice_announcing: tokio::sync::watch::Receiver<bool>,
 }
 
 async fn serve_runtime(
@@ -351,6 +366,7 @@ async fn serve_runtime(
                 simulator_control,
                 youtube_live,
                 round_control,
+                voice_announcing: worker.state_stream().announcing(),
             });
             server
                 .serve(async {

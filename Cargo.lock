@@ -1005,6 +1005,7 @@ dependencies = [
  "live-quiz-domain",
  "live-quiz-game-engine",
  "live-quiz-local-api",
+ "live-quiz-obs-integration",
  "live-quiz-persistence-sqlite",
  "live-quiz-voice-runtime",
  "reqwest",

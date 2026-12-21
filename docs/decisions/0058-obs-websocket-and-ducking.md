@@ -28,7 +28,8 @@ Kế hoạch tổng ([mục 12](../../LIVE_QUIZ_STUDIO_IMPLEMENTATION_PLAN.md)) 
 
 ## Hệ quả
 
-- Chưa nối vào Studio: lưu mật khẩu OBS (cần `SecretKind` mới), màn kết nối, và gọi `duck`/`restore` theo vòng đời voice job. Xem [11.05](../../crates/obs-integration/plans/05-studio-wiring.md).
+- Studio nối ở [11.05](../../crates/obs-integration/plans/05-studio-wiring.md). Ducking không quan sát từng voice job mà bám `StateStream::announcing()`, tín hiệu bật khi vòng ở trạng thái `announcing`. Mọi cách voice kết thúc đều đưa vòng ra khỏi trạng thái này, nên không cần một điểm quan sát vòng đời voice riêng. Đổi lại nhạc nhỏ lại từ lúc kết quả chốt, trước khi Overlay báo bắt đầu phát.
+- Mật khẩu OBS là `SecretKind::ObsWebSocketPassword`, ghi một chiều như khóa OpenAI. Cổng, tên nguồn nhạc và mức giảm nằm ở tệp JSON trong thư mục dữ liệu, không vào SQLite.
 - Test dùng OBS giả lập giao thức. Chưa chạy với OBS thật.
 
 ## Trạng thái

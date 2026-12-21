@@ -41,6 +41,40 @@ fn parse(message: &str) -> TestResult<Value> {
 }
 
 #[test]
+fn announcing_watch_follows_the_round_state_and_clears_when_the_round_goes_away() {
+    let stream = stream();
+    let watcher = stream.announcing();
+    assert!(!*watcher.borrow());
+    for (state, expected) in [
+        ("accepting_answers", false),
+        ("announcing", true),
+        ("showing_result", false),
+        ("announcing", true),
+    ] {
+        stream.publish(view(round("round-1", state, None)));
+        assert_eq!(*watcher.borrow(), expected, "{state}");
+    }
+    // The session ends or the round is cleared while the voice is still announcing.
+    stream.publish(GameView::empty());
+    assert!(!*watcher.borrow());
+}
+
+#[test]
+fn announcing_watch_only_wakes_watchers_on_a_real_change() {
+    let stream = stream();
+    let mut watcher = stream.announcing();
+    stream.publish(view(round("round-1", "announcing", None)));
+    assert!(watcher.has_changed().unwrap_or(false));
+    watcher.mark_unchanged();
+    stream.publish(view(round(
+        "round-1",
+        "announcing",
+        Some(json!({"answer": "x"})),
+    )));
+    assert!(!watcher.has_changed().unwrap_or(true));
+}
+
+#[test]
 fn publish_emits_one_sequenced_delta_per_changed_entity_and_nothing_when_unchanged() -> TestResult {
     let stream = stream();
     assert_eq!(stream.publish(view(Value::Null)), 1); // session_updated

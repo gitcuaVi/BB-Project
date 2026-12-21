@@ -202,17 +202,25 @@ async fn rejects_invalid_levels_and_corrupt_journals() -> TestResult {
         ));
     }
     assert_eq!(mixer.get("Music"), Some(-8.0));
+    // A torn, oversized or hostile journal is set aside instead of blocking every connection,
+    // and it never makes Studio touch an input.
     for corrupt in [
-        "not json",
-        r#"{"input":"Music"}"#,
-        r#"{"input":"M","original_db":999}"#,
+        "not json".to_owned(),
+        String::new(),
+        r#"{"input":"Music"}"#.to_owned(),
+        r#"{"input":"M","original_db":999}"#.to_owned(),
+        r#"{"input":"","original_db":-8}"#.to_owned(),
+        "{\"input\":\"bad\\nname\",\"original_db\":-8}".to_owned(),
+        format!(r#"{{"input":"{}","original_db":-8}}"#, "x".repeat(300)),
+        " ".repeat(5000),
     ] {
-        std::fs::write(journal(&directory), corrupt)?;
-        assert!(matches!(
-            Ducker::open(mixer.clone(), journal(&directory)),
-            Err(DuckError::Journal)
-        ));
+        std::fs::write(journal(&directory), &corrupt)?;
+        let reopened = Ducker::open(mixer.clone(), journal(&directory))?;
+        assert!(!reopened.has_pending_restore().await, "{corrupt:.40}");
+        assert!(!journal(&directory).exists());
+        assert!(directory.path().join("duck-journal.corrupt").exists());
     }
+    assert_eq!(mixer.get("Music"), Some(-8.0));
     Ok(())
 }
 

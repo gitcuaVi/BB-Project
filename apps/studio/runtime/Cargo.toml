@@ -19,6 +19,7 @@ serde_json.workspace = true
 live-quiz-connector-core.workspace = true
 live-quiz-game-engine.workspace = true
 live-quiz-connector-youtube = { path = "../../../crates/connector-youtube" }
+live-quiz-obs-integration = { path = "../../../crates/obs-integration" }
 live-quiz-local-api = { path = "../../../crates/local-api" }
 live-quiz-persistence-sqlite = { path = "../../../crates/persistence-sqlite" }
 live-quiz-voice-runtime = { path = "../../../crates/voice-runtime" }

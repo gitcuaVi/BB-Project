@@ -38,8 +38,9 @@ impl ObsEndpoint {
     }
 
     pub fn new(host: &str, port: u16) -> Result<Self, ObsError> {
-        let is_loopback = host.eq_ignore_ascii_case("localhost")
-            || host.parse::<IpAddr>().is_ok_and(|ip| ip.is_loopback());
+        // Only literal loopback addresses: a name would need resolving, and a hosts file or DNS
+        // answer could point it elsewhere.
+        let is_loopback = host.parse::<IpAddr>().is_ok_and(|ip| ip.is_loopback());
         if !is_loopback || port == 0 {
             return Err(ObsError::InvalidConfiguration);
         }
@@ -297,7 +298,7 @@ mod tests {
 
     #[test]
     fn only_loopback_endpoints_are_accepted() {
-        for host in ["127.0.0.1", "::1", "localhost", "LOCALHOST"] {
+        for host in ["127.0.0.1", "::1", "127.0.0.2"] {
             assert!(ObsEndpoint::new(host, 4455).is_ok(), "{host}");
         }
         for host in [

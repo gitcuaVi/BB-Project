@@ -1,6 +1,7 @@
 //! Write-only secret management. The UI can store and revoke a secret but never read it back.
 
 use live_quiz_connector_youtube::oauth::RefreshToken;
+use live_quiz_obs_integration::ObsPassword;
 use serde::{Deserialize, Serialize};
 use std::fmt;
 
@@ -14,22 +15,29 @@ pub enum SecretKind {
     OpenAiApiKey,
     /// Written only by the native YouTube connection flow (09.01b), never typed in the UI.
     YoutubeRefreshToken,
+    /// Password of the OBS WebSocket server (11.05). Typed once, never shown again.
+    ObsWebSocketPassword,
 }
 
 impl SecretKind {
-    pub const ALL: [Self; 2] = [Self::OpenAiApiKey, Self::YoutubeRefreshToken];
+    pub const ALL: [Self; 3] = [
+        Self::OpenAiApiKey,
+        Self::YoutubeRefreshToken,
+        Self::ObsWebSocketPassword,
+    ];
 
     pub const fn storage_name(self) -> &'static str {
         match self {
             Self::OpenAiApiKey => "openai_api_key",
             Self::YoutubeRefreshToken => "youtube_refresh_token",
+            Self::ObsWebSocketPassword => "obs_websocket_password",
         }
     }
 
     /// Whether the person can paste this secret into the Studio window. Tokens issued by a
     /// platform are stored and revoked by the connection flow that owns them.
     pub const fn is_user_entered(self) -> bool {
-        matches!(self, Self::OpenAiApiKey)
+        matches!(self, Self::OpenAiApiKey | Self::ObsWebSocketPassword)
     }
 }
 
@@ -69,6 +77,9 @@ impl SecretValue {
                     && value.bytes().all(|byte| byte.is_ascii_graphic())
             }
             SecretKind::YoutubeRefreshToken => RefreshToken::from_vault(value.to_owned()).is_ok(),
+            SecretKind::ObsWebSocketPassword => {
+                ObsPassword::new(value).is_ok() && !value.chars().any(char::is_control)
+            }
         };
         if valid {
             Ok(Self(value.to_owned()))
@@ -237,6 +248,10 @@ mod tests {
                     kind: SecretKind::YoutubeRefreshToken,
                     is_configured: false,
                 },
+                SecretStatus {
+                    kind: SecretKind::ObsWebSocketPassword,
+                    is_configured: false,
+                },
             ]
         };
         assert_eq!(service.statuses()?, status(false));
@@ -273,6 +288,27 @@ mod tests {
             SecretKind::YoutubeRefreshToken.storage_name(),
             "youtube_refresh_token"
         );
+        Ok(())
+    }
+
+    #[test]
+    fn obs_passwords_are_user_entered_and_bounded() -> TestResult {
+        let kind = SecretKind::ObsWebSocketPassword;
+        assert!(kind.is_user_entered());
+        assert_eq!(kind.storage_name(), "obs_websocket_password");
+        assert_eq!(
+            SecretValue::parse(kind, "  p@ss w0rd ")?.expose(),
+            "p@ss w0rd"
+        );
+        for input in ["", "   ", "line\nbreak", "tab\there", &"a".repeat(1025)] {
+            assert!(matches!(
+                SecretValue::parse(kind, input),
+                Err(SecretError::Invalid)
+            ));
+        }
+        let service = SecretService::new(MemoryStore::default());
+        assert!(service.save(kind, "hunter2hunter2")?[2].is_configured);
+        assert!(!service.revoke(kind)?[2].is_configured);
         Ok(())
     }
 

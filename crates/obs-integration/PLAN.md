@@ -20,8 +20,8 @@ Thiết lập Browser Source, kiểm tra OBS, điều khiển scene/audio có s�
 
 ### 11.03 — Audio ducking
 
-- [x] Giảm nhạc (`Ducker::duck`); [ ] chưa được gọi khi voice bắt đầu, xem [11.05](./plans/05-studio-wiring.md).
-- [x] Khôi phục volume (`Ducker::restore`); [ ] chưa được gọi khi voice done/timeout, xem 11.05.
+- [x] Giảm nhạc khi kết quả vòng được công bố (Studio bám tín hiệu `announcing`, [11.05](./plans/05-studio-wiring.md)).
+- [x] Khôi phục volume khi voice xong, lỗi, quá hạn, hủy, mute hoặc đóng phiên (cùng tín hiệu).
 - [x] Idempotent restore khi crash qua journal (test kill giữa chừng).
 
 ### 11.04 — Diagnostics
@@ -33,12 +33,13 @@ Thiết lập Browser Source, kiểm tra OBS, điều khiển scene/audio có s�
 
 ## Trạng thái (2026-12-21)
 
-11.02 và lõi 11.03 hoàn tất trong crate `live-quiz-obs-integration`, kiểm bằng OBS giả lập giao thức (3 test đơn vị, 8 test client, 10 test ducking). Quyết định ở [ADR 0058](../../docs/decisions/0058-obs-websocket-and-ducking.md). Chưa nối vào Studio (secret, màn kết nối, gọi theo vòng đời voice) và chưa thử với OBS thật: [11.05](./plans/05-studio-wiring.md).
+11.02 và lõi 11.03 hoàn tất trong crate `live-quiz-obs-integration`, kiểm bằng OBS giả lập giao thức (3 test đơn vị, 8 test client, 10 test ducking). Quyết định ở [ADR 0058](../../docs/decisions/0058-obs-websocket-and-ducking.md). 11.05 đã nối vào Studio: mật khẩu trong Credential Manager, panel kết nối, ducking theo tín hiệu công bố, sửa âm lượng sau crash khi khởi động và khi thoát ([11.05](./plans/05-studio-wiring.md)). Chưa thử với OBS thật.
 
 ## Nghiệm thu
 
 - Không tự start/stop stream nếu người dùng chưa xác nhận.
 - Crash giữa ducking không để nhạc bị giảm vĩnh viễn.
+- Thử với OBS thật (còn mở, xem 11.05).
 
 ## Tài liệu liên quan
 

@@ -166,6 +166,32 @@ async fn emergency_mute_is_revision_guarded_and_hides_voice_replay() -> support:
 }
 
 #[tokio::test]
+async fn announcing_signal_follows_the_real_round_and_clears_when_the_voice_is_cancelled()
+-> support::TestResult {
+    let folder = tempfile::tempdir()?;
+    let runtime = start_session(folder.path()).await?;
+    let announcing = runtime.voice_announcing();
+    assert!(!*announcing.borrow());
+
+    let status = announcing_round(&runtime).await?;
+    assert!(
+        *announcing.borrow(),
+        "the signal must be up while announcing"
+    );
+
+    runtime
+        .round_controls()
+        .apply(status.cursor, Action::CancelVoice)
+        .await?;
+    assert!(
+        !*announcing.borrow(),
+        "cancelling the voice ends the announcement, so the music must be restored"
+    );
+    runtime.shutdown().await?;
+    Ok(())
+}
+
+#[tokio::test]
 async fn voice_replay_can_be_cancelled_and_stale_cursors_are_rejected() -> support::TestResult {
     let folder = tempfile::tempdir()?;
     let runtime = start_session(folder.path()).await?;

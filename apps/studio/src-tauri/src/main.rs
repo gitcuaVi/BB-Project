@@ -3,6 +3,8 @@
 #[cfg(windows)]
 mod device_vault;
 #[cfg(windows)]
+mod obs_link;
+#[cfg(windows)]
 mod obs_setup;
 #[cfg(windows)]
 mod onboarding;
@@ -272,6 +274,10 @@ fn start_studio(app: &mut App) -> Result<(), Box<dyn Error>> {
         runtime: Mutex::new(Some(runtime)),
         may_exit: AtomicBool::new(false),
     });
+    #[cfg(windows)]
+    if let Err(code) = obs_link::install(app.handle()) {
+        return Err(format!("OBS link could not start: {code}").into());
+    }
     build_tray(app)?;
     let window = app
         .get_webview_window(MAIN_WINDOW)
@@ -316,6 +322,8 @@ fn on_run_event(app: &AppHandle, event: RunEvent) {
     if let Some(runtime) = runtime {
         let app = app.clone();
         tauri::async_runtime::spawn(async move {
+            #[cfg(windows)]
+            obs_link::restore_on_exit(&app).await;
             let result = runtime.shutdown().await;
             app.state::<StudioLifetime>()
                 .may_exit
@@ -362,6 +370,10 @@ fn main() {
             onboarding::cloud_catalog::sync_cloud_catalog_page,
             onboarding::cloud_catalog::cloud_catalog_page,
             onboarding::cloud_catalog::download::install_cloud_pack,
+            obs_link::obs_status,
+            obs_link::obs_settings,
+            obs_link::connect_obs,
+            obs_link::disconnect_obs,
             obs_setup::copy_obs_browser_source,
             obs_setup::copy_obs_diagnostics_url,
             obs_setup::obs_browser_source_status,
