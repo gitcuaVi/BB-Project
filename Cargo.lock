@@ -966,6 +966,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "live-quiz-obs-integration"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "futures-util",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "tokio",
+ "tokio-tungstenite",
+]
+
+[[package]]
 name = "live-quiz-persistence-sqlite"
 version = "0.1.0"
 dependencies = [

@@ -1,0 +1,24 @@
+[package]
+name = "live-quiz-obs-integration"
+version = "0.1.0"
+description = "Client OBS WebSocket v5 (loopback) và ducking nhạc nền có journal khôi phục. Không điều khiển game, không start/stop stream."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde_json.workspace = true
+sha2.workspace = true
+base64.workspace = true
+tokio = { workspace = true, features = ["net", "sync", "time"] }
+tokio-tungstenite = { version = "0.29", default-features = false, features = ["connect"] }
+futures-util = { version = "0.3", default-features = false, features = ["sink"] }
+
+[dev-dependencies]
+serde = { workspace = true }
+tempfile.workspace = true
+tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
+
+[lints]
+workspace = true
