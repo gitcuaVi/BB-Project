@@ -16,7 +16,7 @@ Nhận comment Facebook Live bằng API chính thức và chuyển thành `Platf
 - [ ] Xác nhận permissions, App Review, Business Verification và rate limit.
 - [ ] Xác nhận cách nhận ID người bình luận ổn định (app-scoped hay page-scoped) và dữ liệu nào bị ẩn với app. Quyết định `platform_user_id`.
 - [ ] Review cách lưu token (Page access token dài hạn) và dữ liệu người xem.
-- [ ] Ghi kết quả vào ADR 0056 trước khi code. Nếu không có API hợp lệ, giữ module ở trạng thái blocked.
+- [ ] Ghi kết quả vào một ADR mới (số kế tiếp còn trống) trước khi code. Nếu không có API hợp lệ, giữ module ở trạng thái blocked.
 
 ### 17.02 — Contract và adapter
 

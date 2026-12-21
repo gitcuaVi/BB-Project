@@ -1,9 +1,11 @@
 //! YouTube Live chat connector (09). Implement `PlatformConnector` trên port `ChatTransport`:
 //! transport thật (`liveChatMessages.streamList` + OAuth, 09.01–09.03) cần credential nên được
 //! cắm sau; mapping, resume bằng page token, error mapping và diagnostics nằm ở đây.
+pub mod chat_transport;
 pub mod discovery;
 pub mod mapping;
 pub mod oauth;
+pub mod runner;
 
 use live_quiz_connector_core::{
     ConnectorCapabilities, ConnectorError, ConnectorErrorCode, ConnectorHealth, InboundBatch,
@@ -23,6 +25,20 @@ pub struct TransportError {
     pub retry_after_ms: Option<u64>,
 }
 
+impl std::fmt::Display for TransportError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match (self.status, &self.reason) {
+            (Some(status), Some(reason)) => {
+                write!(formatter, "youtube status={status} reason={reason}")
+            }
+            (Some(status), None) => write!(formatter, "youtube status={status}"),
+            (None, _) => formatter.write_str("youtube network error"),
+        }
+    }
+}
+
+impl std::error::Error for TransportError {}
+
 /// Một lần lấy trang message: `page_token = None` là đầu luồng.
 pub trait ChatTransport: Send {
     fn fetch(
@@ -37,6 +53,8 @@ pub fn map_transport_error(error: &TransportError) -> ConnectorError {
     let reason = error.reason.as_deref().unwrap_or_default();
     let code = match (error.status, reason) {
         (None, _) => ConnectorErrorCode::NetworkUnavailable,
+        // Phản hồi không đọc được hoặc quá lớn: API đổi dạng, không phải lỗi tạm thời.
+        (_, "invalidResponse") => ConnectorErrorCode::PlatformChanged,
         (_, "quotaExceeded" | "dailyLimitExceeded") => ConnectorErrorCode::QuotaExceeded,
         (_, "rateLimitExceeded" | "userRateLimitExceeded") | (Some(429), _) => {
             ConnectorErrorCode::RateLimited

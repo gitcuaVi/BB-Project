@@ -21,10 +21,11 @@ Nhận YouTube Live chat bằng API chính thức và chuyển thành PlatformEv
 
 ### 09.03 — Streaming chat
 
-- [ ] Dùng `liveChatMessages.streamList`.
+- [~] Dùng `liveChatMessages.streamList`. Hiện dùng polling `liveChatMessages.list` ([ADR 0056](../../docs/decisions/0056-youtube-chat-polling-transport.md)); `streamList` chờ gọi thử với kênh thật.
 - [x] Parse text message và author details. Kiểm bằng fixture ở [09.04a](./plans/04a-fixture-conformance.md).
 - [x] Resume bằng page token. Kiểm bằng fixture ở [09.04a](./plans/04a-fixture-conformance.md).
-- [ ] Reconnect/backoff/quota handling.
+- [x] Reconnect/backoff/quota handling. [09.03](./plans/03-chat-transport.md)
+- [ ] Nối vào Studio: token source, đưa event vào Engine, phiên Live, lưu cursor (09.05, xem [09.03](./plans/03-chat-transport.md)).
 
 ### 09.04 — Tests và diagnostics
 

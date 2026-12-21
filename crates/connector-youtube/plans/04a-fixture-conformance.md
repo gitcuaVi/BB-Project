@@ -14,7 +14,7 @@ Kết quả chính: định danh người chơi là `authorDetails.channelId`, h
 
 Sửa timestamp: mapping đổi hậu tố `+00:00` thành `Z`. Offset khác 0 giữ nguyên để core loại theo quy tắc chung, vì đổi sang UTC cần cộng trừ giờ và YouTube không dùng dạng này trong tài liệu. Bộ conformance không bắt được lỗi này vì timestamp sai dạng chỉ bị bỏ kèm `Adjustment`, không bị từ chối; bài kiểm riêng `youtube_offset_timestamps_are_kept_as_utc_instead_of_dropped` giữ hồi quy.
 
-Chưa làm trong gói này: OAuth (09.01), chọn broadcast và lấy `liveChatId` (09.02), transport HTTP thật cho `streamList` (09.03), trường health/quota trên UI Studio (phần còn lại của 09.04).
+Chưa làm trong gói này: OAuth (09.01), chọn broadcast và lấy `liveChatId` (09.02), transport HTTP thật (09.03, đã làm bằng polling `liveChatMessages.list`), trường health/quota trên UI Studio (phần còn lại của 09.04).
 
 ## Tài liệu liên quan
 
