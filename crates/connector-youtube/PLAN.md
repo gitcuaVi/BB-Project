@@ -8,9 +8,10 @@ Nhận YouTube Live chat bằng API chính thức và chuyển thành PlatformEv
 
 ### 09.01 — OAuth và account
 
-- [~] OAuth flow và token refresh. Giao thức xong ở [09.01a](./plans/01a-oauth-client.md); trình duyệt và loopback listener trong Studio thuộc 09.01b.
-- [ ] Lưu token trong credential vault. 09.01b.
-- [~] Revoke/disconnect. Gọi revoke endpoint xong ở [09.01a](./plans/01a-oauth-client.md); nút ngắt kết nối thuộc 09.01b.
+- [x] OAuth flow trong Studio: giao thức ở [09.01a](./plans/01a-oauth-client.md), trình duyệt và loopback listener ở [09.01b](./plans/01b-studio-oauth-flow.md). Dùng refresh token để lấy access token thuộc 09.02.
+- [x] Lưu token trong credential vault. [09.01b](./plans/01b-studio-oauth-flow.md)
+- [x] Revoke/disconnect, gồm nút Ngắt kết nối và thu hồi ở Google. [09.01b](./plans/01b-studio-oauth-flow.md)
+- [ ] Thử với Google thật bằng OAuth client Desktop app và tài khoản test.
 
 ### 09.02 — Live discovery
 

@@ -987,6 +987,7 @@ dependencies = [
  "fs2",
  "futures-util",
  "live-quiz-connector-core",
+ "live-quiz-connector-youtube",
  "live-quiz-domain",
  "live-quiz-game-engine",
  "live-quiz-local-api",

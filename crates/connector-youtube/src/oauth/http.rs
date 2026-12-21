@@ -102,6 +102,14 @@ impl OAuthClient {
         })
     }
 
+    /// URL trang đồng ý cho loopback `port`, dùng client ID của client này.
+    pub fn begin_authorization(
+        &self,
+        port: u16,
+    ) -> Result<(Url, PendingAuthorization), OAuthError> {
+        super::begin_authorization(&self.config, port)
+    }
+
     /// Đổi code lấy token. `pending` bị tiêu thụ nên verifier không dùng lại được.
     pub async fn exchange(
         &self,

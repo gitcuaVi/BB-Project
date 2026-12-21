@@ -14,6 +14,7 @@
     <script type="module" src="public-settings.js"></script>
     <script type="module" src="secrets.js"></script>
     <script type="module" src="simulator-session.js"></script>
+    <script type="module" src="youtube.js"></script>
   </head>
   <body>
     <main>
@@ -85,6 +86,15 @@
         <button id="settings-export" type="button">Xuất cài đặt ra tệp</button>
         <button id="settings-reset" type="button">Khôi phục mặc định</button>
         <p id="settings-feedback" role="status" hidden></p>
+      </section>
+      <section aria-labelledby="youtube-heading">
+        <h2 id="youtube-heading">Kênh YouTube</h2>
+        <p id="youtube-status" role="status">Đang kiểm tra kết nối…</p>
+        <button id="youtube-connect" type="button" disabled>Kết nối YouTube</button>
+        <button id="youtube-cancel" type="button" hidden>Hủy chờ đăng nhập</button>
+        <button id="youtube-disconnect" type="button" disabled>Ngắt kết nối</button>
+        <p>Studio mở trình duyệt để bạn đăng nhập Google và chỉ xin quyền xem. Khóa truy cập lưu trong Windows Credential Manager và không hiển thị lại.</p>
+        <p id="youtube-feedback" role="status" hidden></p>
       </section>
       <section aria-labelledby="secrets-heading">
         <h2 id="secrets-heading">Khóa giọng đọc OpenAI</h2>

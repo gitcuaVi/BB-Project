@@ -16,6 +16,8 @@ mod round_control;
 mod secret_vault;
 #[cfg(windows)]
 mod simulator_session;
+#[cfg(windows)]
+mod youtube_connection;
 
 use live_quiz_studio_runtime::preflight::{CheckStatus, VoiceAvailability};
 use live_quiz_studio_runtime::redaction::redact;
@@ -345,6 +347,9 @@ fn main() {
     let builder = builder
         .manage(onboarding::Onboarding::from_environment())
         .manage(overlay_preview::PreviewOpening::default())
+        .manage(std::sync::Arc::new(
+            live_quiz_studio_runtime::youtube_connection::ConnectionGate::default(),
+        ))
         .invoke_handler(tauri::generate_handler![
             onboarding::activation_state,
             onboarding::activate_device,
@@ -371,7 +376,11 @@ fn main() {
             simulator_session::simulator_session_status,
             simulator_session::start_simulator_session,
             simulator_session::abort_simulator_session,
-            simulator_session::run_simulator_round
+            simulator_session::run_simulator_round,
+            youtube_connection::youtube_status,
+            youtube_connection::connect_youtube,
+            youtube_connection::cancel_youtube_connect,
+            youtube_connection::disconnect_youtube
         ]);
     let app = builder
         .setup(|app| {

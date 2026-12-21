@@ -5,7 +5,7 @@
 - [x] Log redaction cho log Studio và lỗi gửi từ host. [08.04c](./04c-log-redaction.md)
 - [x] Export/reset settings không xuất secret. [08.04d](./04d-settings-export-reset.md)
 
-Khóa OpenAI chỉ được lưu và thu hồi ở đây. Voice Runtime chưa đọc khóa này vì 10.03 vẫn bị chặn; việc nối khóa vào adapter thuộc 10.03. Token nền tảng (YouTube, TikTok) dùng cùng kho khi connector tương ứng có quyền truy cập hợp lệ; 08.04a chỉ đăng ký loại khóa đang có người dùng.
+Khóa OpenAI chỉ được lưu và thu hồi ở đây. Voice Runtime chưa đọc khóa này vì 10.03 vẫn bị chặn; việc nối khóa vào adapter thuộc 10.03. Token nền tảng dùng cùng kho khi connector tương ứng có quyền truy cập hợp lệ. Refresh token YouTube (`youtube_refresh_token`) do luồng kết nối của [09.01b](../../../crates/connector-youtube/plans/01b-studio-oauth-flow.md) ghi và xóa; `save_secret` và `revoke_secret` từ chối loại này nên WebView không ghi đè hay xóa được nó.
 
 ## Nghiệm thu
 

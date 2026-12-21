@@ -1,5 +1,6 @@
 //! Write-only secret management. The UI can store and revoke a secret but never read it back.
 
+use live_quiz_connector_youtube::oauth::RefreshToken;
 use serde::{Deserialize, Serialize};
 use std::fmt;
 
@@ -11,15 +12,24 @@ const OPENAI_MAX_LEN: usize = 256;
 #[serde(rename_all = "snake_case")]
 pub enum SecretKind {
     OpenAiApiKey,
+    /// Written only by the native YouTube connection flow (09.01b), never typed in the UI.
+    YoutubeRefreshToken,
 }
 
 impl SecretKind {
-    pub const ALL: [Self; 1] = [Self::OpenAiApiKey];
+    pub const ALL: [Self; 2] = [Self::OpenAiApiKey, Self::YoutubeRefreshToken];
 
     pub const fn storage_name(self) -> &'static str {
         match self {
             Self::OpenAiApiKey => "openai_api_key",
+            Self::YoutubeRefreshToken => "youtube_refresh_token",
         }
+    }
+
+    /// Whether the person can paste this secret into the Studio window. Tokens issued by a
+    /// platform are stored and revoked by the connection flow that owns them.
+    pub const fn is_user_entered(self) -> bool {
+        matches!(self, Self::OpenAiApiKey)
     }
 }
 
@@ -58,6 +68,7 @@ impl SecretValue {
                     && (OPENAI_MIN_LEN..=OPENAI_MAX_LEN).contains(&value.len())
                     && value.bytes().all(|byte| byte.is_ascii_graphic())
             }
+            SecretKind::YoutubeRefreshToken => RefreshToken::from_vault(value.to_owned()).is_ok(),
         };
         if valid {
             Ok(Self(value.to_owned()))
@@ -80,6 +91,8 @@ impl fmt::Debug for SecretValue {
 /// Storage behind the secret service. Implementations are synchronous and thread-safe.
 pub trait SecretStore: Send + Sync {
     fn is_configured(&self, kind: SecretKind) -> Result<bool, SecretError>;
+    /// For native code only. No command hands the value to the WebView.
+    fn read(&self, kind: SecretKind) -> Result<Option<SecretValue>, SecretError>;
     fn put(&self, kind: SecretKind, value: &SecretValue) -> Result<(), SecretError>;
     /// Removing a missing secret succeeds.
     fn delete(&self, kind: SecretKind) -> Result<(), SecretError>;
@@ -115,12 +128,18 @@ impl<S: SecretStore> SecretService<S> {
 
     /// Stores or replaces the secret and returns fresh statuses without the value.
     pub fn save(&self, kind: SecretKind, input: &str) -> Result<Vec<SecretStatus>, SecretError> {
+        if !kind.is_user_entered() {
+            return Err(SecretError::Invalid);
+        }
         let value = SecretValue::parse(kind, input)?;
         self.store.put(kind, &value)?;
         self.statuses()
     }
 
     pub fn revoke(&self, kind: SecretKind) -> Result<Vec<SecretStatus>, SecretError> {
+        if !kind.is_user_entered() {
+            return Err(SecretError::Invalid);
+        }
         self.store.delete(kind)?;
         self.statuses()
     }
@@ -152,6 +171,14 @@ mod tests {
         fn is_configured(&self, kind: SecretKind) -> Result<bool, SecretError> {
             let values = self.values.lock().map_err(|_| SecretError::Unavailable)?;
             Ok(values.contains_key(kind.storage_name()))
+        }
+
+        fn read(&self, kind: SecretKind) -> Result<Option<SecretValue>, SecretError> {
+            let values = self.values.lock().map_err(|_| SecretError::Unavailable)?;
+            values
+                .get(kind.storage_name())
+                .map(|stored| SecretValue::parse(kind, stored))
+                .transpose()
         }
 
         fn put(&self, kind: SecretKind, value: &SecretValue) -> Result<(), SecretError> {
@@ -200,18 +227,65 @@ mod tests {
     #[test]
     fn saves_replaces_and_revokes_without_returning_the_value() -> TestResult {
         let service = SecretService::new(MemoryStore::default());
-        let unset = vec![SecretStatus {
-            kind: KIND,
-            is_configured: false,
-        }];
-        assert_eq!(service.statuses()?, unset);
+        let status = |is_configured| {
+            vec![
+                SecretStatus {
+                    kind: KIND,
+                    is_configured,
+                },
+                SecretStatus {
+                    kind: SecretKind::YoutubeRefreshToken,
+                    is_configured: false,
+                },
+            ]
+        };
+        assert_eq!(service.statuses()?, status(false));
         assert!(service.save(KIND, KEY)?[0].is_configured);
         let replacement = format!("{KEY}-replacement");
         assert!(service.save(KIND, &replacement)?[0].is_configured);
         assert_eq!(service.store.stored()?, Some(replacement));
-        assert_eq!(service.revoke(KIND)?, unset);
-        assert_eq!(service.revoke(KIND)?, unset);
+        assert_eq!(service.revoke(KIND)?, status(false));
+        assert_eq!(service.revoke(KIND)?, status(false));
         Ok(())
+    }
+
+    #[test]
+    fn platform_tokens_cannot_be_written_or_revoked_through_the_ui_service() -> TestResult {
+        let service = SecretService::new(MemoryStore::default());
+        let kind = SecretKind::YoutubeRefreshToken;
+        service
+            .store
+            .put(kind, &SecretValue::parse(kind, "1//refresh-token_value")?)?;
+        assert_eq!(
+            service.save(kind, "1//other-token"),
+            Err(SecretError::Invalid)
+        );
+        assert_eq!(service.revoke(kind), Err(SecretError::Invalid));
+        assert!(service.statuses()?[1].is_configured);
+        assert_eq!(
+            service
+                .store
+                .read(kind)?
+                .map(|value| value.expose().to_owned()),
+            Some("1//refresh-token_value".to_owned())
+        );
+        assert_eq!(
+            SecretKind::YoutubeRefreshToken.storage_name(),
+            "youtube_refresh_token"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn refresh_tokens_follow_the_oauth_token_alphabet() {
+        let kind = SecretKind::YoutubeRefreshToken;
+        assert!(SecretValue::parse(kind, "1//0gAbC-d_e.f~g+h/i=").is_ok());
+        for input in ["", "has space", "line\nbreak", "é", &"a".repeat(4097)] {
+            assert!(matches!(
+                SecretValue::parse(kind, input),
+                Err(SecretError::Invalid)
+            ));
+        }
     }
 
     #[test]

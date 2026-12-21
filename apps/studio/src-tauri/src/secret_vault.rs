@@ -48,6 +48,17 @@ impl SecretStore for CredentialManagerSecrets {
         }
     }
 
+    fn read(&self, kind: SecretKind) -> Result<Option<SecretValue>, SecretError> {
+        match self.entry(kind)?.get_secret() {
+            Ok(bytes) => {
+                let text = String::from_utf8(bytes).map_err(|_| SecretError::Invalid)?;
+                SecretValue::parse(kind, &text).map(Some)
+            }
+            Err(KeyringError::NoEntry) => Ok(None),
+            Err(_) => Err(SecretError::Unavailable),
+        }
+    }
+
     fn put(&self, kind: SecretKind, value: &SecretValue) -> Result<(), SecretError> {
         self.entry(kind)?
             .set_secret(value.expose().as_bytes())

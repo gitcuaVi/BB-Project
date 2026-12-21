@@ -13,6 +13,7 @@ pub mod redaction;
 pub mod round_control;
 pub mod secret;
 pub mod simulator_session;
+pub mod youtube_connection;
 
 use live_quiz_game_engine::SessionEngine;
 use live_quiz_local_api::auth::{LocalAuth, LocalAuthError, LocalSessionToken};

@@ -1,0 +1,11 @@
+{
+  "identifier": "youtube-connection",
+  "description": "Connect, cancel and disconnect a YouTube channel from the main Studio window. No command returns a token.",
+  "windows": ["main"],
+  "permissions": [
+    "allow-youtube-status",
+    "allow-connect-youtube",
+    "allow-cancel-youtube-connect",
+    "allow-disconnect-youtube"
+  ]
+}

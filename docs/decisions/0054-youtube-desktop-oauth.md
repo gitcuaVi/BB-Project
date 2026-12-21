@@ -22,7 +22,7 @@ Client ID/secret desktop được phân phối cùng app; Google không coi secr
 
 ## Trạng thái
 
-Chấp nhận cho 09.01a.
+Chấp nhận cho 09.01a. 09.01b triển khai phần Studio theo đúng quyết định này, xem [09.01b](../../crates/connector-youtube/plans/01b-studio-oauth-flow.md).
 
 ## Tài liệu liên quan
 

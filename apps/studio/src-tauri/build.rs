@@ -26,6 +26,10 @@ fn main() {
         "start_simulator_session",
         "abort_simulator_session",
         "run_simulator_round",
+        "youtube_status",
+        "connect_youtube",
+        "cancel_youtube_connect",
+        "disconnect_youtube",
     ]);
     if let Err(error) =
         tauri_build::try_build(tauri_build::Attributes::new().app_manifest(manifest))
