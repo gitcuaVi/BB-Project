@@ -38,7 +38,7 @@ Milestone A cần comment giả đi qua đúng đường mà Engine dùng cho co
 ## Consequences
 
 - Milestone A có comment giả end-to-end: Simulator → Local API → Engine → state stream WebSocket.
-- Mỗi session chỉ có một nguồn event; multi-platform phải mở rộng worker.
+- Mỗi session chỉ có một nguồn event; multi-platform phải mở rộng worker. (Đã mở rộng ở 03.08: một nguồn cho mỗi nền tảng, xem [ADR 0055](./0055-multi-platform-sessions.md).)
 - Chưa có dev runtime tự mở SQLite và seed content. Chạy tay cần composition của Studio 08 hoặc content đã sync.
 - Throughput tuần tự qua HTTP khoảng 100 event/giây trên debug build; mục tiêu load thuộc 15.03.
 

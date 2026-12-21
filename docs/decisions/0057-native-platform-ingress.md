@@ -22,7 +22,7 @@
 
 ## Hệ quả
 
-- Thêm một nguồn thứ hai (Facebook, TikTok) vào cùng phiên cần [03.08](../../crates/game-engine/plans/08-multi-source-ingress.md): ingress hiện giữ một `(platform, room)` mỗi phiên.
+- Nhiều nền tảng trong cùng phiên đã được [03.08](../../crates/game-engine/plans/08-multi-source-ingress.md) cho phép ở Engine: mỗi nền tảng một nguồn `(platform, room)`.
 - Cờ `set_connector_ready` là trạng thái chung của Studio; khi có nhiều connector phải đổi thành tập trạng thái theo nền tảng.
 
 ## Trạng thái

@@ -14,7 +14,7 @@ const INGRESS_QUEUE: usize = 1024;
 const QUARANTINE: usize = 128;
 const DRAIN_BUDGET: u16 = 256;
 
-/// Nguồn đang gắn với session hiện tại.
+/// Một nguồn (platform, room) đang gắn với session hiện tại, với queue và quarantine riêng.
 pub(crate) struct ActiveIngress {
     session_id: String,
     platform: Platform,
@@ -79,13 +79,26 @@ impl<S: EngineStore> Worker<S> {
             return IngestOutcome::Internal;
         };
         let session_id = session.session_id().as_str().to_owned();
-        match &self.ingress {
-            Some(active) if active.session_id == session_id => {
-                if active.platform != event.platform() || &active.room_id != event.room_id() {
-                    return IngestOutcome::Rejected("source_conflict");
-                }
+        // Sources belong to one session; a new session starts with none.
+        if self
+            .ingress
+            .iter()
+            .any(|source| source.session_id != session_id)
+        {
+            self.ingress.clear();
+        }
+        // One source per platform: a platform has one live room per session (ADR 0055). A second
+        // room on the same platform conflicts; another platform is simply another source.
+        match self
+            .ingress
+            .iter()
+            .find(|source| source.platform == event.platform())
+        {
+            Some(source) if &source.room_id != event.room_id() => {
+                return IngestOutcome::Rejected("source_conflict");
             }
-            _ => {
+            Some(_) => {}
+            None => {
                 let binding = IngressBinding {
                     session_id: session.session_id().clone(),
                     platform: event.platform(),
@@ -95,7 +108,7 @@ impl<S: EngineStore> Worker<S> {
                 let Ok(ingestion) = EventIngestion::new(binding, INGRESS_QUEUE, QUARANTINE) else {
                     return IngestOutcome::Internal;
                 };
-                self.ingress = Some(ActiveIngress {
+                self.ingress.push(ActiveIngress {
                     session_id,
                     platform: event.platform(),
                     room_id: event.room_id().clone(),
@@ -103,7 +116,11 @@ impl<S: EngineStore> Worker<S> {
                 });
             }
         }
-        let Some(active) = self.ingress.as_mut() else {
+        let Some(active) = self
+            .ingress
+            .iter_mut()
+            .find(|source| source.platform == event.platform())
+        else {
             return IngestOutcome::Internal;
         };
         let stamp = IngressStamp {

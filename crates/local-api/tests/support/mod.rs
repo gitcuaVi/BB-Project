@@ -183,6 +183,11 @@ impl Harness {
         })
     }
 
+    /// Native controls on the same worker, to read a round the way Studio does.
+    pub fn native_session(&self) -> NativeSessionControl {
+        NativeSessionControl::new(self.runtime.handle(), Readiness::default())
+    }
+
     pub async fn post(
         &self,
         token: &str,

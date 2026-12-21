@@ -77,7 +77,7 @@ Phục vụ Control UI và OBS Overlay qua HTTP/WebSocket chỉ trên loopback.
 
 ### Event ingress (điều kiện tiên quyết cho Simulator 06)
 
-- [x] Engine worker nhận PlatformEvent JSON qua `EngineHandle`. Mỗi session có một `EventIngestion` cho một nguồn (platform, room); nguồn khác trả `source_conflict`.
+- [x] Engine worker nhận PlatformEvent JSON qua `EngineHandle`. Mỗi session có một `EventIngestion` cho mỗi nguồn (platform, room), tối đa một phòng cho mỗi nền tảng (03.08); phòng khác trên cùng nền tảng trả `source_conflict`.
 - [x] Event được drain ngay (`drain_and_poll`), nên kết quả trả về là kết quả Engine thật: `answer_buffered`, `duplicate_event`, `outside_answer_window`, ...
 - [x] `POST /control/events` (role control, ≤ 16 KiB) chỉ bật khi app truyền `RuntimeServices.events`. Connector production chạy in-process, không đi qua HTTP.
 - [x] View cũng được publish khi answer đã nhận hoặc số participant đổi.

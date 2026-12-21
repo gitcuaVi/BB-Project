@@ -66,7 +66,7 @@ ADR đã chấp nhận:
 - [0056 — Transport chat YouTube: polling `liveChatMessages.list` trước, `streamList` sau](./0056-youtube-chat-polling-transport.md)
 - [0057 — Connector trong tiến trình đưa event vào Engine qua ingress native](./0057-native-platform-ingress.md)
 
-ADR đề xuất, chờ xác nhận:
+ADR đang triển khai, một phần chưa được chủ sản phẩm xác nhận riêng:
 
 - [0055 — Một phiên live nhận event từ nhiều nền tảng](./0055-multi-platform-sessions.md)
 

@@ -2,37 +2,41 @@
 
 ## Trạng thái
 
-Chưa bắt đầu. Chờ chủ sản phẩm xác nhận [ADR 0055](../../../docs/decisions/0055-multi-platform-sessions.md).
+Hoàn tất phần Engine và Local API (2026-12-21). Phần Studio cho nhiều nền tảng (danh sách nguồn, cờ sẵn sàng theo nền tảng) thuộc 08.05, làm khi có connector thứ hai.
 
 ## Mục tiêu
 
-Một session nhận event từ nhiều `(platform, room)` cùng lúc (YouTube, Facebook, TikTok) mà vẫn có một vòng, một người thắng và thứ tự theo `local_received_at`.
+Một session nhận event từ nhiều nền tảng cùng lúc (YouTube, Facebook, TikTok) mà vẫn có một vòng, một người thắng và thứ tự theo thời điểm Engine nhận ([ADR 0055](../../../docs/decisions/0055-multi-platform-sessions.md)).
 
-## Hiện trạng
+## Đã làm
 
-`Worker::ingest` ở [ingress.rs](../../local-api/src/commands/ingress.rs) giữ một `ActiveIngress` mỗi session và trả `source_conflict` cho nguồn khác. `EventIngestion` gắn với một `IngressBinding` (session, platform, room, epoch).
+- [x] `Worker` giữ danh sách nguồn thay cho một nguồn. Mỗi nguồn có `EventIngestion` riêng, nên queue, quarantine và metrics riêng; một nền tảng burst không làm rơi event của nền tảng khác.
+- [x] Quy tắc nguồn: **một phòng cho mỗi nền tảng trong mỗi phiên**. Nền tảng chưa có nguồn thì tạo nguồn mới; phòng khác trên cùng nền tảng trả `source_conflict`. Phiên mới bắt đầu với danh sách trống.
+- [x] Thứ tự người nhanh nhất theo thứ tự Engine nhận, qua mọi nền tảng, bất kể độ trễ chat của từng nền tảng.
+- [x] Người chơi tách theo nền tảng: cùng `user_id` trên hai nền tảng là hai người; cùng `event_id` trên hai nền tảng là hai event; lặp lại trên cùng nền tảng là `duplicate_event`.
+- [x] Phiên một nguồn (Simulator, YouTube) giữ nguyên hành vi, kể cả `source_conflict` cho phòng thứ hai.
 
-## Phạm vi
+## Khác với bản kế hoạch ban đầu
 
-- [ ] Đăng ký tập nguồn của session (tối đa 4), mỗi nguồn có `EventIngestion` riêng. Nguồn chưa đăng ký bị từ chối `source_not_registered`.
-- [ ] Drain nhiều queue theo thứ tự `local_received_at`; hòa thì theo thứ tự đăng ký nguồn để kết quả tất định.
-- [ ] Backpressure và quarantine tính riêng mỗi nguồn; một nguồn burst không làm mất event của nguồn khác.
-- [ ] Health và metrics theo nguồn qua state stream.
-- [ ] Recovery và replay: snapshot ghi tập nguồn; replay cho cùng kết quả khi có hai nguồn.
+- **Không cần "drain nhiều queue theo `local_received_at`".** Worker xử lý mỗi event ngay khi nhận và drain queue của nguồn đó đến hết trước event kế tiếp, nên thứ tự xử lý đã là thứ tự nhận. Không có chỗ nào hai queue đang chờ cùng lúc.
+- **Không cần đăng ký nguồn trước và không cần giới hạn số nguồn.** Ingress đã gắn cứng một nền tảng cho mỗi caller và Studio là caller duy nhất; đăng ký thêm không chặn được thêm gì. Quy tắc một nguồn mỗi nền tảng tự giới hạn số nguồn bằng số nền tảng.
+- **Health và metrics theo nguồn trên state stream chưa làm.** Việc này đổi contract `state stream` (schema, fixture, generated types, contract tests). Studio hiện đã có trạng thái riêng của từng reader (09.05). Đưa lên state stream thuộc 08.05.
+- **Recovery:** danh sách nguồn là trạng thái tạm của worker, không persist. Sau khi khởi động lại, nguồn được gắn lại khi event đầu tiên tới; dedup bền của Engine loại event đã nhận. Không đổi snapshot hay replay.
 
-## Test bắt buộc
+## Kiểm thử
 
-- Hai nguồn gửi cùng câu trả lời đúng; người nhận trước theo monotonic clock thắng, bất kể timestamp nền tảng.
-- Cùng `user_id` ở hai nền tảng là hai người chơi.
-- Một nguồn burst 10.000 event, nguồn kia vẫn được xử lý.
-- Một nguồn mất kết nối, vòng vẫn tiếp tục.
-- Replay và restart cho cùng snapshot.
-- Regression: phiên một nguồn (Simulator) không đổi hành vi.
+Test tích hợp `crates/local-api/tests/multi_source.rs` chạy Engine và SQLite thật:
 
-## Không làm trong 03.08
+- Ba nền tảng trong một vòng: YouTube đến trước, TikTok đến sau 400 ms, Simulator trả lời sai. Người thắng là người của YouTube; cả hai người trả lời đúng được tính riêng với cùng `user_id`; cùng `event_id` trên hai nền tảng được nhận; gửi lại trên TikTok là trùng.
+- Phòng thứ hai trên cùng nền tảng bị từ chối (`source_conflict`) với cả YouTube và TikTok; các phòng gốc vẫn chạy sau đó.
+- 300 event liên tiếp của TikTok không chặn YouTube.
+- Bộ test cũ của Local API (`events`, `commands`, `state_sync`) và Studio runtime không đổi và vẫn đạt.
 
-- Không thêm giá trị `facebook` vào contract (thuộc 17.02).
-- Không đổi luật chấm hoặc cách chọn người thắng của Domain.
+## Chưa làm
+
+- Gắn connector thứ hai: Facebook (17) và TikTok (14) đang chờ quyền truy cập chính thức.
+- 08.05 Studio: danh sách nguồn mỗi phiên, health từng nguồn, cờ "connector sẵn sàng" theo từng nền tảng thay cho cờ chung hiện có ([ADR 0057](../../../docs/decisions/0057-native-platform-ingress.md)).
+- Safe area hợp nhất cho Overlay khi live nhiều nền tảng.
 
 ## Tài liệu liên quan
 

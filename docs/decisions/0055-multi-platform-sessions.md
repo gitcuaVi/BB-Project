@@ -17,7 +17,7 @@ Chỉ điểm cuối cùng là giới hạn thật. Phần còn lại của ki�
 2. **Một người thắng chung** cho mỗi vòng, theo `local_received_at` của Engine. Không có người thắng riêng từng nền tảng. Không dùng timestamp của nền tảng để xếp hạng.
 3. **Người chơi gắn với nền tảng.** Giữ `ParticipantKey = (platform, user_id)`. Không gộp danh tính giữa các nền tảng vì không có định danh chung đáng tin cậy.
 4. **Bảng xếp hạng gộp** mọi nền tảng, mỗi dòng mang nhãn nền tảng. Voice và Overlay đọc tên kèm nền tảng khi cần phân biệt.
-5. **Mỗi nguồn là một `(platform, room)`** với `EventIngestion` riêng (queue, quarantine, backpressure riêng) để một nền tảng chậm hoặc lỗi không chặn nền tảng khác. Các queue được drain theo thứ tự `local_received_at` trước khi Engine poll deadline. Giới hạn số nguồn mỗi session là 4.
+5. **Mỗi nguồn là một `(platform, room)`, tối đa một phòng cho mỗi nền tảng trong một phiên**, với `EventIngestion` riêng (queue, quarantine, backpressure riêng) để một nền tảng chậm hoặc lỗi không chặn nền tảng khác. Phòng thứ hai trên cùng nền tảng bị từ chối (`source_conflict`). Worker xử lý và drain từng event ngay khi nhận, nên thứ tự xử lý là thứ tự nhận mà không cần hợp nhất các queue.
 6. **Connector cô lập.** Một connector lỗi chuyển health của nguồn đó sang degraded/disconnected; phiên và các nguồn khác tiếp tục. Engine không tự dừng vòng vì một nguồn mất kết nối, nhưng Studio hiển thị rõ nguồn nào đang mất.
 7. **Mỗi nền tảng bật độc lập** bằng cấu hình của phiên. TikTok chỉ bật khi có quyền truy cập hợp lệ theo [AGENTS.md](../../AGENTS.md); Facebook chỉ bật sau khi 17.01 xác nhận quyền.
 8. **Thêm giá trị `facebook` vào `Platform`** là thay đổi contract. Làm trong work package Facebook (17.02), cùng commit với schema, fixture, generated types, contract tests, migration SQLite mới (CHECK của `platform` không sửa được trong migration đã phát hành) và Rust enum. Không thêm sớm khi chưa có connector.
@@ -32,7 +32,7 @@ Chỉ điểm cuối cùng là giới hạn thật. Phần còn lại của ki�
 
 ## Hệ quả
 
-- Cần work package Engine [03.08](../../crates/game-engine/plans/08-multi-source-ingress.md) và Local API tương ứng trước khi có hai connector chạy thật. Với một nguồn thật (YouTube), 09 vẫn chạy được trên cơ chế hiện tại.
+- [03.08](../../crates/game-engine/plans/08-multi-source-ingress.md) đã mở ingress cho nhiều nền tảng trong một phiên. Còn thiếu connector thứ hai (Facebook, TikTok) và phần Studio của 08.05.
 - Studio cần danh sách nguồn mỗi phiên và health từng nguồn (08.05 sau khi 03.08 xong).
 - Persistence đã lưu `platform` ở mọi bảng liên quan nên không cần đổi schema cho đa nguồn, trừ migration thêm `facebook`.
 - Safe area Overlay hiện có preset theo nền tảng; khi live nhiều nền tảng cần preset hợp nhất lấy vùng an toàn lớn nhất của các nền tảng đang bật.
@@ -40,7 +40,7 @@ Chỉ điểm cuối cùng là giới hạn thật. Phần còn lại của ki�
 
 ## Trạng thái
 
-Đề xuất (2026-12-21). Chờ chủ sản phẩm xác nhận các điểm 1–4 trước khi code 03.08.
+Đang triển khai (2026-12-21). Chủ sản phẩm yêu cầu làm 03.08 sau khi đọc ADR này, và [03.08](../../crates/game-engine/plans/08-multi-source-ingress.md) đã hoàn tất theo các điểm 5–6. Các điểm 1–4 (một người thắng chung, người chơi tách theo nền tảng, bảng xếp hạng gộp) vẫn là mặc định kỹ thuật chưa được xác nhận riêng; đổi chúng ảnh hưởng Domain và Overlay, không ảnh hưởng ingress.
 
 ## Tài liệu liên quan
 

@@ -36,7 +36,7 @@ Worker bận trả HTTP 503.
 
 ### Giới hạn
 
-Mỗi session chỉ có một nguồn (platform, room). Connector production (09) sẽ dùng cùng `EngineHandle` in-process.
+Mỗi session có một nguồn (platform, room) cho mỗi nền tảng; phòng thứ hai trên cùng nền tảng trả `source_conflict`, còn nền tảng khác là một nguồn khác trong cùng phiên. Connector production (09) sẽ dùng cùng `EngineHandle` in-process.
 
 ## WebSocket state sync
 

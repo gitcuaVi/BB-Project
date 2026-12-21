@@ -50,7 +50,7 @@ File JSON (`deny_unknown_fields`):
 | `burst` | `{comments, window_ms}`: comment dồn vào cuối kịch bản |
 | `platform`, `room_id` | Mặc định `simulator`, `sim-room-1` |
 
-Mỗi session của Local API chỉ nhận một nguồn (platform, room).
+Mỗi session của Local API nhận một nguồn (platform, room) cho mỗi nền tảng; Simulator dùng một phòng.
 
 ## Kiểm thử
 

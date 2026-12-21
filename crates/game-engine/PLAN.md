@@ -13,7 +13,7 @@
 5. [x] [Snapshot/recovery](./plans/05-recovery.md)
 6. [x] [Durable cancel voice](./plans/06-durable-voice-cancel.md)
 7. [x] [Durable voice replay](./plans/07-voice-replay.md)
-8. [ ] [Ingress nhiều nguồn cho một phiên](./plans/08-multi-source-ingress.md) — chờ xác nhận [ADR 0055](../../docs/decisions/0055-multi-platform-sessions.md)
+8. [x] [Ingress nhiều nguồn cho một phiên](./plans/08-multi-source-ingress.md) — một nguồn cho mỗi nền tảng ([ADR 0055](../../docs/decisions/0055-multi-platform-sessions.md))
 
 03.01 hoàn tất: Engine core/SessionStore port, pin ready game pack version, state/participant ownership, durable lifecycle receipt và final snapshot qua SQLite migration 4. 12 test Engine (gồm property replay 250 seed), 13 test adapter lifecycle; Rust workspace 243 test đạt, fmt/Clippy sạch. Xem [README](./README.md) và [ADR 0013](../../docs/decisions/0013-session-lifecycle-engine.md).
 

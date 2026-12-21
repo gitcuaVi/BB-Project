@@ -157,8 +157,9 @@ pub(crate) struct Worker<S: EngineStore> {
     stream: StateStream,
     /// Dấu hiệu của view đã publish; đổi thì dựng view mới.
     published: Option<ViewMarker>,
-    /// Ingress của nguồn event hiện tại (một nguồn mỗi session).
-    pub(crate) ingress: Option<super::ingress::ActiveIngress>,
+    /// Ingress của các nguồn event trong session hiện tại: tối đa một nguồn (platform, room)
+    /// cho mỗi nền tảng (ADR 0055).
+    pub(crate) ingress: Vec<super::ingress::ActiveIngress>,
     /// Voice runtime (10.04b); `None` khi không cấu hình provider.
     pub(crate) voice: Option<VoiceBridge>,
     pub(super) mute: super::mute::MuteControl,
@@ -193,7 +194,7 @@ impl<S: EngineStore> Worker<S> {
             cache: ResultCache::default(),
             stream: parts.stream,
             published: None,
-            ingress: None,
+            ingress: Vec::new(),
             voice: parts.voice,
             mute,
         }

@@ -25,7 +25,7 @@ Tài liệu này là điểm bắt đầu cho toàn bộ quá trình code. Kiế
 | 00 `[x]` | Contracts (00.05 audio/ACK và 00.06 voice mute control hoàn tất) | [contracts/PLAN.md](./contracts/PLAN.md) | Không |
 | 01 `[x]` | Rust Domain | [crates/domain/PLAN.md](./crates/domain/PLAN.md) | Contracts |
 | 02 `[x]` | SQLite Persistence (02.01–02.04 hoàn tất) | [crates/persistence-sqlite/PLAN.md](./crates/persistence-sqlite/PLAN.md) | Domain |
-| 03 `[x]` | Game Engine (03.01–03.07 hoàn tất; durable cancel/replay và nhiều voice job mỗi round) | [crates/game-engine/PLAN.md](./crates/game-engine/PLAN.md) | Domain, Persistence, Connector Core |
+| 03 `[x]` | Game Engine (03.01–03.08 hoàn tất; durable cancel/replay, nhiều voice job mỗi round và nhiều nền tảng trong một phiên) | [crates/game-engine/PLAN.md](./crates/game-engine/PLAN.md) | Domain, Persistence, Connector Core |
 | 04 `[x]` | Connector Core | [crates/connector-core/PLAN.md](./crates/connector-core/PLAN.md) | Contracts, Domain |
 | 05 `[x]` | Local API (05.01–05.05, ingress, durable replay/cancel và emergency voice mute hoàn tất) | [crates/local-api/PLAN.md](./crates/local-api/PLAN.md) | Game Engine, Contracts |
 | 06 `[x]` | Event Simulator (06.01–06.03 hoàn tất) | [tools/event-simulator/PLAN.md](./tools/event-simulator/PLAN.md) | Contracts, Local API |
@@ -54,7 +54,7 @@ Tài liệu này là điểm bắt đầu cho toàn bộ quá trình code. Kiế
 ### Milestone B — Live thật trên YouTube
 
 - [ ] OAuth và YouTube streaming chat hoạt động.
-- [ ] Live đồng thời YouTube, Facebook và TikTok trong một phiên ([ADR 0055](./docs/decisions/0055-multi-platform-sessions.md), [03.08](./crates/game-engine/plans/08-multi-source-ingress.md)). Facebook và TikTok chờ quyền truy cập chính thức; bản đầu có thể phát hành với các nền tảng đã có quyền.
+- [ ] Live đồng thời YouTube, Facebook và TikTok trong một phiên ([ADR 0055](./docs/decisions/0055-multi-platform-sessions.md)). Engine và Local API đã nhận nhiều nền tảng trong một phiên ([03.08](./crates/game-engine/plans/08-multi-source-ingress.md)); còn connector Facebook và TikTok (chờ quyền truy cập chính thức) và phần Studio 08.05. Bản đầu có thể phát hành với các nền tảng đã có quyền.
 - [ ] Dedup/reconnect không chấm trùng.
 - [x] OBS Browser Source nhận Overlay và audio clip offline trên mixer. [15.02b](./tests/plans/03-obs-browser-source.md)
 - [ ] Voice đọc người thắng và có fallback. Pipeline và clip fallback đã kiểm qua mixer OBS. Còn composition Studio và nghiệm thu chất lượng giọng Windows TTS với installed voice tiếng Việt. OpenAI 10.03 vẫn bị chặn.
