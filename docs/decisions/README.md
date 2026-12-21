@@ -64,6 +64,10 @@ ADR đã chấp nhận:
 - [0053 — Secret chỉ ghi một chiều từ UI](./0053-studio-write-only-secrets.md)
 - [0054 — OAuth YouTube cho ứng dụng desktop](./0054-youtube-desktop-oauth.md)
 
+ADR đề xuất, chờ xác nhận:
+
+- [0055 — Một phiên live nhận event từ nhiều nền tảng](./0055-multi-platform-sessions.md)
+
 ## Tài liệu liên quan
 
 - [Documentation standards](../standards/DOCUMENTATION.md)

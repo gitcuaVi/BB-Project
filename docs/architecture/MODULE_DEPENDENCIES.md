@@ -9,6 +9,7 @@ contracts
 domain ◄──────── connector-core
    │                    ▲
    ├────► game-engine   ├── connector-youtube
+   │          │         ├── connector-facebook
    │          │         └── connector-tiktok
    │          ├──► persistence-sqlite
    │          ├──► local-api

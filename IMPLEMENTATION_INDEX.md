@@ -9,7 +9,7 @@ Tài liệu này là điểm bắt đầu cho toàn bộ quá trình code. Kiế
 3. Mỗi commit chỉ nên hoàn thành một work package.
 4. Mọi thay đổi contract phải cập nhật schema, fixture và consumer tests trước.
 5. Mỗi module phải có unit test; tích hợp liên module nằm trong `tests/`.
-6. Không đưa TikTok connector vào production nếu chưa có phương thức truy cập hợp lệ.
+6. Không đưa TikTok hoặc Facebook connector vào production nếu chưa có phương thức truy cập hợp lệ.
 
 ## Trạng thái
 
@@ -39,6 +39,7 @@ Tài liệu này là điểm bắt đầu cho toàn bộ quá trình code. Kiế
 | 14 | TikTok Connector | [crates/connector-tiktok/PLAN.md](./crates/connector-tiktok/PLAN.md) | Quyền nền tảng, Connector Core |
 | 15 `[~]` | Kiểm thử hệ thống (15.01 contract tests, 15.02a–b audio E2E trên Chromium/OBS và 15.02c Simulator → Overlay hoàn tất) | [tests/PLAN.md](./tests/PLAN.md) | Tất cả module cần kiểm thử |
 | 16 `[~]` | Hạ tầng và phát hành (16.01 CI đã có secret scanning và dependency audit) | [infrastructure/PLAN.md](./infrastructure/PLAN.md) | Build ổn định |
+| 17 `[!]` | Facebook Connector (chờ 17.01 xác nhận quyền truy cập; live đồng thời nhiều nền tảng cần [03.08](./crates/game-engine/plans/08-multi-source-ingress.md)) | [crates/connector-facebook/PLAN.md](./crates/connector-facebook/PLAN.md) | Quyền nền tảng, Connector Core, [ADR 0055](./docs/decisions/0055-multi-platform-sessions.md) |
 
 ## Mốc sản phẩm
 
@@ -53,6 +54,7 @@ Tài liệu này là điểm bắt đầu cho toàn bộ quá trình code. Kiế
 ### Milestone B — Live thật trên YouTube
 
 - [ ] OAuth và YouTube streaming chat hoạt động.
+- [ ] Live đồng thời YouTube, Facebook và TikTok trong một phiên ([ADR 0055](./docs/decisions/0055-multi-platform-sessions.md), [03.08](./crates/game-engine/plans/08-multi-source-ingress.md)). Facebook và TikTok chờ quyền truy cập chính thức; bản đầu có thể phát hành với các nền tảng đã có quyền.
 - [ ] Dedup/reconnect không chấm trùng.
 - [x] OBS Browser Source nhận Overlay và audio clip offline trên mixer. [15.02b](./tests/plans/03-obs-browser-source.md)
 - [ ] Voice đọc người thắng và có fallback. Pipeline và clip fallback đã kiểm qua mixer OBS. Còn composition Studio và nghiệm thu chất lượng giọng Windows TTS với installed voice tiếng Việt. OpenAI 10.03 vẫn bị chặn.
