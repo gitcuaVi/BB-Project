@@ -7,8 +7,8 @@ use crate::secret_vault::CredentialManagerSecrets;
 use live_quiz_studio_runtime::{
     StudioMode,
     youtube_connection::{
-        BrowserLauncher, ConnectionGate, DisconnectReport, OAuthClient, YoutubeConnection,
-        YoutubeError, YoutubeStatus, google_oauth,
+        BroadcastChoice, BrowserLauncher, ConnectionGate, DisconnectReport, LiveDiscoveryClient,
+        OAuthClient, YoutubeConnection, YoutubeError, YoutubeStatus, google_oauth,
     },
 };
 use std::{path::Path, process::Command, sync::Arc};
@@ -40,7 +40,8 @@ impl BrowserLauncher for DefaultBrowser {
     }
 }
 
-type SystemConnection = YoutubeConnection<CredentialManagerSecrets, DefaultBrowser, OAuthClient>;
+type SystemConnection =
+    YoutubeConnection<CredentialManagerSecrets, DefaultBrowser, OAuthClient, LiveDiscoveryClient>;
 
 fn client_setting(variable: &str, built_in: Option<&str>) -> Option<String> {
     let from_environment = if cfg!(debug_assertions) {
@@ -65,6 +66,7 @@ fn connection(
         Arc::new(secrets),
         DefaultBrowser,
         oauth,
+        LiveDiscoveryClient::google().map_err(YoutubeError::Discovery)?,
         Arc::clone(gate),
         mode,
     ))
@@ -102,6 +104,31 @@ pub(crate) async fn connect_youtube(
     // The browser window covered Studio during sign-in; bring it back.
     crate::reveal(&app);
     Ok(status)
+}
+
+#[tauri::command]
+pub(crate) async fn list_youtube_broadcasts(
+    app: AppHandle,
+    gate: State<'_, Arc<ConnectionGate>>,
+) -> Result<Vec<BroadcastChoice>, &'static str> {
+    let connection = connection(&app, &gate).map_err(|error| report(&app, "list", error))?;
+    connection
+        .list_broadcasts()
+        .await
+        .map_err(|error| report(&app, "list", error))
+}
+
+#[tauri::command]
+pub(crate) async fn select_youtube_broadcast(
+    app: AppHandle,
+    gate: State<'_, Arc<ConnectionGate>>,
+    broadcast_id: String,
+) -> Result<YoutubeStatus, &'static str> {
+    let connection = connection(&app, &gate).map_err(|error| report(&app, "select", error))?;
+    connection
+        .select_broadcast(&broadcast_id)
+        .await
+        .map_err(|error| report(&app, "select", error))
 }
 
 #[tauri::command]

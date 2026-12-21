@@ -5,6 +5,8 @@
   "permissions": [
     "allow-youtube-status",
     "allow-connect-youtube",
+    "allow-list-youtube-broadcasts",
+    "allow-select-youtube-broadcast",
     "allow-cancel-youtube-connect",
     "allow-disconnect-youtube"
   ]

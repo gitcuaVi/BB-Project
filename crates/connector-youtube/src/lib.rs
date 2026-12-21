@@ -1,6 +1,7 @@
 //! YouTube Live chat connector (09). Implement `PlatformConnector` trên port `ChatTransport`:
 //! transport thật (`liveChatMessages.streamList` + OAuth, 09.01–09.03) cần credential nên được
 //! cắm sau; mapping, resume bằng page token, error mapping và diagnostics nằm ở đây.
+pub mod discovery;
 pub mod mapping;
 pub mod oauth;
 

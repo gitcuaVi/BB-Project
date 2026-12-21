@@ -4,24 +4,29 @@
 //! Studio: opening the system browser, listening on loopback for the redirect, and keeping the
 //! refresh token in the credential vault. No token ever reaches the WebView.
 
+mod broadcasts;
 mod loopback;
 #[cfg(test)]
 mod tests;
+
+pub use broadcasts::BroadcastChoice;
 
 use crate::{
     StudioMode,
     secret::{SecretError, SecretKind, SecretStore, SecretValue},
 };
+pub use live_quiz_connector_youtube::discovery::LiveDiscoveryClient;
+use live_quiz_connector_youtube::discovery::{Broadcast, DiscoveryError, LiveChat};
 pub use live_quiz_connector_youtube::oauth::OAuthClient;
 use live_quiz_connector_youtube::oauth::{
-    AuthorizationCode, ClientConfig, OAuthError, PendingAuthorization, RefreshToken,
+    AccessToken, AuthorizationCode, ClientConfig, OAuthError, PendingAuthorization, RefreshToken,
 };
 use reqwest::Url;
 use serde::Serialize;
 use std::{
     future::Future,
     sync::{
-        Arc,
+        Arc, Mutex, PoisonError,
         atomic::{AtomicBool, Ordering},
     },
     time::Duration,
@@ -45,7 +50,12 @@ pub enum YoutubeError {
     Listener,
     TimedOut,
     Cancelled,
+    /// There is no refresh token: connect a channel first.
+    NotConnected,
+    /// The broadcast the person picked is no longer among the active broadcasts.
+    BroadcastUnavailable,
     Oauth(OAuthError),
+    Discovery(DiscoveryError),
     Secret(SecretError),
 }
 
@@ -59,7 +69,10 @@ impl YoutubeError {
             Self::Listener => "youtube_listener_unavailable",
             Self::TimedOut => "youtube_connect_timed_out",
             Self::Cancelled => "youtube_connect_cancelled",
+            Self::NotConnected => "youtube_not_connected",
+            Self::BroadcastUnavailable => "youtube_broadcast_unavailable",
             Self::Oauth(error) => error.code(),
+            Self::Discovery(error) => error.code(),
             Self::Secret(error) => error.code(),
         }
     }
@@ -91,6 +104,41 @@ pub trait OAuthGateway: Send + Sync {
     ) -> impl Future<Output = Result<RefreshToken, OAuthError>> + Send;
 
     fn revoke(&self, token: &RefreshToken) -> impl Future<Output = Result<(), OAuthError>> + Send;
+
+    /// Trades the refresh token for a short-lived access token.
+    fn refresh(
+        &self,
+        token: &RefreshToken,
+    ) -> impl Future<Output = Result<RefreshedAccess, OAuthError>> + Send;
+}
+
+/// What a refresh returns. Google sometimes rotates the refresh token; when it does the new one
+/// replaces the stored one.
+pub struct RefreshedAccess {
+    pub access_token: AccessToken,
+    pub rotated_refresh_token: Option<RefreshToken>,
+}
+
+impl std::fmt::Debug for RefreshedAccess {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("RefreshedAccess")
+            .finish_non_exhaustive()
+    }
+}
+
+/// Reads the person's active broadcasts. `LiveDiscoveryClient` is the real implementation.
+pub trait DiscoveryGateway: Send + Sync {
+    fn list_active(
+        &self,
+        token: &AccessToken,
+    ) -> impl Future<Output = Result<Vec<Broadcast>, DiscoveryError>> + Send;
+}
+
+impl DiscoveryGateway for LiveDiscoveryClient {
+    async fn list_active(&self, token: &AccessToken) -> Result<Vec<Broadcast>, DiscoveryError> {
+        Self::list_active(self, token).await
+    }
 }
 
 impl OAuthGateway for OAuthClient {
@@ -113,14 +161,24 @@ impl OAuthGateway for OAuthClient {
     async fn revoke(&self, token: &RefreshToken) -> Result<(), OAuthError> {
         Self::revoke(self, token).await
     }
+
+    async fn refresh(&self, token: &RefreshToken) -> Result<RefreshedAccess, OAuthError> {
+        let grant = Self::refresh(self, token).await?;
+        Ok(RefreshedAccess {
+            access_token: grant.access_token().clone(),
+            rotated_refresh_token: grant.refresh_token().cloned(),
+        })
+    }
 }
 
 /// Shared by every command so a second click cannot start a second sign-in, and so the Cancel
-/// button can stop the one that is waiting.
+/// button can stop the one that is waiting. It also holds the live chat the person picked, which
+/// lives only as long as this Studio run.
 #[derive(Debug)]
 pub struct ConnectionGate {
     is_busy: AtomicBool,
     cancel: watch::Sender<u64>,
+    selection: Mutex<Option<LiveChat>>,
 }
 
 impl Default for ConnectionGate {
@@ -128,11 +186,28 @@ impl Default for ConnectionGate {
         Self {
             is_busy: AtomicBool::new(false),
             cancel: watch::channel(0).0,
+            selection: Mutex::new(None),
         }
     }
 }
 
 impl ConnectionGate {
+    /// The live chat the person picked, already checked to be live. Native code only: the chat
+    /// ID is not part of any status sent to the window.
+    pub fn selected_live_chat(&self) -> Option<LiveChat> {
+        self.selection
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
+    fn select(&self, chat: Option<LiveChat>) {
+        *self
+            .selection
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = chat;
+    }
+
     pub fn is_busy(&self) -> bool {
         self.is_busy.load(Ordering::Acquire)
     }
@@ -170,11 +245,13 @@ pub enum Availability {
     SimulatorProfile,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct YoutubeStatus {
     pub availability: Availability,
     pub is_connected: bool,
     pub is_connecting: bool,
+    /// Title of the broadcast the person picked, if any.
+    pub selected_broadcast_title: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -189,23 +266,24 @@ pub enum Revocation {
     NotConnected,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct DisconnectReport {
     pub status: YoutubeStatus,
     pub revocation: Revocation,
 }
 
-pub struct YoutubeConnection<S, B, O> {
+pub struct YoutubeConnection<S, B, O, D> {
     secrets: Arc<S>,
     browser: B,
     /// `None` when no client ID is configured.
     oauth: Option<O>,
+    discovery: D,
     gate: Arc<ConnectionGate>,
     mode: StudioMode,
     authorization_timeout: Duration,
 }
 
-impl<S, B, O> std::fmt::Debug for YoutubeConnection<S, B, O> {
+impl<S, B, O, D> std::fmt::Debug for YoutubeConnection<S, B, O, D> {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         formatter
             .debug_struct("YoutubeConnection")
@@ -213,16 +291,18 @@ impl<S, B, O> std::fmt::Debug for YoutubeConnection<S, B, O> {
     }
 }
 
-impl<S, B, O> YoutubeConnection<S, B, O>
+impl<S, B, O, D> YoutubeConnection<S, B, O, D>
 where
     S: SecretStore + 'static,
     B: BrowserLauncher,
     O: OAuthGateway,
+    D: DiscoveryGateway,
 {
     pub fn new(
         secrets: Arc<S>,
         browser: B,
         oauth: Option<O>,
+        discovery: D,
         gate: Arc<ConnectionGate>,
         mode: StudioMode,
     ) -> Self {
@@ -230,6 +310,7 @@ where
             secrets,
             browser,
             oauth,
+            discovery,
             gate,
             mode,
             authorization_timeout: AUTHORIZATION_TIMEOUT,
@@ -250,6 +331,10 @@ where
             availability: self.availability(),
             is_connected,
             is_connecting: self.gate.is_busy(),
+            selected_broadcast_title: self
+                .gate
+                .selected_live_chat()
+                .map(|chat| chat.title().to_owned()),
         })
     }
 
@@ -305,6 +390,8 @@ where
             Err(error) => return Err(error),
         };
         self.vault(|secrets| secrets.delete(REFRESH_TOKEN)).await?;
+        // The picked broadcast belonged to the channel that was just removed.
+        self.gate.select(None);
         Ok(revocation)
     }
 

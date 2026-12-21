@@ -1,4 +1,5 @@
 use super::*;
+use live_quiz_connector_youtube::discovery::LifeCycle;
 use live_quiz_connector_youtube::oauth::{ClientConfig, begin_authorization};
 use std::{collections::HashMap, error::Error, sync::Mutex};
 use tokio::{
@@ -66,9 +67,13 @@ impl SecretStore for MemoryVault {
     }
 }
 
+const ACCESS: &str = "ya29.fresh-access-token";
+
 struct FakeOAuth {
     exchange: Result<&'static str, OAuthError>,
     revoke: Result<(), OAuthError>,
+    /// Access token and an optional rotated refresh token.
+    refresh: Result<(&'static str, Option<&'static str>), OAuthError>,
     revoked: Arc<Mutex<Vec<String>>>,
 }
 
@@ -77,8 +82,37 @@ impl FakeOAuth {
         Self {
             exchange: Ok(token),
             revoke: Ok(()),
+            refresh: Ok((ACCESS, None)),
             revoked: Arc::default(),
         }
+    }
+}
+
+/// Answers `list_active` with a fixed result and remembers which access tokens it was given.
+struct FakeDiscovery {
+    result: Result<Vec<Broadcast>, DiscoveryError>,
+    tokens_seen: Arc<Mutex<Vec<String>>>,
+}
+
+impl Default for FakeDiscovery {
+    fn default() -> Self {
+        Self {
+            result: Ok(Vec::new()),
+            tokens_seen: Arc::default(),
+        }
+    }
+}
+
+impl DiscoveryGateway for FakeDiscovery {
+    fn list_active(
+        &self,
+        token: &AccessToken,
+    ) -> impl Future<Output = Result<Vec<Broadcast>, DiscoveryError>> + Send {
+        if let Ok(mut seen) = self.tokens_seen.lock() {
+            seen.push(token.expose().to_owned());
+        }
+        let result = self.result.clone();
+        async move { result }
     }
 }
 
@@ -103,6 +137,21 @@ impl OAuthGateway for FakeOAuth {
             revoked.push(token.expose().to_owned());
         }
         let result = self.revoke;
+        async move { result }
+    }
+
+    fn refresh(
+        &self,
+        _token: &RefreshToken,
+    ) -> impl Future<Output = Result<RefreshedAccess, OAuthError>> + Send {
+        let result = self.refresh.and_then(|(access, rotated)| {
+            Ok(RefreshedAccess {
+                access_token: AccessToken::parse(access.to_owned())?,
+                rotated_refresh_token: rotated
+                    .map(|token| RefreshToken::from_vault(token.to_owned()))
+                    .transpose()?,
+            })
+        });
         async move { result }
     }
 }
@@ -201,7 +250,7 @@ async fn request(port: u16, method: &str, target: &str) -> String {
         .unwrap_or_else(|| "no response".to_owned())
 }
 
-type Connection = YoutubeConnection<MemoryVault, FakeBrowser, FakeOAuth>;
+type Connection = YoutubeConnection<MemoryVault, FakeBrowser, FakeOAuth, FakeDiscovery>;
 
 fn connection_with(
     vault: MemoryVault,
@@ -209,10 +258,26 @@ fn connection_with(
     oauth: Option<FakeOAuth>,
     mode: StudioMode,
 ) -> (Connection, Arc<MemoryVault>) {
+    connection_discovering(vault, browser, oauth, FakeDiscovery::default(), mode)
+}
+
+fn connection_discovering(
+    vault: MemoryVault,
+    browser: FakeBrowser,
+    oauth: Option<FakeOAuth>,
+    discovery: FakeDiscovery,
+    mode: StudioMode,
+) -> (Connection, Arc<MemoryVault>) {
     let vault = Arc::new(vault);
-    let connection =
-        YoutubeConnection::new(Arc::clone(&vault), browser, oauth, Arc::default(), mode)
-            .with_authorization_timeout(Duration::from_secs(10));
+    let connection = YoutubeConnection::new(
+        Arc::clone(&vault),
+        browser,
+        oauth,
+        discovery,
+        Arc::default(),
+        mode,
+    )
+    .with_authorization_timeout(Duration::from_secs(10));
     (connection, vault)
 }
 
@@ -545,4 +610,227 @@ fn every_error_has_a_stable_code() {
         YoutubeError::Secret(SecretError::Unavailable).code(),
         "secret_unavailable"
     );
+}
+
+fn broadcast(id: &str, title: &str, chat: Option<&str>, life_cycle: LifeCycle) -> Broadcast {
+    Broadcast::new(id, title, chat.map(str::to_owned), life_cycle)
+}
+
+fn connected_with(
+    broadcasts: Vec<Broadcast>,
+) -> (Connection, Arc<MemoryVault>, Arc<Mutex<Vec<String>>>) {
+    let discovery = FakeDiscovery {
+        result: Ok(broadcasts),
+        ..FakeDiscovery::default()
+    };
+    let tokens_seen = Arc::clone(&discovery.tokens_seen);
+    let (connection, vault) = connection_discovering(
+        MemoryVault::holding(OLD_TOKEN),
+        FakeBrowser::default(),
+        Some(FakeOAuth::granting(TOKEN)),
+        discovery,
+        StudioMode::Live,
+    );
+    (connection, vault, tokens_seen)
+}
+
+#[tokio::test]
+async fn lists_broadcasts_with_a_fresh_access_token_and_says_which_can_be_picked() -> TestResult {
+    let (connection, _, tokens_seen) = connected_with(vec![
+        broadcast("b-live", "Đố vui", Some("chat-1"), LifeCycle::Live),
+        broadcast("b-test", "Thử", Some("chat-2"), LifeCycle::NotLive),
+        broadcast("b-nochat", "Không chat", None, LifeCycle::Live),
+    ]);
+
+    let choices = connection.list_broadcasts().await?;
+
+    assert_eq!(
+        choices
+            .iter()
+            .map(|choice| (choice.broadcast_id.as_str(), choice.unavailable_reason))
+            .collect::<Vec<_>>(),
+        [
+            ("b-live", None),
+            ("b-test", Some("youtube_discovery_not_live")),
+            ("b-nochat", Some("youtube_discovery_no_live_chat")),
+        ]
+    );
+    assert_eq!(*tokens_seen.lock().map_err(|_| "poisoned")?, [ACCESS]);
+    let shown = serde_json::to_string(&choices)?;
+    assert!(!shown.contains("chat-1") && !shown.contains(ACCESS));
+    assert!(!connection.gate.is_busy());
+    Ok(())
+}
+
+#[tokio::test]
+async fn a_rotated_refresh_token_replaces_the_stored_one() -> TestResult {
+    let oauth = FakeOAuth {
+        refresh: Ok((ACCESS, Some("1//rotated-refresh-token"))),
+        ..FakeOAuth::granting(TOKEN)
+    };
+    let (connection, vault) = connection_discovering(
+        MemoryVault::holding(OLD_TOKEN),
+        FakeBrowser::default(),
+        Some(oauth),
+        FakeDiscovery::default(),
+        StudioMode::Live,
+    );
+    connection.list_broadcasts().await?;
+    assert_eq!(vault.stored().as_deref(), Some("1//rotated-refresh-token"));
+    Ok(())
+}
+
+#[tokio::test]
+async fn listing_needs_a_connected_channel_and_reports_a_revoked_grant() -> TestResult {
+    let (idle, _) = listening(FakeBrowser::default());
+    assert_eq!(
+        idle.list_broadcasts().await,
+        Err(YoutubeError::NotConnected)
+    );
+
+    let oauth = FakeOAuth {
+        refresh: Err(OAuthError::InvalidGrant),
+        ..FakeOAuth::granting(TOKEN)
+    };
+    let (revoked, vault) = connection_with(
+        MemoryVault::holding(OLD_TOKEN),
+        FakeBrowser::default(),
+        Some(oauth),
+        StudioMode::Live,
+    );
+    let error = revoked
+        .list_broadcasts()
+        .await
+        .err()
+        .ok_or("expected a failure")?;
+    assert_eq!(error.code(), "youtube_oauth_invalid_grant");
+    assert_eq!(vault.stored().as_deref(), Some(OLD_TOKEN));
+    Ok(())
+}
+
+#[tokio::test]
+async fn youtube_failures_keep_their_own_code() -> TestResult {
+    let discovery = FakeDiscovery {
+        result: Err(DiscoveryError::QuotaExceeded),
+        ..FakeDiscovery::default()
+    };
+    let (connection, _) = connection_discovering(
+        MemoryVault::holding(OLD_TOKEN),
+        FakeBrowser::default(),
+        Some(FakeOAuth::granting(TOKEN)),
+        discovery,
+        StudioMode::Live,
+    );
+    let error = connection
+        .list_broadcasts()
+        .await
+        .err()
+        .ok_or("expected a failure")?;
+    assert_eq!(error.code(), "youtube_discovery_quota_exceeded");
+    assert!(!connection.gate.is_busy());
+    Ok(())
+}
+
+#[tokio::test]
+async fn picking_a_live_broadcast_keeps_its_chat_natively_and_shows_only_the_title() -> TestResult {
+    let (connection, _, _) = connected_with(vec![broadcast(
+        "b-live",
+        "Đố vui",
+        Some("chat-1"),
+        LifeCycle::Live,
+    )]);
+
+    let status = connection.select_broadcast("b-live").await?;
+
+    assert_eq!(status.selected_broadcast_title.as_deref(), Some("Đố vui"));
+    assert!(!status.is_connecting);
+    let chat = connection
+        .gate
+        .selected_live_chat()
+        .ok_or("nothing selected")?;
+    assert_eq!(
+        (chat.broadcast_id(), chat.live_chat_id()),
+        ("b-live", "chat-1")
+    );
+    assert!(!serde_json::to_string(&status)?.contains("chat-1"));
+    Ok(())
+}
+
+#[tokio::test]
+async fn a_broadcast_that_is_gone_or_not_live_cannot_be_picked_and_changes_nothing() -> TestResult {
+    let (connection, _, _) = connected_with(vec![
+        broadcast("b-live", "Đố vui", Some("chat-1"), LifeCycle::Live),
+        broadcast("b-test", "Thử", Some("chat-2"), LifeCycle::NotLive),
+    ]);
+    connection.select_broadcast("b-live").await?;
+
+    assert_eq!(
+        connection.select_broadcast("made-up-by-the-window").await,
+        Err(YoutubeError::BroadcastUnavailable)
+    );
+    assert_eq!(
+        connection.select_broadcast("b-test").await,
+        Err(YoutubeError::Discovery(DiscoveryError::NotLive))
+    );
+    let chat = connection
+        .gate
+        .selected_live_chat()
+        .ok_or("selection lost")?;
+    assert_eq!(chat.broadcast_id(), "b-live");
+    Ok(())
+}
+
+#[tokio::test]
+async fn disconnecting_forgets_the_picked_broadcast() -> TestResult {
+    let (connection, _, _) = connected_with(vec![broadcast(
+        "b-live",
+        "Đố vui",
+        Some("chat-1"),
+        LifeCycle::Live,
+    )]);
+    connection.select_broadcast("b-live").await?;
+
+    let report = connection.disconnect().await?;
+
+    assert_eq!(report.status.selected_broadcast_title, None);
+    assert!(connection.gate.selected_live_chat().is_none());
+    Ok(())
+}
+
+#[tokio::test]
+async fn listing_is_refused_without_a_client_id_in_the_simulator_and_while_busy() -> TestResult {
+    let (unconfigured, _) = connection_with(
+        MemoryVault::holding(OLD_TOKEN),
+        FakeBrowser::default(),
+        None,
+        StudioMode::Live,
+    );
+    assert_eq!(
+        unconfigured.list_broadcasts().await,
+        Err(YoutubeError::NotConfigured)
+    );
+
+    let (simulator, _) = connection_with(
+        MemoryVault::default(),
+        FakeBrowser::default(),
+        Some(FakeOAuth::granting(TOKEN)),
+        StudioMode::Simulator,
+    );
+    assert_eq!(
+        simulator.list_broadcasts().await,
+        Err(YoutubeError::SimulatorProfile)
+    );
+
+    let browser = FakeBrowser::default();
+    let (waiting, _) = listening(browser.clone());
+    let waiting = Arc::new(waiting);
+    let sign_in = tokio::spawn({
+        let waiting = Arc::clone(&waiting);
+        async move { waiting.connect().await }
+    });
+    wait_until_opened(&browser).await?;
+    assert_eq!(waiting.list_broadcasts().await, Err(YoutubeError::Busy));
+    waiting.gate.cancel();
+    assert_eq!(sign_in.await?, Err(YoutubeError::Cancelled));
+    Ok(())
 }

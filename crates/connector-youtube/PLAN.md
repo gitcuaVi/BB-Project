@@ -15,9 +15,9 @@ Nhận YouTube Live chat bằng API chính thức và chuyển thành PlatformEv
 
 ### 09.02 — Live discovery
 
-- [ ] Liệt kê/chọn broadcast phù hợp.
-- [ ] Lấy liveChatId.
-- [ ] Validate live chat active.
+- [x] Liệt kê/chọn broadcast phù hợp. [09.02](./plans/02-live-discovery.md)
+- [x] Lấy liveChatId. [09.02](./plans/02-live-discovery.md)
+- [x] Validate live chat active: buổi đang `live` và có `liveChatId`. Chưa đọc thử tin nhắn; lỗi `liveChatEnded` hiện ở 09.03.
 
 ### 09.03 — Streaming chat
 

@@ -379,6 +379,8 @@ fn main() {
             simulator_session::run_simulator_round,
             youtube_connection::youtube_status,
             youtube_connection::connect_youtube,
+            youtube_connection::list_youtube_broadcasts,
+            youtube_connection::select_youtube_broadcast,
             youtube_connection::cancel_youtube_connect,
             youtube_connection::disconnect_youtube
         ]);

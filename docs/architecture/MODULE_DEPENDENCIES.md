@@ -81,6 +81,7 @@ Mũi tên thể hiện module bên trái/đầu mũi tên được module kia s�
 - Local API 05.02 import `getrandom` (OS CSPRNG) cho ephemeral session token. `LocalAuth` implement `OverlayAuthenticator` ngay trong Local API; không có auth dependency nào vào Domain/Engine. Xem [ADR 0022](../decisions/0022-local-session-auth.md).
 - YouTube Connector 09.01a import Reqwest, `sha2`, `base64` và `getrandom` (đã có trong workspace) cho OAuth desktop với PKCE. Token chỉ ở native; Studio lưu refresh token trong credential vault. Không có network dependency vào Connector Core. [ADR 0054](../decisions/0054-youtube-desktop-oauth.md)
 - Studio runtime 09.01b phụ thuộc `connector-youtube` để dùng OAuth client. Luồng đăng nhập, loopback listener và credential vault nằm trong Studio; connector không biết trình duyệt hay vault. [09.01b](../../crates/connector-youtube/plans/01b-studio-oauth-flow.md)
+- YouTube Connector 09.02 gọi `liveBroadcasts.list` qua Reqwest (đã có trong workspace) bằng access token do Studio cấp. Studio giữ lựa chọn buổi live và `liveChatId` ở phía native; connector không biết vault hay giao diện. [09.02](../../crates/connector-youtube/plans/02-live-discovery.md)
 - UI import generated contract types.
 - Voice playback contract [00.05](../../contracts/plans/05-voice-playback.md) là prerequisite dùng chung cho Local API 05.01c, Voice 10.04 và Overlay 07.05. Schema/OpenAPI/fixture/SDK hoàn tất trước consumer; không đảo dependency bằng cách đưa HTTP/audio provider vào Domain/Engine.
 - Cloud và local cùng implement contract đã version.

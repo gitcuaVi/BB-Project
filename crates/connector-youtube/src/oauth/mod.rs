@@ -72,6 +72,17 @@ secret_text!(
     AuthorizationState
 );
 
+impl AccessToken {
+    /// Dựng access token từ giá trị đã nhận, kiểm theo bảng ký tự của bearer token.
+    pub fn parse(value: String) -> Result<Self, OAuthError> {
+        if valid_token(&value) {
+            Ok(Self(value))
+        } else {
+            Err(OAuthError::InvalidResponse)
+        }
+    }
+}
+
 impl RefreshToken {
     /// Dựng lại token đã đọc từ credential vault.
     pub fn from_vault(value: String) -> Result<Self, OAuthError> {

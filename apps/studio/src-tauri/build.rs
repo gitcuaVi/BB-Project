@@ -28,6 +28,8 @@ fn main() {
         "run_simulator_round",
         "youtube_status",
         "connect_youtube",
+        "list_youtube_broadcasts",
+        "select_youtube_broadcast",
         "cancel_youtube_connect",
         "disconnect_youtube",
     ]);

@@ -2,6 +2,8 @@ const status = document.querySelector("#youtube-status");
 const connect = document.querySelector("#youtube-connect");
 const cancel = document.querySelector("#youtube-cancel");
 const disconnect = document.querySelector("#youtube-disconnect");
+const pick = document.querySelector("#youtube-pick");
+const broadcasts = document.querySelector("#youtube-broadcasts");
 const feedback = document.querySelector("#youtube-feedback");
 const invoke = window.__TAURI__?.core?.invoke;
 const AVAILABILITY = new Set(["ready", "not_configured", "simulator_profile"]);
@@ -26,6 +28,18 @@ const errors = {
   youtube_oauth_invalid_config: "Client ID YouTube của Studio không hợp lệ.",
   youtube_oauth_unavailable: "Không kết nối được tới Google. Hãy kiểm tra mạng rồi thử lại.",
   youtube_oauth_timed_out: "Google phản hồi quá chậm. Hãy thử lại.",
+  youtube_not_connected: "Hãy kết nối kênh YouTube trước.",
+  youtube_broadcast_unavailable: "Buổi live này không còn đang phát. Hãy tải lại danh sách.",
+  youtube_discovery_unauthorized: "Google từ chối quyền truy cập. Hãy kết nối lại.",
+  youtube_discovery_forbidden: "Tài khoản không đủ quyền đọc buổi live.",
+  youtube_discovery_live_streaming_not_enabled: "Kênh này chưa bật phát trực tiếp trên YouTube.",
+  youtube_discovery_quota_exceeded: "YouTube đã hết hạn mức hôm nay. Hãy thử lại sau.",
+  youtube_discovery_rate_limited: "YouTube đang giới hạn tần suất. Hãy thử lại sau ít phút.",
+  youtube_discovery_unavailable: "Không kết nối được tới YouTube. Hãy kiểm tra mạng rồi thử lại.",
+  youtube_discovery_timed_out: "YouTube phản hồi quá chậm. Hãy thử lại.",
+  youtube_discovery_invalid_response: "YouTube trả về dữ liệu không đọc được.",
+  youtube_discovery_not_live: "Buổi này chưa phát công khai.",
+  youtube_discovery_no_live_chat: "Buổi này không có khung chat.",
   secret_unavailable: "Không truy cập được Windows Credential Manager.",
 };
 let busy = false;
@@ -33,16 +47,20 @@ let view = null;
 
 function render(next) {
   if (!next || !AVAILABILITY.has(next.availability)
-      || typeof next.is_connected !== "boolean" || typeof next.is_connecting !== "boolean") {
+      || typeof next.is_connected !== "boolean" || typeof next.is_connecting !== "boolean"
+      || !(next.selected_broadcast_title === null || typeof next.selected_broadcast_title === "string")) {
     throw new Error("Invalid YouTube status");
   }
   view = next;
+  if (!view.is_connected) clearBroadcasts();
   const ready = view.availability === "ready";
   status.textContent = view.availability === "not_configured" ? "Bản Studio này chưa được cấu hình client ID YouTube."
     : view.availability === "simulator_profile" ? "Hồ sơ Simulator không kết nối nền tảng thật."
       : view.is_connecting ? "Đang chờ bạn hoàn tất đăng nhập trong trình duyệt…"
-        : view.is_connected ? "Đã kết nối kênh YouTube."
-          : "Chưa kết nối kênh YouTube.";
+        : view.is_connected && view.selected_broadcast_title !== null
+          ? `Đã kết nối kênh YouTube. Buổi live đã chọn: ${view.selected_broadcast_title}`
+          : view.is_connected ? "Đã kết nối kênh YouTube."
+            : "Chưa kết nối kênh YouTube.";
   connect.textContent = view.is_connected ? "Kết nối lại" : "Kết nối YouTube";
   renderButtons();
   return ready;
@@ -53,6 +71,7 @@ function renderButtons() {
   const connecting = view?.is_connecting === true;
   connect.disabled = busy || connecting || !ready;
   disconnect.disabled = busy || connecting || view?.is_connected !== true;
+  pick.disabled = busy || connecting || view?.is_connected !== true;
   cancel.hidden = !connecting;
 }
 
@@ -125,6 +144,78 @@ async function disconnectChannel() {
   }
 }
 
+function clearBroadcasts() {
+  broadcasts.replaceChildren();
+  broadcasts.hidden = true;
+}
+
+function renderBroadcasts(choices) {
+  if (!Array.isArray(choices)) throw new Error("Invalid broadcast list");
+  if (choices.length === 0) {
+    clearBroadcasts();
+    showMessage("Không có buổi live nào đang phát. Hãy bắt đầu phát trên YouTube rồi tải lại danh sách.");
+    return;
+  }
+  // Every entry is checked before the page changes, so a bad reply never half-renders.
+  const items = choices.map((choice) => {
+    const reason = choice?.unavailable_reason;
+    if (typeof choice?.broadcast_id !== "string" || typeof choice.title !== "string"
+        || !(reason === null || typeof reason === "string")) {
+      throw new Error("Invalid broadcast");
+    }
+    const item = document.createElement("li");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = choice.title;
+    button.disabled = reason !== null;
+    button.addEventListener("click", () => selectBroadcast(choice.broadcast_id));
+    item.append(button);
+    if (reason !== null) {
+      const note = document.createElement("span");
+      note.textContent = ` — ${Object.hasOwn(errors, reason) ? errors[reason] : "Không chọn được."}`;
+      item.append(note);
+    }
+    return item;
+  });
+  broadcasts.replaceChildren(...items);
+  broadcasts.hidden = false;
+}
+
+async function listBroadcasts() {
+  if (busy || view?.is_connected !== true) return;
+  busy = true;
+  feedback.hidden = true;
+  renderButtons();
+  try {
+    renderBroadcasts(await invoke("list_youtube_broadcasts"));
+  } catch (error) {
+    clearBroadcasts();
+    showError(error);
+  } finally {
+    busy = false;
+    renderButtons();
+  }
+}
+
+async function selectBroadcast(broadcastId) {
+  if (busy || view?.is_connected !== true) return;
+  busy = true;
+  feedback.hidden = true;
+  renderButtons();
+  try {
+    render(await invoke("select_youtube_broadcast", { broadcastId }));
+    clearBroadcasts();
+    showMessage("Đã chọn buổi live.");
+  } catch (error) {
+    showError(error);
+    if (error === "youtube_broadcast_unavailable") clearBroadcasts();
+  } finally {
+    busy = false;
+    renderButtons();
+  }
+}
+
+pick.addEventListener("click", listBroadcasts);
 connect.addEventListener("click", connectChannel);
 cancel.addEventListener("click", cancelConnect);
 disconnect.addEventListener("click", disconnectChannel);
