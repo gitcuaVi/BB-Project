@@ -30,6 +30,8 @@ const BROWSER_PATHS = [
 const browser = BROWSER_PATHS.find((path) => path !== undefined && existsSync(path));
 
 const TWO_LINE_PROMPT = "Thành phố nào sau đây là thủ đô của nước Úc hiện nay?";
+const FOUR_LINE_PROMPT = "Thành phố nào sau đây là thủ đô của nước Úc hiện nay, biết rằng nó nằm giữa Sydney và Melbourne và không giáp biển?";
+const LONG_CHOICE = "Canberra, thuộc Lãnh thổ Thủ đô Úc nằm ở phía nam bang New South Wales";
 const LONG_EXPLANATION = "Canberra được chọn làm thủ đô năm 1908 để dung hòa hai thành phố lớn nhất. ".repeat(4).trim();
 const WIDE_IMAGE = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1600' height='900'/%3E";
 
@@ -75,6 +77,13 @@ const multipleChoice = withFullLeaderboard(viewOf("multiple-choice-accepting"));
 const exactWord = withFullLeaderboard(viewOf("round-accepting-answers"));
 const withImage = withQuestion(exactWord, { image_asset_id: "asset-1" });
 
+const fullChoices = withQuestion(multipleChoice, {
+  topic: "Địa lý",
+  prompt: FOUR_LINE_PROMPT,
+  choices: roundOf(multipleChoice).question.choices?.map((choice) => (choice.choice_key === "B" ? { ...choice, label: LONG_CHOICE } : choice)) ?? [],
+});
+const fullImage = withQuestion(withImage, { topic: "Địa lý", prompt: FOUR_LINE_PROMPT });
+
 const scenarios: Record<string, GameView> = {
   "exact word, accepting": exactWord,
   "exact word, result": announced(exactWord),
@@ -83,8 +92,12 @@ const scenarios: Record<string, GameView> = {
   "image, accepting": withImage,
   "image, result": announced(withImage),
   "choices, accepting": withQuestion(multipleChoice, { prompt: TWO_LINE_PROMPT }),
-  "choices, result": announced(withQuestion(multipleChoice, { prompt: TWO_LINE_PROMPT }), { answer: "Canberra" }),
-  "choices, result with a long explanation": announced(withQuestion(multipleChoice, { prompt: TWO_LINE_PROMPT }), { answer: "Canberra", explanation: LONG_EXPLANATION }),
+  "choices, result": announced(withQuestion(multipleChoice, { prompt: TWO_LINE_PROMPT }), { answer: "B" }),
+  "choices, result with a long explanation": announced(withQuestion(multipleChoice, { prompt: TWO_LINE_PROMPT }), { answer: "B", explanation: LONG_EXPLANATION }),
+  "topic, long prompt and choices, accepting": fullChoices,
+  "topic, long prompt and choices, result with a long answer and explanation": announced(fullChoices, { answer: "B", explanation: LONG_EXPLANATION }),
+  "topic, long prompt and image, accepting": fullImage,
+  "topic, long prompt and image, result with a long explanation": announced(fullImage, { explanation: LONG_EXPLANATION }),
 };
 
 /** Chạy trong trang: liệt kê phần bắt buộc bị cắt và số hàng xếp hạng nhìn thấy trọn vẹn. */

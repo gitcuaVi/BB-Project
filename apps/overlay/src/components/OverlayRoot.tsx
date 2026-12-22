@@ -47,7 +47,7 @@ export function OverlayRoot({ view, connection, effects = [], frameClock = brows
       </div>
       <div className="region region--timer">
         {round?.timer != null && view !== null && <TimerBar timer={round.timer} clock={view.clock} frameClock={frameClock} />}
-        {round !== null && <RoundStatus roundState={round.round_state} result={round.result} />}
+        {round !== null && <RoundStatus roundState={round.round_state} result={round.result} choices={round.question.choices} />}
       </div>
       <div className="region region--chat">{view !== null && <ChatFeed comments={view.recentComments} />}</div>
       <div className="region region--leaderboard">

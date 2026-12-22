@@ -100,12 +100,12 @@ body {
 .question {
   min-height: 0;
   box-sizing: border-box;
-  padding: 40px;
+  padding: 32px 40px;
   border-radius: var(--radius-lg);
   background: var(--color-surface);
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 20px;
 }
 
 .question > * {
@@ -132,6 +132,24 @@ body {
   -webkit-line-clamp: 4;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+/* Khi đã có kết quả, câu hỏi thu gọn để thẻ kết quả không đẩy lựa chọn hoặc ảnh ra ngoài. */
+.question--answered .question__topic {
+  display: none;
+}
+
+.question--answered .question__prompt {
+  -webkit-line-clamp: 2;
+}
+
+.question--multiple_choice.question--answered {
+  padding-block: 24px;
+  gap: 16px;
+}
+
+.question--multiple_choice.question--answered .question__prompt {
+  font-size: 48px;
 }
 
 .question__status {
@@ -181,6 +199,7 @@ body {
   padding: 0;
   list-style: none;
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* nhãn dài rút gọn bằng …, không đẩy danh sách tràn ngang */
   gap: 12px;
 }
 

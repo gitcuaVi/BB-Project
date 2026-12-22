@@ -18,8 +18,9 @@ export function QuestionPanel({ question, roundState }: { readonly question: Que
       </section>
     );
   }
+  const isAnswered = roundState === "announcing" || roundState === "showing_result";
   return (
-    <section className={`question question--${question.question_type}`} aria-live="polite">
+    <section className={`question question--${question.question_type}${isAnswered ? " question--answered" : ""}`} aria-live="polite">
       {question.topic !== undefined && <p className="question__topic">{question.topic}</p>}
       <h1 className="question__prompt">{question.prompt}</h1>
       {question.image_asset_id !== undefined && (

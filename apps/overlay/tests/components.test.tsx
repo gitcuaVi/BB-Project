@@ -82,6 +82,17 @@ describe("overlay rendering", () => {
     expect(screen.getByText(`${result.correct_users_count} / ${result.unique_participants_count} người trả lời đúng`)).toBeTruthy();
   });
 
+  it("announces the label of the correct choice, not only its letter", () => {
+    const question = viewOf("multiple-choice-accepting").round?.question;
+    if (question === undefined) throw new Error("question expected");
+    const view = withRound(viewOf("round-announcing"), (round) => {
+      if (round.result === undefined) throw new Error("result expected");
+      return { ...round, question, result: { ...round.result, answer: "B" } };
+    });
+    const { container } = render(<OverlayRoot view={view} connection="connected" />);
+    expect(container.querySelector(".result__answer")?.textContent).toBe("B · Canberra");
+  });
+
   it("keeps the result visible when showing_result returns to announcing for replay", () => {
     const announced = viewOf("round-announcing");
     const finished = withRound(announced, (round) => ({ ...round, round_state: "showing_result" }));
