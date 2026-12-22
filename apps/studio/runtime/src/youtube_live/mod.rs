@@ -421,15 +421,23 @@ impl crate::StudioRuntime {
         self.youtube_live.clone()
     }
 
-    /// Marks the platform connector as ready (a channel is connected and a broadcast picked), or
-    /// not. A new session can only start while every blocking preflight check passes.
-    pub fn set_connector_ready(&mut self, is_ready: bool) {
+    /// Marks one platform's connector as ready (for YouTube: a channel is connected and a
+    /// broadcast picked), or not. The preflight's connector check passes while at least one
+    /// platform is ready, so a platform still connecting does not block the others. A new session
+    /// can only start while every blocking preflight check passes.
+    pub fn set_platform_ready(&mut self, platform: live_quiz_domain::Platform, is_ready: bool) {
+        self.platforms = self.platforms.with(platform, is_ready);
         let mut report = self.preflight;
-        report.connector = if is_ready {
+        report.connector = if self.platforms.any_ready() {
             crate::preflight::CheckStatus::Passed
         } else {
             crate::preflight::CheckStatus::Blocker
         };
         self.update_preflight(report);
+    }
+
+    /// Ready state of each platform Studio can read live chat from.
+    pub fn platform_readiness(&self) -> &crate::platform_readiness::PlatformReadiness {
+        &self.platforms
     }
 }

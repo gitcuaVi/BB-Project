@@ -35,7 +35,14 @@ Test tích hợp `crates/local-api/tests/multi_source.rs` chạy Engine và SQLi
 ## Chưa làm
 
 - Gắn connector thứ hai: Facebook (17) và TikTok (14) đang chờ quyền truy cập chính thức.
-- 08.05 Studio: danh sách nguồn mỗi phiên, health từng nguồn, cờ "connector sẵn sàng" theo từng nền tảng thay cho cờ chung hiện có ([ADR 0057](../../../docs/decisions/0057-native-platform-ingress.md)).
+- 08.05 Studio, **phần còn lại**: danh sách nguồn mỗi phiên và health từng nguồn trên state stream (đổi contract: schema, fixture, generated types, contract tests) và panel nguồn trong cửa sổ Studio. Làm khi có connector thứ hai để có dữ liệu thật; hiện chỉ YouTube có connector ([ADR 0057](../../../docs/decisions/0057-native-platform-ingress.md)).
+
+## 08.05 đã làm (2026-12-22)
+
+- [x] Cờ "connector sẵn sàng" theo từng nền tảng: `PlatformReadiness` (`apps/studio/runtime/src/platform_readiness.rs`) thay cho cờ chung. `StudioRuntime::set_platform_ready(platform, bool)` thay `set_connector_ready`.
+- [x] Preflight đạt phần connector khi **ít nhất một** nền tảng sẵn sàng; một nền tảng đang kết nối hoặc vừa mất không chặn hay kéo theo nền tảng khác.
+- [x] Hộp thoại "Kiểm tra trước buổi live" liệt kê từng nền tảng (hiện chỉ YouTube). Nền tảng chưa có connector không được liệt kê nên không bị báo nhầm là "thiếu".
+- [x] Test: `platform_readiness` (4 unit test) và `the_connector_check_follows_whether_any_platform_is_ready` (Engine thật).
 - Safe area hợp nhất cho Overlay khi live nhiều nền tảng.
 
 ## Tài liệu liên quan

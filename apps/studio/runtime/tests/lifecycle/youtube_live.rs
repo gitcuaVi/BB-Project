@@ -7,7 +7,7 @@ use live_quiz_connector_youtube::{
     ChatTransport, TransportError,
     discovery::{Broadcast, LifeCycle},
 };
-use live_quiz_domain::RoundState;
+use live_quiz_domain::{Platform, RoundState};
 use live_quiz_studio_runtime::round_control::{NativeRoundAction as Action, StudioRoundControls};
 use live_quiz_studio_runtime::youtube_live::{LivePhase, LiveStatus, YoutubeLive};
 use serde_json::{Value, json};
@@ -118,6 +118,33 @@ fn live_chat() -> support::TestResult<live_quiz_connector_youtube::discovery::Li
 }
 
 #[tokio::test]
+async fn the_connector_check_follows_whether_any_platform_is_ready() -> support::TestResult {
+    let folder = tempfile::tempdir()?;
+    let root = folder.path();
+    support::overlay_assets(root)?;
+    support::seeded_database(root)?.select_installed_pack("package-1")?;
+    let mut runtime = StudioRuntime::start(config(root)).await?;
+    assert_eq!(
+        runtime.platform_readiness().listed(),
+        [(Platform::Youtube, false)]
+    );
+
+    runtime.set_platform_ready(Platform::Youtube, true);
+    assert!(runtime.platform_readiness().is_ready(Platform::Youtube));
+    assert!(runtime.preflight().can_start());
+
+    // Another platform going away must not take YouTube's readiness with it.
+    runtime.set_platform_ready(Platform::Tiktok, true);
+    runtime.set_platform_ready(Platform::Tiktok, false);
+    assert!(runtime.preflight().can_start());
+
+    runtime.set_platform_ready(Platform::Youtube, false);
+    assert!(!runtime.preflight().can_start());
+    runtime.shutdown().await?;
+    Ok(())
+}
+
+#[tokio::test]
 async fn youtube_comments_are_scored_by_the_engine_and_a_repeated_comment_counts_once()
 -> support::TestResult {
     let folder = tempfile::tempdir()?;
@@ -126,7 +153,7 @@ async fn youtube_comments_are_scored_by_the_engine_and_a_repeated_comment_counts
     support::seeded_database(root)?.select_installed_pack("package-1")?;
     let mut runtime = StudioRuntime::start(config(root)).await?;
     assert!(!runtime.preflight().can_start(), "no connector yet");
-    runtime.set_connector_ready(true);
+    runtime.set_platform_ready(Platform::Youtube, true);
     assert!(runtime.preflight().can_start());
     let parts = runtime
         .youtube_live_parts()
@@ -234,7 +261,7 @@ async fn a_second_start_is_refused_while_a_chat_is_being_read_and_stop_ends_it()
     support::overlay_assets(root)?;
     support::seeded_database(root)?.select_installed_pack("package-1")?;
     let mut runtime = StudioRuntime::start(config(root)).await?;
-    runtime.set_connector_ready(true);
+    runtime.set_platform_ready(Platform::Youtube, true);
     let parts = runtime.youtube_live_parts().ok_or("missing parts")?;
     let transport = || GatedTransport {
         pages: VecDeque::new(),
@@ -312,7 +339,7 @@ async fn an_open_session_that_belongs_to_another_room_stops_the_reader_with_a_cl
     support::overlay_assets(root)?;
     support::seeded_database(root)?.select_installed_pack("package-1")?;
     let mut runtime = StudioRuntime::start(config(root)).await?;
-    runtime.set_connector_ready(true);
+    runtime.set_platform_ready(Platform::Youtube, true);
     let parts = runtime.youtube_live_parts().ok_or("missing parts")?;
 
     let live = YoutubeLive::default();
@@ -359,7 +386,7 @@ async fn comments_from_another_room_are_ignored_and_stop_and_wait_ends_the_reade
     support::overlay_assets(root)?;
     support::seeded_database(root)?.select_installed_pack("package-1")?;
     let mut runtime = StudioRuntime::start(config(root)).await?;
-    runtime.set_connector_ready(true);
+    runtime.set_platform_ready(Platform::Youtube, true);
     let parts = runtime.youtube_live_parts().ok_or("missing parts")?;
 
     let live = YoutubeLive::default();

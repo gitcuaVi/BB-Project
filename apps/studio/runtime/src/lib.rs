@@ -8,6 +8,7 @@ pub mod pack_selection;
 pub mod package_cache;
 pub mod package_download;
 pub mod package_verification;
+pub mod platform_readiness;
 pub mod preflight;
 pub mod public_settings;
 pub mod redaction;
@@ -98,6 +99,7 @@ pub struct StudioRuntime {
     address: SocketAddr,
     database_path: PathBuf,
     preflight: PreflightReport,
+    platforms: platform_readiness::PlatformReadiness,
     readiness: Readiness,
     auth: LocalAuth,
     control_token: LocalSessionToken,
@@ -155,6 +157,7 @@ impl StudioRuntime {
                 address,
                 database_path,
                 preflight,
+                platforms: platform_readiness::PlatformReadiness::default(),
                 readiness,
                 auth,
                 control_token,

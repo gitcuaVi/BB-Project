@@ -23,6 +23,7 @@ mod youtube_connection;
 #[cfg(windows)]
 mod youtube_live;
 
+use live_quiz_studio_runtime::platform_readiness::{Platform, platform_label};
 use live_quiz_studio_runtime::preflight::{CheckStatus, VoiceAvailability};
 use live_quiz_studio_runtime::redaction::redact;
 use live_quiz_studio_runtime::{RuntimeConfig, StudioMode, StudioRuntime, VoiceSelection};
@@ -148,9 +149,9 @@ fn show_preflight(app: &AppHandle) {
     tauri::async_runtime::spawn_blocking(move || {
         match pack_picker::with_runtime(&app, |runtime| {
             runtime.refresh_pack_check()?;
-            Ok(runtime.preflight())
+            Ok((runtime.preflight(), runtime.platform_readiness().listed()))
         }) {
-            Ok(report) => show_preflight_report(&app, report),
+            Ok((report, platforms)) => show_preflight_report(&app, report, &platforms),
             Err("pack_storage_error") => app
                 .dialog()
                 .message("Không thể kiểm tra bộ câu hỏi đã chọn.")
@@ -165,6 +166,7 @@ fn show_preflight(app: &AppHandle) {
 fn show_preflight_report(
     app: &AppHandle,
     report: live_quiz_studio_runtime::preflight::PreflightReport,
+    platforms: &[(Platform, bool)],
 ) {
     let heading = if report.can_start() {
         "Sẵn sàng bắt đầu buổi live."
@@ -176,10 +178,26 @@ fn show_preflight_report(
         CheckStatus::Warning => "Cảnh báo",
         CheckStatus::Blocker => "Cần xử lý",
     };
-    let connector_label = if app.state::<StudioMode>().is_simulator() {
-        "Nguồn thử Simulator"
+    let connector_lines = if app.state::<StudioMode>().is_simulator() {
+        format!("Nguồn thử Simulator — {}", status(report.connector))
     } else {
-        "Nền tảng live"
+        // One line per platform: a session starts once any one of them is ready.
+        let lines = platforms
+            .iter()
+            .filter_map(|(platform, is_ready)| {
+                let ready = if *is_ready {
+                    "Sẵn sàng"
+                } else {
+                    "Chưa sẵn sàng"
+                };
+                platform_label(*platform).map(|name| format!("{name} — {ready}"))
+            })
+            .collect::<Vec<_>>();
+        format!(
+            "Nền tảng live — {} (cần ít nhất một nền tảng sẵn sàng)\n{}",
+            status(report.connector),
+            lines.join("\n"),
+        )
     };
     let voice = match report.voice {
         VoiceAvailability::Primary => "có giọng đọc",
@@ -188,8 +206,7 @@ fn show_preflight_report(
     };
     app.dialog()
         .message(format!(
-            "{heading}\n\n{connector_label} — {}\nBộ câu hỏi — {}\nGiọng đọc — {}, {voice}\nOBS và phát âm thanh — {}",
-            status(report.connector),
+            "{heading}\n\n{connector_lines}\nBộ câu hỏi — {}\nGiọng đọc — {}, {voice}\nOBS và phát âm thanh — {}",
             status(report.game_pack),
             status(report.voice.status()),
             status(report.obs_playback),

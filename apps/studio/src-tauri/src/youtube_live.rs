@@ -11,6 +11,7 @@ use crate::{
 };
 use live_quiz_studio_runtime::{
     StudioMode,
+    platform_readiness::Platform,
     youtube_connection::{ConnectionGate, YoutubeError},
     youtube_live::{LiveError, LiveStatus, YoutubeLive, google_chat_transport},
 };
@@ -22,14 +23,14 @@ fn live_error(app: &AppHandle, action: &str, code: &'static str) -> &'static str
     code
 }
 
-fn set_connector_ready(app: &AppHandle, is_ready: bool) {
+fn set_youtube_ready(app: &AppHandle, is_ready: bool) {
     if let Some(lifetime) = app.try_state::<StudioLifetime>() {
         let mut runtime = lifetime
             .runtime
             .lock()
             .unwrap_or_else(PoisonError::into_inner);
         if let Some(runtime) = runtime.as_mut() {
-            runtime.set_connector_ready(is_ready);
+            runtime.set_platform_ready(Platform::Youtube, is_ready);
         }
     }
 }
@@ -76,7 +77,7 @@ pub(crate) async fn start_youtube_live(
             .unwrap_or_else(PoisonError::into_inner);
         let runtime = runtime.as_mut().ok_or("runtime_unavailable")?;
         // The connector counts as ready once a channel is connected and a broadcast is picked.
-        runtime.set_connector_ready(true);
+        runtime.set_platform_ready(Platform::Youtube, true);
         runtime.youtube_live_parts()
     }
     .ok_or_else(|| fail("live start", YoutubeError::SimulatorProfile))?;
@@ -85,7 +86,7 @@ pub(crate) async fn start_youtube_live(
     // the readiness back, so a finished or failed reader cannot start a new session.
     let finished = app.clone();
     let on_finish = move |status: &LiveStatus| {
-        set_connector_ready(&finished, false);
+        set_youtube_ready(&finished, false);
         crate::log(
             &finished,
             &format!(
@@ -103,7 +104,7 @@ pub(crate) async fn start_youtube_live(
         // A second click while a chat is being read must not take the readiness away from it.
         Err(LiveError::Busy) => Err(LiveError::Busy.code()),
         Err(error) => {
-            set_connector_ready(&app, false);
+            set_youtube_ready(&app, false);
             Err(live_error(&app, "start", error.code()))
         }
     }
