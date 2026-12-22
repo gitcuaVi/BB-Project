@@ -40,7 +40,8 @@ final class CatalogAuthoring
         $this->rules->check($content, $pack);
 
         return DB::transaction(function () use ($pack, $content, $position) {
-            $count = $pack->questions()->lockForUpdate()->count();
+            self::lockDraft($pack);
+            $count = $pack->questions()->count();
             if ($count >= self::MAX_QUESTIONS) {
                 throw new CloudApiException(CloudErrorCode::QuestionInvalid, 'a game pack holds at most 500 questions');
             }
@@ -58,8 +59,10 @@ final class CatalogAuthoring
         $this->rules->check($content, $pack);
 
         return DB::transaction(function () use ($question, $pack, $content, $position) {
+            self::lockDraft($pack);
+            $question->refresh();
             if ($position !== null && $position !== $question->position) {
-                $count = $pack->questions()->lockForUpdate()->count();
+                $count = $pack->questions()->count();
                 $target = min($position, $count);
                 $siblings = Question::query()->where('game_pack_id', $pack->id)->whereKeyNot($question->id);
                 if ($target < $question->position) {
@@ -79,10 +82,20 @@ final class CatalogAuthoring
     {
         $this->ensureEditable($pack);
         DB::transaction(function () use ($question, $pack) {
-            $position = $question->position;
+            self::lockDraft($pack);
+            $position = $question->refresh()->position;
             $question->delete();
             Question::query()->where('game_pack_id', $pack->id)->where('position', '>', $position)->decrement('position');
         });
+    }
+
+    /**
+     * Mọi thay đổi position của một game pack chạy lần lượt, cùng khóa với Publisher. Khóa dòng game
+     * pack vì PostgreSQL không cho FOR UPDATE đi với count(), và bộ rỗng không có câu hỏi nào để khóa.
+     */
+    private static function lockDraft(GamePack $pack): void
+    {
+        GamePack::query()->whereKey($pack->id)->lockForUpdate()->sole();
     }
 
     /** Upload lại đúng file đã có trả về asset cũ (idempotent theo sha256). */
