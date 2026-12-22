@@ -42,6 +42,7 @@
 - **Nghiệm thu:** 26 feature test, response kiểm bằng schema contract.
     - "Device revoked không sync mới được": route giả lập sync trả `device_revoked`/`invalid_token`, refresh trả `device_revoked`.
     - "Least privilege": editor bị `insufficient_scope` khi quản lý thiết bị; device token không gọi được API tài khoản.
+- **Admin đầu tiên:** `php artisan core:create-admin` (bổ sung cho 16.03). Chỉ người có quyền chạy lệnh trên máy chủ mới tạo được; mật khẩu nhập qua prompt ẩn, tài khoản và audit ghi cùng transaction, không nâng quyền tài khoản đã có.
 - **Lưu ý môi trường:** PHP trên máy chưa bật `pdo_sqlite`/`pdo_pgsql`. Có thể bật theo từng lệnh bằng `PHP_INI_SCAN_DIR=dev` (`dev/php-extensions.ini`), không sửa `php.ini`.
 
 ## Tài liệu liên quan

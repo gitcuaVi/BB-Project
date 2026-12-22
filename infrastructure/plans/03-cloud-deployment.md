@@ -31,7 +31,7 @@ Quyết định: khôi phục chỉ ghi vào chỗ trống để không thể gh
 
 - [ ] S3 lifecycle và CDN: cần tài khoản cloud.
 - [ ] TLS, secret manager và tách môi trường production: cần chọn nơi triển khai.
-- [ ] Tạo tài khoản admin đầu tiên trên production: Core API chưa có lệnh hay endpoint cho việc này.
+- [x] Tạo tài khoản admin đầu tiên: [`core:create-admin`](../../services/core-api/README.md#tạo-admin-đầu-tiên), chạy trong container.
 
 ## Tài liệu liên quan
 

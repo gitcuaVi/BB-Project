@@ -26,6 +26,18 @@ Production cần chạy scheduler (`php artisan schedule:work` hoặc cron gọi
 
 `Dockerfile` build từ thư mục gốc repo. Target `production` chạy HTTP ở cổng 8080, sau một TLS proxy; đặt `TRUSTED_PROXIES` thành IP/CIDR của proxy đó để rate limit thấy IP thật. Chạy `php artisan migrate --force` một lần trước khi đổi bản và đúng một tiến trình `php artisan schedule:work`. Chạy cả cụm trên máy: [Chạy Cloud ở local](../../docs/operations/LOCAL_CLOUD.md).
 
+## Tạo admin đầu tiên
+
+API không có đường tự đăng ký. Sau khi migrate, chạy trong container web:
+
+```powershell
+docker compose exec core-api php artisan core:create-admin ten@example.com --name="Tên hiển thị"
+```
+
+Lệnh hỏi mật khẩu hai lần, không hiện ra màn hình; mật khẩu từ 12 ký tự, tối đa 72 byte (giới hạn của bcrypt). Không truyền mật khẩu bằng đối số vì nó sẽ nằm lại trong lịch sử shell. Email đã có tài khoản thì lệnh dừng, không đổi quyền hay mật khẩu. Mỗi lần tạo ghi audit `admin_created`.
+
+Chưa có cách đổi hay đặt lại mật khẩu, nên hãy lưu mật khẩu trong trình quản lý mật khẩu.
+
 ## Bố cục
 
 | Thư mục | Vai trò |
