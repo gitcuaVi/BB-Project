@@ -10,6 +10,7 @@
 2. [~] [Onboarding và preflight](./plans/02-onboarding.md) — còn kết nối platform, chờ YouTube Connector 09
 3. [x] [Live control](./plans/03-live-control.md)
 4. [x] [Settings và secrets](./plans/04-settings-secrets.md)
+5. [x] [Gói hỗ trợ (08.06)](./plans/05-support-bundle.md)
 
 - [x] [08.01a — Local runtime composition](./plans/01a-local-runtime.md)
 - [x] [08.01b — Host Tauri trên Windows](./plans/01b-tauri-host.md)

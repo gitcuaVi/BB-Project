@@ -39,7 +39,7 @@
 - [x] Structured logs và correlation ID: Core API ghi JSON, `request_id` nối body lỗi, log ứng dụng và access log. Studio có `studio.log` riêng, chưa gắn `request_id` của Cloud.
 - [ ] Metrics/error tracking.
 - [x] Runbook cloud, connector và OpenAI outage. [Runbook](../docs/operations/RUNBOOKS.md); phần OpenAI cập nhật lại khi 10.03 xong.
-- [ ] Support bundle parser.
+- [ ] Support bundle parser. Studio đã xuất gói dạng JSON đọc trực tiếp được ([08.06](../apps/studio/plans/05-support-bundle.md)); chỉ làm parser khi số gói cần xử lý đủ nhiều.
 
 ## Nghiệm thu
 

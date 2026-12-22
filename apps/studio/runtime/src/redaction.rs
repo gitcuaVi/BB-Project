@@ -43,6 +43,39 @@ pub fn redact(message: &str) -> String {
     replace_spans(&flat, openai_key)
 }
 
+/// Replaces the account name in Windows profile paths, which is often a person's real name.
+///
+/// The name may contain spaces, so everything up to the next separator or quote is masked.
+pub fn mask_user_folder(line: &str) -> String {
+    const USERS: &str = "users";
+    let lower = line.to_ascii_lowercase();
+    let is_separator = |byte: &u8| matches!(byte, b'\\' | b'/');
+    let mut output = String::with_capacity(line.len());
+    let mut copied = 0;
+    for (index, _) in lower.match_indices(USERS) {
+        let bytes = line.as_bytes();
+        let after = index + USERS.len();
+        let separators = bytes[after..]
+            .iter()
+            .take_while(|b| is_separator(b))
+            .count();
+        let has_leading_separator = index > 0 && is_separator(&bytes[index - 1]);
+        if index < copied || !has_leading_separator || separators == 0 {
+            continue;
+        }
+        let start = after + separators;
+        let end = bytes[start..]
+            .iter()
+            .position(|byte| is_separator(byte) || matches!(byte, b'"' | b'\''))
+            .map_or(line.len(), |offset| start + offset);
+        output.push_str(&line[copied..start]);
+        output.push_str("[user]");
+        copied = end;
+    }
+    output.push_str(&line[copied..]);
+    output
+}
+
 fn is_word(byte: u8) -> bool {
     byte.is_ascii_alphanumeric() || byte == b'_'
 }
@@ -212,6 +245,29 @@ mod tests {
             redact("first\n1700000000 forged\r\nline"),
             "first 1700000000 forged  line"
         );
+    }
+
+    #[test]
+    fn masks_the_account_name_in_plain_escaped_and_url_paths() {
+        for (line, expected) in [
+            (
+                r"open C:\Users\Trần A\x.db failed",
+                r"open C:\Users\[user]\x.db failed",
+            ),
+            (
+                r#"path "C:\\users\\A B" missing"#,
+                r#"path "C:\\users\\[user]" missing"#,
+            ),
+            (
+                "file:///C:/Users/a/x and C:/Users/b/y",
+                "file:///C:/Users/[user]/x and C:/Users/[user]/y",
+            ),
+            (r"C:\Users\Trần A", r"C:\Users\[user]"),
+            ("3 users connected", "3 users connected"),
+            ("GET /v1/users", "GET /v1/users"),
+        ] {
+            assert_eq!(mask_user_folder(line), expected);
+        }
     }
 
     #[test]

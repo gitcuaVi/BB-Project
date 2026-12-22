@@ -1,0 +1,6 @@
+{
+  "identifier": "support-bundle",
+  "description": "Save the support bundle to a file chosen in the save dialog, from the main Studio window.",
+  "windows": ["main"],
+  "permissions": ["allow-export-support-bundle"]
+}

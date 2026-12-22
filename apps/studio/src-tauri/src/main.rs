@@ -21,6 +21,8 @@ mod secret_vault;
 #[cfg(windows)]
 mod simulator_session;
 #[cfg(windows)]
+mod support_bundle;
+#[cfg(windows)]
 mod youtube_connection;
 #[cfg(windows)]
 mod youtube_live;
@@ -416,6 +418,7 @@ fn main() {
             simulator_session::start_simulator_session,
             simulator_session::abort_simulator_session,
             simulator_session::run_simulator_round,
+            support_bundle::export_support_bundle,
             youtube_connection::youtube_status,
             youtube_connection::connect_youtube,
             youtube_connection::list_youtube_broadcasts,

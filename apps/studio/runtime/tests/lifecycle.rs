@@ -11,6 +11,8 @@ mod public_settings;
 mod round_control;
 #[path = "lifecycle/simulator.rs"]
 mod simulator;
+#[path = "lifecycle/support_bundle.rs"]
+mod support_bundle;
 #[path = "lifecycle/youtube_live.rs"]
 mod youtube_live;
 

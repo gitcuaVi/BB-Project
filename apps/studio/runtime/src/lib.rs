@@ -20,6 +20,7 @@ pub mod simulator_session;
 pub mod sources {
     pub use live_quiz_local_api::sync::ConnectorStatus;
 }
+pub mod support_bundle;
 mod voice_provider;
 pub mod youtube_connection;
 pub mod youtube_live;

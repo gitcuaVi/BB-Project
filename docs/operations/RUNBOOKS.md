@@ -81,11 +81,12 @@ Nếu mất chat giữa vòng: bấm **Đóng nhận đáp án** (Ctrl+3) để 
 1. Mở lại Studio. Không xóa dữ liệu.
 2. Panel **Điều khiển vòng** báo "Vòng bị gián đoạn sau khi khởi động lại" thì dùng **Bỏ qua vòng**. Điểm các vòng trước được giữ.
 3. Dán lại URL Browser Source vào OBS và bắt đầu đọc chat lại.
-4. Sau buổi live, lấy nhật ký ở menu khay → **Vị trí nhật ký**. Khóa và token trong nhật ký đã được che, nhưng hãy đọc lại trước khi gửi.
+4. Sau buổi live, bấm **Xuất gói hỗ trợ** trong Studio, đọc lại tệp rồi gửi cho nhóm phát triển. Gói có tình trạng kết nối, các lần chuyển trạng thái và phần cuối nhật ký, không có bình luận hay tên người xem.
+5. Studio không mở được thì lấy nhật ký theo vị trí trong hộp thoại lỗi. Khóa và token đã được che, nhưng hãy đọc lại trước khi gửi.
 
 ## Sau sự cố
 
-Ghi lại: thời điểm bắt đầu và kết thúc, dấu hiệu, việc đã làm, `request_id` hoặc đoạn nhật ký liên quan. Lỗi trong code cần có regression test trước khi sửa.
+Ghi lại: thời điểm bắt đầu và kết thúc, dấu hiệu, việc đã làm, `request_id`, gói hỗ trợ hoặc đoạn nhật ký liên quan. Lỗi trong code cần có regression test trước khi sửa.
 
 ## Tài liệu liên quan
 

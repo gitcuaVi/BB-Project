@@ -1,3 +1,4 @@
+mod diagnostics;
 mod idempotency;
 mod migrations;
 mod privacy;

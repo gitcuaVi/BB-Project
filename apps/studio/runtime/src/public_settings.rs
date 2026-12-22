@@ -47,7 +47,7 @@ pub fn export_document(settings: PublicSettings) -> Result<Vec<u8>, SettingsExpo
 }
 
 /// Writes next to the target, then renames, so a failed write never leaves a partial file.
-fn write_replacing(path: &Path, bytes: &[u8]) -> io::Result<()> {
+pub(crate) fn write_replacing(path: &Path, bytes: &[u8]) -> io::Result<()> {
     let mut staging = path.as_os_str().to_owned();
     staging.push(".partial");
     let staging = Path::new(&staging);

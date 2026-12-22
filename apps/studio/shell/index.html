@@ -20,6 +20,7 @@
     <script type="module" src="live-sources.js"></script>
     <script type="module" src="browser-source-health.js"></script>
     <script type="module" src="obs-link.js"></script>
+    <script type="module" src="support-bundle.js"></script>
   </head>
   <body>
     <a class="skip-link" href="#round-control-heading">Tới điều khiển vòng</a>
@@ -34,6 +35,7 @@
           <li><a href="#obs-link-heading">OBS</a></li>
           <li><a href="#obs-heading">Browser Source</a></li>
           <li><a href="#settings-heading">Cài đặt</a></li>
+          <li><a href="#support-heading">Hỗ trợ</a></li>
         </ul>
       </nav>
       <button id="overlay-preview-open" type="button">Xem trước Overlay</button>
@@ -184,6 +186,13 @@
         <button id="obs-copy-diagnostics" type="button">Sao chép URL kiểm hình và âm</button>
         <button id="obs-confirm-playback" type="button">Xác nhận đã kiểm hình và âm</button>
         <p id="obs-copy-status" role="status" hidden></p>
+      </section>
+      <section aria-labelledby="support-heading">
+        <h2 id="support-heading">Gói hỗ trợ</h2>
+        <p>Một tệp JSON gồm phiên bản Studio và Windows, tình trạng kết nối, các lần chuyển trạng thái của phiên và vòng, cùng phần cuối nhật ký. Không có bình luận, tên người xem, câu hỏi hay khóa API.</p>
+        <button id="support-export" type="button">Xuất gói hỗ trợ</button>
+        <p>Studio không tự gửi tệp này. Hãy mở ra xem lại trước khi gửi cho người hỗ trợ.</p>
+        <p id="support-feedback" role="status" hidden></p>
       </section>
       <p>Dùng menu khay hệ thống để kiểm tra trước buổi live, xem nhật ký hoặc thoát Studio.</p>
     </main>

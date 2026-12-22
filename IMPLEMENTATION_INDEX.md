@@ -70,7 +70,7 @@ Tài liệu này là điểm bắt đầu cho toàn bộ quá trình code. Kiế
 - [ ] Signed Windows installer.
 - [ ] Auto-update có xác minh chữ ký.
 - [ ] Security, load và endurance tests đạt yêu cầu.
-- [ ] Support bundle và runbook hoàn chỉnh.
+- [ ] Support bundle và runbook hoàn chỉnh. [Gói hỗ trợ](./apps/studio/plans/05-support-bundle.md) đã xong; [runbook](./docs/operations/RUNBOOKS.md) còn phần OpenAI, chờ 10.03.
 
 ## Definition of Ready cho một work package
 
