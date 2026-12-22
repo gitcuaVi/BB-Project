@@ -21,9 +21,9 @@
 
 ### 16.02 — Windows release
 
-- [ ] Tauri production build.
+- [x] Tauri production build. [16.02a](./plans/02-windows-release.md)
 - [ ] Code signing.
-- [ ] Installer/uninstaller.
+- [ ] Installer/uninstaller: đã build NSIS chưa ký; chưa cài, nâng cấp và gỡ thử trên máy sạch.
 - [ ] Auto-update manifest có chữ ký.
 - [ ] Rollback channel.
 

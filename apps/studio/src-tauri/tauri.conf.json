@@ -24,7 +24,18 @@
     }
   },
   "bundle": {
-    "active": false,
+    "active": true,
+    "targets": ["nsis"],
+    "publisher": "Live Quiz Studio",
+    "shortDescription": "Điều khiển trò chơi câu hỏi khi livestream",
+    "windows": {
+      "webviewInstallMode": { "type": "downloadBootstrapper" },
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["Vietnamese", "English"],
+        "displayLanguageSelector": false
+      }
+    },
     "icon": ["icons/icon.ico"],
     "resources": {
       "../../overlay/dist/": "overlay/"

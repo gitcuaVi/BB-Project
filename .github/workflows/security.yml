@@ -49,7 +49,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        directory: [apps/overlay, contracts, packages/contracts-ts]
+        directory: [apps/overlay, apps/studio, contracts, packages/contracts-ts]
     steps:
       - uses: actions/checkout@v4
         with:

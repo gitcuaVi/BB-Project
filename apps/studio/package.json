@@ -1,0 +1,11 @@
+{
+  "name": "live-quiz-studio-shell",
+  "private": true,
+  "description": "Chỉ ghim Tauri CLI dùng để đóng gói; shell là HTML/JS thuần, không có bước build npm.",
+  "scripts": {
+    "bundle": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.13.1"
+  }
+}
