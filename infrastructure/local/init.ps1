@@ -35,6 +35,9 @@ if (-not (Test-Path $envFile)) {
 
 docker compose -f $composeFile up -d --no-build --wait caddy scheduler
 
+# Không chờ: sao lưu lỗi không được cản Cloud chạy; tình trạng in ở cuối.
+docker compose -f $composeFile up -d --no-build backup-daily
+
 $userCount = docker compose -f $composeFile exec -T postgres psql -U live_quiz -d live_quiz -tAc 'select count(*) from users'
 if ([int]$userCount -eq 0) {
     docker compose -f $composeFile exec -T core-api php artisan db:seed --force
@@ -49,6 +52,20 @@ $trustedKeys = ($settings | Select-String '^LIVE_QUIZ_PACKAGE_TRUSTED_KEYS=(.+)$
 
 Write-Output ''
 Write-Output "Cloud local: https://localhost:$port"
+$backupLine = $settings | Select-String '^BACKUP_PATH=(.+)$'
+$backupRoot = $backupLine ? $backupLine.Matches[0].Groups[1].Value : (Join-Path $PSScriptRoot 'backups')
+$dailyBackups = [IO.Path]::GetFullPath((Join-Path $backupRoot 'daily'), $PSScriptRoot)
+$newestVerified = Get-ChildItem $dailyBackups -Filter 'VERIFIED' -Recurse -Depth 1 -ErrorAction Ignore |
+    Sort-Object LastWriteTime | Select-Object -Last 1
+Write-Output "Sao lưu tự động mỗi ngày vào: $dailyBackups"
+if ($newestVerified) {
+    Write-Output "  Bản đã khôi phục thử gần nhất: $($newestVerified.Directory.Name)"
+    if ($newestVerified.LastWriteTime -lt (Get-Date).AddDays(-2)) {
+        Write-Warning "Hơn hai ngày chưa có bản sao lưu mới. Nếu Cloud vẫn chạy trong thời gian đó, xem: docker compose -f infrastructure\local\compose.yaml logs backup-daily"
+    }
+} else {
+    Write-Output '  Bản đầu tiên đang được tạo.'
+}
 Write-Output 'Đặt trước khi build và mở Studio (debug):'
 Write-Output "  `$env:LIVE_QUIZ_PACKAGE_TRUSTED_KEYS = '$trustedKeys'"
 Write-Output "  `$env:LIVE_QUIZ_CLOUD_ORIGIN = 'https://localhost:$port'"

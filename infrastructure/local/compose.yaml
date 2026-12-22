@@ -27,6 +27,22 @@ x-core-api: &core-api
   volumes:
     - core-packages:/srv/services/core-api/storage/app/private
 
+x-backup: &backup
+  image: postgres:17-alpine
+  environment: &backup-env
+    PGHOST: postgres
+    PGUSER: live_quiz
+    PGPASSWORD: ${POSTGRES_PASSWORD:?Chạy infrastructure/local/init.ps1 trước}
+    PGDATABASE: live_quiz
+    BACKUP_DIR: /backups
+    PACKAGE_DIR: /packages
+  volumes:
+    - ../backup:/scripts:ro
+    - ${BACKUP_PATH:-./backups}:/backups
+    - core-packages:/packages:ro
+  depends_on:
+    postgres: { condition: service_healthy }
+
 services:
   postgres:
     image: postgres:17-alpine
@@ -83,22 +99,26 @@ services:
 
   # docker compose run --rm backup /scripts/backup.sh
   backup:
-    image: postgres:17-alpine
+    <<: *backup
     profiles: [tools]
     entrypoint: ["sh"]
+
+  # Mỗi ngày một bản, chỉ quản lý (và xóa bản cũ trong) thư mục daily.
+  backup-daily:
+    <<: *backup
+    entrypoint: ["sh", "/scripts/daily-loop.sh"]
     environment:
-      PGHOST: postgres
-      PGUSER: live_quiz
-      PGPASSWORD: ${POSTGRES_PASSWORD:?Chạy infrastructure/local/init.ps1 trước}
-      PGDATABASE: live_quiz
-      BACKUP_DIR: /backups
-      PACKAGE_DIR: /packages
-    volumes:
-      - ../backup:/scripts:ro
-      - ./backups:/backups
-      - core-packages:/packages:ro
-    depends_on:
-      postgres: { condition: service_healthy }
+      <<: *backup-env
+      BACKUP_DIR: /backups/daily
+      BACKUP_KEEP: ${BACKUP_KEEP:-14}
+    healthcheck:
+      test: ["CMD", "sh", "/scripts/daily-health.sh"]
+      interval: 1m
+      start_period: 5m
+      retries: 1
+    # Đủ để bản đang sao lưu dở chạy xong khi dừng.
+    stop_grace_period: 1m
+    restart: unless-stopped
 
 volumes:
   postgres-data:

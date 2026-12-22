@@ -32,7 +32,32 @@ Nếu `CORE_PACKAGE_DISK` trỏ tới S3 thì file bộ câu hỏi không nằm 
 sh infrastructure/backup/backup.sh
 ```
 
-Script in đường dẫn bản sao lưu khi thành công. Thư mục có đuôi `.partial` là bản dở dang, không dùng. Script không tự xóa bản cũ và không tự lên lịch.
+Script in đường dẫn bản sao lưu khi thành công. Thư mục có đuôi `.partial` là bản dở dang, không dùng. Script này không tự xóa bản cũ.
+
+## Sao lưu tự động mỗi ngày
+
+Cloud local bật sẵn việc này qua dịch vụ `backup-daily`; `init.ps1` khởi động nó cùng Cloud và in bản gần nhất.
+
+- Dịch vụ kiểm 5 phút một lần. Ngày nào (tính theo giờ UTC, tức từ 7 giờ sáng Việt Nam) chưa có bản sao lưu thì tạo ngay, nên máy không cần bật vào một giờ cố định.
+- Mỗi bản được khôi phục thử như ở mục dưới. Đạt thì bản đó có thêm file `VERIFIED`, rồi các bản cũ bị xóa, giữ lại 14 bản mới nhất.
+- Khôi phục thử không đạt thì bản đó vẫn được giữ, không bản cũ nào bị xóa, và log ghi `restore drill failed`.
+- Bản tự động nằm trong `infrastructure\local\backups\daily`. Đừng để bản tạo tay ở đó; bản nằm ngoài thư mục này không bao giờ bị xóa.
+
+Kiểm tình trạng: cột STATUS ghi `healthy` khi có bản đã khôi phục thử trong hai ngày gần nhất.
+
+```powershell
+docker compose -f infrastructure\local\compose.yaml ps backup-daily
+docker compose -f infrastructure\local\compose.yaml logs backup-daily
+```
+
+Tùy chỉnh trong `infrastructure/local/.env`, rồi chạy lại `init.ps1`:
+
+| Biến | Tác dụng | Mặc định |
+|---|---|---|
+| `BACKUP_PATH` | Thư mục chứa bản sao lưu, viết với dấu `/`, ví dụ `E:/sao-luu-live-quiz` | `infrastructure/local/backups` |
+| `BACKUP_KEEP` | Số bản tự động được giữ | 14 |
+
+**Bản sao lưu nằm cùng ổ đĩa với Docker thì hỏng ổ là mất cả hai.** Nên đặt `BACKUP_PATH` sang ổ khác. Cũng nên cất riêng một bản `infrastructure/local/.env`: file này giữ khóa ký và không nằm trong bản sao lưu.
 
 ## Diễn tập khôi phục
 
@@ -44,7 +69,25 @@ sh infrastructure/backup/drill.sh <thư mục bản sao lưu>
 
 Kết quả đúng kết thúc bằng `restore drill passed`. So số user và số version in ra với hệ thống thật.
 
-## Khôi phục thật
+## Khôi phục Cloud local
+
+Dùng khi dữ liệu trong Docker bị mất hoặc hỏng. Cần đúng file `infrastructure/local/.env` cũ.
+
+```powershell
+$compose = 'infrastructure\local\compose.yaml'
+docker compose -f $compose down
+
+# Chỉ chạy dòng này khi chắc chắn bỏ dữ liệu hiện có: nó xóa database và file bộ câu hỏi.
+docker volume rm live-quiz-cloud_postgres-data live-quiz-cloud_core-packages
+
+docker compose -f $compose up -d --wait postgres
+docker compose -f $compose run --rm -v live-quiz-cloud_core-packages:/restored -e PACKAGE_DIR=/restored backup /scripts/restore.sh /backups/daily/<tên bản sao lưu>
+pwsh infrastructure\local\init.ps1
+```
+
+Đừng xóa volume `live-quiz-cloud_caddy-data`: chứng chỉ sẽ đổi và phải build lại Studio. Nếu các volume không còn sẵn thì bỏ qua dòng xóa.
+
+## Khôi phục hệ thống khác
 
 `restore.sh` chỉ ghi vào database trống và thư mục trống, nên không thể ghi đè nhầm hệ thống đang chạy.
 

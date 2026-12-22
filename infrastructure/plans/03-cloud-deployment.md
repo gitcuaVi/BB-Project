@@ -26,9 +26,20 @@ Kiểm ngày 2026-12-22:
 
 Quyết định: khôi phục chỉ ghi vào chỗ trống để không thể ghi đè hệ thống đang chạy; database được dump trước file vì file chỉ được thêm; secret không nằm trong bản sao lưu. Đã diễn tập ngày 2026-12-22 trên stack local: 2 user, 1 version và 2 file khôi phục đủ.
 
+## 16.03c — Sao lưu mỗi ngày ở local
+
+- [x] `daily.sh`, `daily-loop.sh`, `daily-health.sh`; dịch vụ `backup-daily` trong stack local. [Hướng dẫn](../../docs/operations/CLOUD_BACKUP.md#sao-lưu-tự-động-mỗi-ngày)
+
+Quyết định:
+
+- **Kiểm định kỳ, không hẹn giờ**, vì máy cá nhân không bật liên tục: lần đầu Cloud chạy trong ngày là có bản sao lưu.
+- **Giữ theo số bản, không theo tuổi**: máy tắt một tháng không làm mất bản nào.
+- **Chỉ xóa bản cũ sau khi bản mới khôi phục thử thành công**, và chỉ trong thư mục `daily`.
+- **Không đưa `.env` vào bản sao lưu** vì nó chứa khóa ký.
+
 ## Còn lại
 
-- [ ] Lịch sao lưu, thời hạn giữ và nơi lưu mã hóa: cần chọn nơi triển khai.
+- [ ] Nơi lưu bản sao lưu có mã hóa, ngoài máy đang chạy: cần chọn nơi triển khai.
 
 - [ ] S3 lifecycle và CDN: cần tài khoản cloud.
 - [ ] TLS, secret manager và tách môi trường production: cần chọn nơi triển khai.

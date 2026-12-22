@@ -14,7 +14,7 @@ pwsh infrastructure\local\init.ps1
 pwsh infrastructure\local\publish-sample-pack.ps1
 ```
 
-`init.ps1` build image, tạo secret ngẫu nhiên trong `infrastructure/local/.env` (không commit), chạy PostgreSQL, Core API, scheduler và Caddy (HTTPS), rồi nạp hai tài khoản mẫu `admin@example.test` và `streamer@example.test`. Chạy lại không làm mất dữ liệu hay đổi secret.
+`init.ps1` build image, tạo secret ngẫu nhiên trong `infrastructure/local/.env` (không commit), chạy PostgreSQL, Core API, scheduler, Caddy (HTTPS) và [sao lưu mỗi ngày](./CLOUD_BACKUP.md#sao-lưu-tự-động-mỗi-ngày), rồi nạp hai tài khoản mẫu `admin@example.test` và `streamer@example.test`. Chạy lại không làm mất dữ liệu hay đổi secret.
 
 Cuối cùng script in ba biến môi trường cho Studio. Cổng chỉ mở ở `127.0.0.1` vì tài khoản mẫu dùng mật khẩu công khai trong repo; không đưa stack này ra mạng.
 
@@ -109,7 +109,7 @@ Mỗi dòng là JSON. Lấy `request_id` trong body lỗi hoặc header `X-Reque
 ## Dừng và xóa
 
 - Dừng, giữ dữ liệu: `docker compose -f infrastructure\local\compose.yaml down`
-- Xóa hết dữ liệu Cloud local: thêm `--volumes`, rồi xóa `infrastructure/local/.env`. Studio đã kích hoạt với Cloud cũ phải kích hoạt lại.
+- Xóa hết dữ liệu Cloud local: thêm `--volumes`, rồi xóa `infrastructure/local/.env`. Các bản sao lưu vẫn còn. Studio đã kích hoạt với Cloud cũ phải kích hoạt lại.
 
 ## Khi gặp lỗi
 

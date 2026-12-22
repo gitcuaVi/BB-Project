@@ -50,4 +50,52 @@ grep -q 'checksum mismatch' "$work/output" || fail "damaged backup must be repor
 
 rejects env PGDATABASE=missing sh "$scripts/backup.sh"
 [ "$(ls -A "$BACKUP_DIR")" = "$(basename "$backup")" ] || fail "failed backup left files behind"
+# --- Sao lưu hằng ngày
+export BACKUP_DIR="$work/daily" BACKUP_KEEP=2
+today="core-$(date -u +%Y%m%d)T"
+backups() { find "$BACKUP_DIR" -mindepth 1 -maxdepth 1 -name 'core-2*' | wc -l; }
+mkdir -p "$BACKUP_DIR/core-20200101T000000Z" "$BACKUP_DIR/core-20200102T000000Z" "$BACKUP_DIR/core-20200103T000000Z" \
+    "$BACKUP_DIR/.core-20200104T000000Z.partial" "$BACKUP_DIR/core-ghi-chu"
+
+for keep in 0 -1 x ''; do
+    rejects env BACKUP_KEEP="$keep" sh "$scripts/daily.sh"
+done
+rejects env PGDATABASE=missing sh "$scripts/daily.sh"
+[ "$(backups)" = 3 ] || fail "failed daily backup must not delete older ones"
+rejects sh "$scripts/daily-health.sh"
+
+sh "$scripts/daily.sh" >/dev/null
+[ "$(backups)" = 2 ] || fail "daily backup must keep only the newest BACKUP_KEEP"
+[ -d "$BACKUP_DIR/core-20200103T000000Z" ] || fail "daily backup deleted a newer backup before an older one"
+[ -f "$(echo "$BACKUP_DIR/$today"*)/VERIFIED" ] || fail "daily backup was not drilled"
+[ -d "$BACKUP_DIR/core-ghi-chu" ] || fail "daily backup deleted a directory it did not create"
+[ ! -e "$BACKUP_DIR/.core-20200104T000000Z.partial" ] || fail "interrupted backup was left behind"
+sh "$scripts/daily-health.sh"
+[ -z "$(sh "$scripts/daily.sh")" ] || fail "second run on the same day must do nothing"
+
+# Hệ thống nguồn thiếu file: vẫn giữ bản sao lưu, báo lỗi, không xóa bản cũ, không tạo thêm bản mỗi lần thử.
+rm -rf "$BACKUP_DIR/$today"*
+mkdir -p "$BACKUP_DIR/core-20200102T000000Z"
+mv "$PACKAGE_DIR/$blob" "$work/blob"
+rejects sh "$scripts/daily.sh"
+grep -q 'restore drill failed' "$work/output" || fail "failed drill must be reported"
+[ "$(backups)" = 3 ] || fail "failed drill must keep every backup"
+rejects sh "$scripts/daily-health.sh"
+sh "$scripts/daily.sh"
+[ "$(backups)" = 3 ] || fail "failed drill must not be repeated on the same day"
+mv "$work/blob" "$PACKAGE_DIR/$blob"
+
+# Vòng lặp tự làm khi tới hạn và dừng ngay khi container bị dừng.
+rm -rf "$BACKUP_DIR/$today"*
+sh "$scripts/daily-loop.sh" >/dev/null 2>&1 &
+loop=$!
+waited=0
+until sh "$scripts/daily-health.sh"; do
+    waited=$((waited + 1)); [ "$waited" -lt 30 ] || fail "loop did not create a backup"; sleep 1
+done
+kill -TERM "$loop"
+stopped=$(date +%s)
+wait "$loop" || fail "loop must stop cleanly"
+[ $(($(date +%s) - stopped)) -lt 5 ] || fail "loop did not stop promptly"
+
 echo "backup tests passed"
