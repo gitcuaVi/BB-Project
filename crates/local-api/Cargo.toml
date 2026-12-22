@@ -34,5 +34,9 @@ futures-util = { version = "0.3", default-features = false, features = ["sink"] 
 jsonschema.workspace = true
 tokio = { workspace = true, features = ["io-util", "test-util"] }
 
+[target.'cfg(windows)'.dev-dependencies]
+# Soak test 15.03a đo RAM của OBS và Browser Source; không vào runtime.
+sysinfo.workspace = true
+
 [lints]
 workspace = true

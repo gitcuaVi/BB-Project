@@ -79,8 +79,9 @@ async fn obs_browser_source_soak() -> TestResult {
         checked += 1;
         check_session(&harness, &mut obs, &database, checked).await?;
         let stats = obs.request("GetStats", json!({})).await?;
+        let memory = memory::ObsMemory::measure(process.0.id())?;
         println!(
-            "OBS soak probe={checked} elapsed_s={} obs_memory_mb={} render_skipped_frames={}",
+            "OBS soak probe={checked} elapsed_s={} obs_memory_mb={} render_skipped_frames={} {memory}",
             started.elapsed().as_secs(),
             stats["memoryUsage"],
             stats["renderSkippedFrames"],

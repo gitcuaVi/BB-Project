@@ -36,6 +36,8 @@ base64 = { version = "0.22", default-features = false, features = ["alloc"] }
 ring = { version = "0.17", default-features = false }
 # OS CSPRNG cho ephemeral local session tokens (Local API 05.02); đã có trong lock qua dependency khác.
 getrandom = { version = "0.3", features = ["std"] }
+# RAM của OBS và tiến trình Chromium trong soak test 15.03a; chỉ là dev-dependency trên Windows vì workspace cấm unsafe.
+sysinfo = { version = "0.38.4", default-features = false, features = ["system"] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
