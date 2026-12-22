@@ -16,6 +16,7 @@ import type { RoundResult } from "../src/contract/types.ts";
 import { parseStreamMessage } from "../src/contract/validate.ts";
 import { OverlayRoot } from "../src/components/OverlayRoot.tsx";
 import { SAFE_AREA_PRESETS, STAGE_HEIGHT, STAGE_WIDTH } from "../src/layout/stage.ts";
+import type { ActiveEffect } from "../src/effects/effectScheduler.ts";
 import { type GameView, applyStreamMessage, initialOverlayState } from "../src/sync/overlayState.ts";
 import { validSnapshot } from "./fixtures.ts";
 
@@ -100,6 +101,20 @@ const scenarios: Record<string, GameView> = {
   "topic, long prompt and image, result with a long explanation": announced(fullImage, { explanation: LONG_EXPLANATION }),
 };
 
+/** Hết giờ và người thắng thường hiện cùng lúc; người thắng là effect mới nhất, nằm dưới cùng. */
+const activeEffects: readonly ActiveEffect[] = [
+  { effect: { effect_id: "time-up", effect_type: "time_up" }, startedAtMs: 0, endsAtMs: 1_500 },
+  {
+    effect: {
+      effect_id: "winner",
+      effect_type: "winner_revealed",
+      participant: { platform: "simulator", platform_user_id: "viewer-1", display_name: "Người xem có tên hiển thị rất dài ".repeat(3).trim() },
+    },
+    startedAtMs: 0,
+    endsAtMs: 3_000,
+  },
+];
+
 /** Chạy trong trang: liệt kê phần bắt buộc bị cắt và số hàng xếp hạng nhìn thấy trọn vẹn. */
 function measureStages(): void {
   const required = ".header__round, .question__prompt, .question__image, .pattern__cell, .choices__item, .timer, .result, .result > *";
@@ -120,7 +135,15 @@ function measureStages(): void {
       const rect = element.getBoundingClientRect();
       return rect.top < box.bottom - 1 && rect.bottom > box.top + 1 && rect.left < box.right - 1 && rect.right > box.left + 1;
     };
+    const effects = Array.from(stage.querySelectorAll(".effect"));
+    const newestEffect = effects.at(-1)?.getBoundingClientRect();
+    const covered = Array.from(stage.querySelectorAll(".question, .timer, .result, .disclosure")).filter((element) => (
+      effects.some((effect) => overlaps(element, effect.getBoundingClientRect()))
+    ));
+    const coveredRows = rows.filter((row) => board !== undefined && isInside(row, board) && newestEffect !== undefined && overlaps(row, newestEffect));
     return {
+      effectsInside: effects.filter((effect) => isInside(effect, overlay)).length,
+      covered: [...covered, ...coveredRows].map((element) => element.className),
       name: stage.dataset["scenario"],
       clipped: clipped.map((element) => element.className),
       fullRows: board === undefined ? 0 : rows.filter((row) => isInside(row, board)).length,
@@ -138,6 +161,10 @@ interface StageReport {
   readonly clipped: readonly string[];
   readonly fullRows: number;
   readonly cutRows: number;
+  /** Số effect nằm trọn trong vùng an toàn. */
+  readonly effectsInside: number;
+  /** Nội dung bị effect che. */
+  readonly covered: readonly string[];
 }
 
 function pageHtml(): string {
@@ -155,7 +182,7 @@ function pageHtml(): string {
         ["--safe-side" as string]: `${side}px`,
       }}
     >
-      <OverlayRoot view={view} connection="connected" frameClock={{ now: () => 0, requestFrame: () => 0, cancelFrame: () => {} }} />
+      <OverlayRoot view={{ ...view, voice: { ...view.voice, is_ai_voice_enabled: true } }} connection="connected" effects={activeEffects} frameClock={{ now: () => 0, requestFrame: () => 0, cancelFrame: () => {} }} />
     </div>,
   ).replaceAll("../assets/asset-1", WIDE_IMAGE));
   return `<!doctype html><html lang="vi"><head><meta charset="utf-8"><style>${styles}
@@ -195,6 +222,12 @@ describe.skipIf(browser === undefined && process.env["CI"] === undefined)("overl
     expect(report?.clipped).toEqual([]);
     expect(report?.fullRows).toBeGreaterThanOrEqual(1);
     expect(report?.cutRows).toBe(0);
+  });
+
+  it.each(Object.keys(scenarios))("keeps effects clear of the question, result and scores: %s", (name) => {
+    const report = reports.find((candidate) => candidate.name === name);
+    expect(report?.effectsInside).toBe(activeEffects.length);
+    expect(report?.covered).toEqual([]);
   });
 
   it("keeps the whole leaderboard next to a short question and its result", () => {

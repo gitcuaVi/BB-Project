@@ -25,7 +25,7 @@
 - **`effects/effectScheduler.ts`** (pure):
     - Effect đã dedup theo `effect_id` ở reducer; ở đây thêm cooldown theo loại: correct_answer 400 ms, gift 1,5 giây. round_started, time_up, winner_revealed không bao giờ bị chặn.
     - Tối đa 4 effect cùng lúc (bỏ cái cũ nhất), mỗi effect tự hết hạn theo thời lượng. Có đếm số effect bị bỏ để làm metric.
-    - `EffectLayer` hiển thị phía trên layout.
+    - `EffectLayer` hiển thị phía trên layout, mỗi effect một dòng ở góc dưới bên phải vùng an toàn, mới nhất nằm dưới cùng (2026-12-22; trước đó ở giữa màn hình và che đáp án). Effect mới nhất không che câu hỏi, kết quả, hàng xếp hạng hay nhãn giọng AI; test đo trong Chromium headless. Khi có từ hai effect cùng lúc, effect cũ hơn có thể che bảng xếp hạng trong chốc lát.
 - **`audio/voicePlayback.ts`** (pure):
     - Mỗi `voice_job_id` phát tối đa một lần.
     - Chỉ bắt đầu khi thấy job chuyển sang `playing` qua delta trực tiếp. Job đang/đã chạy lúc Overlay mới kết nối (snapshot) thì không phát, nên reconnect hay refresh không phát lại hoặc phát nửa chừng.

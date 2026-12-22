@@ -500,29 +500,34 @@ body {
   animation: reveal var(--duration-normal) ease-out;
 }
 
+/* Góc dưới bên phải: không che câu hỏi, kết quả hay nhãn giọng AI ở góc dưới bên trái. */
 .effects {
   position: absolute;
   inset: var(--safe-top) var(--safe-side) var(--safe-bottom);
   pointer-events: none;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 8px;
 }
 
 .effect {
+  box-sizing: border-box;
+  max-width: calc(100% - 260px); /* chừa chỗ cho nhãn giọng AI */
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 20px 40px;
+  align-items: baseline;
+  gap: 20px;
+  padding: 10px 32px;
   border-radius: var(--radius-lg);
   background: var(--color-surface-strong);
   animation: pop var(--duration-normal) ease-out;
 }
 
 .effect__label {
-  font-size: 64px;
+  flex: none;
+  font-size: 40px;
+  line-height: 1.3;
   font-weight: 800;
   color: var(--color-accent);
 }
@@ -537,11 +542,11 @@ body {
 
 .effect__name,
 .effect__gift {
-  max-width: 800px;
+  min-width: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: 36px;
+  font-size: 32px;
 }
 
 @keyframes pop {
