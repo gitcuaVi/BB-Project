@@ -12,6 +12,8 @@ Baseline ngày 2026-11-26. `actionlint` đạt và scan lịch sử Git sạch s
 - npm cập nhật Ajv 8.20.0 cho Contracts và SDK, `typescript-eslint` 8.74.0 cho Overlay. Cả ba audit trả 0 lỗ hổng. Contracts đạt 1.003 test, SDK đạt 96 test và kiểm generated drift, Overlay đạt 131 test và build production.
 - Composer cập nhật các package Symfony liên quan trong Core API lên 7.4.24. Hai audit Composer sạch. Pint, PHPStan và 116 bài Core API đạt.
 
+Cập nhật `apps/overlay/package-lock.json` bằng npm 11.21.3 trở lên. npm 11.6.1 bỏ hai mục tùy chọn `@emnapi/core` và `@emnapi/runtime` khỏi lockfile, khiến `npm ci` trên CI báo lockfile không khớp `package.json`.
+
 ## Tài liệu liên quan
 
 - [Kế hoạch hạ tầng](../PLAN.md)
