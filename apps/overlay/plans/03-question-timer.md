@@ -15,7 +15,7 @@
 
 - **`QuestionPanel`:**
     - Hiển thị topic, prompt, ô chữ gợi ý (`DisplayPattern`, tách theo grapheme), lựa chọn A–D.
-    - Ảnh `image_word` chỉ tải qua Local API (`../assets/<id>`), không tải URL ngoài.
+    - Ảnh `image_word` chỉ tải qua Local API (`../assets/<id>`, route [05.01d](../../../crates/local-api/plans/01d-question-images.md)), không tải URL ngoài.
     - Lúc PREPARING chỉ hiện "Đang chuẩn bị câu hỏi…".
 - **Timer:**
     - `src/timer/deadline.ts` tính thời gian còn lại = `ends_at_monotonic_ms` − (server time của message + thời gian local đã trôi). Mỗi frame tính lại, không trừ dần.
@@ -23,7 +23,7 @@
     - Màu riêng cho countdown, đổi đỏ và nhấp nháy ở 3 giây cuối, dừng ở 0.
     - Test throttling: không có frame trong 5 giây, frame kế tiếp vẫn đúng tới từng ms.
 - **`RoundStatus`:** SCORING hiện "Hết giờ! Đang chấm…". ANNOUNCING/SHOWING_RESULT hiện:
-    - đáp án,
+    - đáp án; câu trắc nghiệm hiện cả chữ cái và nhãn, ví dụ `B · Canberra`,
     - người "được hệ thống ghi nhận đúng nhanh nhất" kèm số giây và điểm,
     - số người đúng / tham gia,
     - giải thích.

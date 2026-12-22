@@ -15,6 +15,7 @@ Phục vụ Control UI và OBS Overlay qua HTTP/WebSocket chỉ trên loopback.
 - [x] Phục vụ overlay build tại `/overlay/`, kèm header CSP giống `apps/overlay/index.html`.
 - [x] Avatar proxy `GET /avatar?src=<https-url>` cho Overlay (07.04): chỉ https, giới hạn kích thước và định dạng ảnh, có cache, timeout.
 - [x] Route audio voice `GET /voice/{job_key}` cho Overlay (07.05), theo contract00.05/10.04; job_key là canonical base64url của UTF-8 opaque voice_job_id.
+- [x] Ảnh câu hỏi `GET /assets/{asset_id}` cho Overlay (07.03), chỉ từ gói của phiên đang mở.
 
 05.01 đang thực hiện. [05.01a — Bootstrap và overlay](./plans/01a-bootstrap-overlay.md) đã hoàn tất: runnable Axum binary/library, OS guard lease và readable discovery metadata trên Windows, HTTP health/readiness, graceful shutdown và bounded overlay assets/CSP. 8 integration tests, 323 test Rust workspace đạt; fmt/Clippy sạch. Dependency mới Axum/Tokio/fs2 chỉ trong Local API; xem [ADR 0018](../../docs/decisions/0018-loopback-bootstrap.md).
 
@@ -26,6 +27,8 @@ Phục vụ Control UI và OBS Overlay qua HTTP/WebSocket chỉ trên loopback.
 - Ba port non-blocking: `OverlayAuthenticator` (05.02), `VoiceArtifactSource` (10.04), `PlaybackAckSink`. Thiếu `VoicePlayback` thì mọi `/voice/*` trả 503 (fail closed).
 - WAV được kiểm canonical header trước khi serve; manifest suy ra từ bytes. ACK được kiểm boundary và dedup bounded.
 - Thêm 11 test: Local API 32 test, Rust workspace 347 test đạt; fmt/Clippy sạch. Xem [ADR 0021](../../docs/decisions/0021-voice-artifact-serving.md).
+
+[05.01d — Ảnh câu hỏi](./plans/01d-question-images.md) hoàn tất (2026-12-22): route `/assets/{asset_id}` đọc ảnh đã lưu của gói mà phiên đang mở ghim, qua port `QuestionImageSource`; không cấu hình thì trả 503.
 
 05.01 hoàn tất. Chưa nối Engine, token/role thật hoặc WebSocket; CLI truyền `voice: None` và readiness giữ false.
 

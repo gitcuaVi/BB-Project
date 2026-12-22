@@ -7,6 +7,8 @@ mod browser_source;
 mod overlay_preview;
 #[path = "lifecycle/public_settings.rs"]
 mod public_settings;
+#[path = "lifecycle/question_images.rs"]
+mod question_images;
 #[path = "lifecycle/round_control.rs"]
 mod round_control;
 #[path = "lifecycle/simulator.rs"]

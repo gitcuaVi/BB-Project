@@ -7,6 +7,7 @@ mod repository;
 mod rounds;
 mod runtime_recovery;
 mod schema;
+mod session_images;
 mod sessions;
 mod settings;
 

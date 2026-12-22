@@ -1,4 +1,4 @@
-//! Loopback Local API: overlay assets, avatar proxy, voice playback, local auth, control commands
+//! Loopback Local API: overlay assets, avatar proxy, question images, voice playback, local auth, control commands
 //! và WebSocket state sync (05.01–05.04).
 mod assets;
 pub mod auth;
@@ -7,6 +7,7 @@ pub mod commands;
 mod error;
 mod instance;
 mod json;
+pub mod question_images;
 mod routes;
 pub mod sync;
 pub mod voice;

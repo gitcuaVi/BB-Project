@@ -2,6 +2,7 @@ use crate::{
     OVERLAY_CSP, OverlayAssets, Readiness,
     avatar::{AvatarError, AvatarProxy},
     commands::{self, CommandApi, EventIngressApi},
+    question_images::{self, QuestionImageSource},
     sync::{self, StateSyncApi},
     voice::{self, VoicePlayback},
 };
@@ -13,6 +14,7 @@ use axum::{
     response::{IntoResponse, Redirect, Response},
     routing::get,
 };
+use std::sync::Arc;
 #[derive(Clone)]
 struct AppState {
     assets: OverlayAssets,
@@ -30,6 +32,8 @@ pub struct RuntimeServices {
     pub state: Option<StateSyncApi>,
     /// `POST /control/events` (06): PlatformEvent giả cho simulator/dev; mặc định tắt.
     pub events: Option<EventIngressApi>,
+    /// `GET /assets/{asset_id}` (05.01d): ảnh câu hỏi của phiên đang mở.
+    pub question_images: Option<Arc<dyn QuestionImageSource>>,
 }
 pub(crate) fn router(
     assets: OverlayAssets,
@@ -69,6 +73,7 @@ pub(crate) fn router_with_avatar(
         .merge(commands::routes(services.commands))
         .merge(sync::routes(services.state))
         .merge(commands::event_routes(services.events))
+        .merge(question_images::routes(services.question_images))
         .layer(middleware::from_fn(
             move |request: Request, next: Next| async move {
                 let local = format!("127.0.0.1:{port}");

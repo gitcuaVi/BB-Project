@@ -61,6 +61,8 @@ Consumer 03.06 dùng journal/transaction hiện có cho `CancelVoice`, không th
 
 Consumer 03.07 dùng nhiều voice row mỗi round qua schema hiện có; transaction VoiceReplayed ghi job/round epoch/audit/snapshot nguyên tử. Recovery kiểm toàn bộ voice projection theo journal, gồm job trước. Thêm 2 test rollback/reopen/restore/corruption; SQLite 120 test, toàn Rust workspace 420 test pass (2026-11-25), không migration/dependency mới. Xem [ADR 0028](../../docs/decisions/0028-durable-voice-replay.md).
 
+Consumer 05.01d thêm `open_session_image` đọc ảnh trong `package_assets` của gói mà phiên chưa kết thúc đang ghim; không migration mới. Xem [05.01d](../local-api/plans/01d-question-images.md).
+
 ## Tài liệu liên quan
 
 - [Game Engine plan](../game-engine/PLAN.md)

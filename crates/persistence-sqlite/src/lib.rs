@@ -13,6 +13,7 @@ mod recovery;
 mod repository;
 mod rounds;
 mod runtime_recovery;
+pub mod session_images;
 mod sessions;
 pub mod settings;
 mod snapshots;

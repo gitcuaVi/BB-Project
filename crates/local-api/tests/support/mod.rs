@@ -164,6 +164,7 @@ impl Harness {
                 state: Some(StateSyncApi::new(auth.clone(), runtime.state_stream())),
                 voice: runtime.voice_playback(auth.clone()),
                 events: Some(EventIngressApi::new(auth, runtime.handle())),
+                question_images: None,
             },
         })
         .await?;

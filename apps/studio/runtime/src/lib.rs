@@ -12,6 +12,7 @@ pub mod package_verification;
 pub mod platform_readiness;
 pub mod preflight;
 pub mod public_settings;
+mod question_images;
 pub mod redaction;
 pub mod round_control;
 pub mod secret;
@@ -370,6 +371,7 @@ async fn serve_runtime(
         ),
         voice: worker.voice_playback(auth),
         events,
+        question_images: Some(Arc::new(question_images::SessionImages { database_path })),
     };
     let serving = match BoundServer::bind(BootstrapConfig {
         lock_path: discovery,
