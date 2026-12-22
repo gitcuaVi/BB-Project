@@ -397,6 +397,7 @@ fn main() {
             obs_setup::copy_obs_browser_source,
             obs_setup::copy_obs_diagnostics_url,
             obs_setup::obs_browser_source_status,
+            obs_setup::obs_browser_source_health,
             obs_setup::set_obs_playback_confirmation,
             overlay_preview::open_overlay_preview,
             round_control::round_control_status,

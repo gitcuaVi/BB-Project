@@ -8,6 +8,7 @@ fn main() {
         "copy_obs_browser_source",
         "copy_obs_diagnostics_url",
         "obs_browser_source_status",
+        "obs_browser_source_health",
         "set_obs_playback_confirmation",
         "open_overlay_preview",
         "round_control_status",

@@ -1,6 +1,9 @@
 use crate::StudioLifetime;
 use clipboard_win::{Clipboard, empty, options::NoClear, raw, register_format};
-use live_quiz_studio_runtime::{StudioRuntime, browser_source::BrowserSourceStatus};
+use live_quiz_studio_runtime::{
+    StudioRuntime,
+    browser_source::{BrowserSourceHealth, BrowserSourceStatus},
+};
 use std::sync::PoisonError;
 use tauri::{AppHandle, Manager, WebviewWindow};
 
@@ -47,6 +50,18 @@ pub(crate) async fn obs_browser_source_status(
 ) -> Result<BrowserSourceStatus, &'static str> {
     tauri::async_runtime::spawn_blocking(move || {
         with_runtime(&app, |runtime| Ok(runtime.browser_source_status()))
+    })
+    .await
+    .map_err(|_| "runtime_unavailable")?
+}
+
+/// Read-only, polled by the window to notice a Browser Source that drops or reloads mid-live.
+#[tauri::command]
+pub(crate) async fn obs_browser_source_health(
+    app: AppHandle,
+) -> Result<BrowserSourceHealth, &'static str> {
+    tauri::async_runtime::spawn_blocking(move || {
+        with_runtime(&app, |runtime| Ok(runtime.browser_source_health()))
     })
     .await
     .map_err(|_| "runtime_unavailable")?

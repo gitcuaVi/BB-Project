@@ -1,5 +1,7 @@
 use super::*;
-use live_quiz_studio_runtime::browser_source::{BrowserSourceStatus, ObsPlaybackCheckError};
+use live_quiz_studio_runtime::browser_source::{
+    BrowserSourceLink, BrowserSourceStatus, ObsPlaybackCheckError,
+};
 
 #[tokio::test]
 async fn browser_source_url_reuses_an_overlay_only_grant_and_expires_after_restart()
@@ -67,6 +69,10 @@ async fn obs_playback_confirmation_tracks_ready_sockets_and_expires_on_disconnec
         BrowserSourceStatus::AwaitingUrl
     );
     assert_eq!(
+        runtime.browser_source_health().link,
+        BrowserSourceLink::AwaitingUrl
+    );
+    assert_eq!(
         runtime.set_obs_playback_confirmation(true),
         Err(ObsPlaybackCheckError::BrowserSourceNotConnected)
     );
@@ -96,6 +102,11 @@ async fn obs_playback_confirmation_tracks_ready_sockets_and_expires_on_disconnec
     assert_eq!(
         runtime.set_obs_playback_confirmation(true),
         Err(ObsPlaybackCheckError::BrowserSourceNotConnected)
+    );
+    // Another overlay being connected says nothing about OBS.
+    assert_eq!(
+        runtime.browser_source_health().link,
+        BrowserSourceLink::NeverConnected
     );
 
     let (mut first, _) = connect_async(socket_url(&obs_token)).await?;
@@ -140,12 +151,24 @@ async fn obs_playback_confirmation_tracks_ready_sockets_and_expires_on_disconnec
         runtime.browser_source_status(),
         BrowserSourceStatus::PlaybackConfirmed
     );
+    // Closing one of two sockets is not a drop.
+    let health = runtime.browser_source_health();
+    assert_eq!(health.link, BrowserSourceLink::Connected);
+    assert_eq!(health.reconnects, 0);
     second.close(None).await?;
     wait_for_browser_source(&runtime, BrowserSourceStatus::AwaitingConnection).await?;
     assert_eq!(runtime.preflight().obs_playback, CheckStatus::Warning);
+    let dropped = runtime.browser_source_health();
+    assert_eq!(dropped.link, BrowserSourceLink::Offline);
+    assert!(dropped.offline_for_ms.is_some());
     let (mut reconnected, _) = connect_async(socket_url(&obs_token)).await?;
     reconnected.send(hello).await?;
     wait_for_browser_source(&runtime, BrowserSourceStatus::Connected).await?;
+    // Coming back after the drop counts as one reload and clears the offline time.
+    let back = runtime.browser_source_health();
+    assert_eq!(back.link, BrowserSourceLink::Connected);
+    assert_eq!(back.reconnects, 1);
+    assert_eq!(back.offline_for_ms, None);
     assert_eq!(runtime.preflight().obs_playback, CheckStatus::Warning);
     runtime.set_obs_playback_confirmation(true)?;
     for _ in 0..2 {

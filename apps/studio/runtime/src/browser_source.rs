@@ -24,6 +24,29 @@ pub enum BrowserSourceStatus {
     PlaybackConfirmed,
 }
 
+/// Whether the OBS Browser Source is on air, checked continuously rather than on demand (11.04).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BrowserSourceLink {
+    /// No URL has been handed to OBS in this Studio run.
+    AwaitingUrl,
+    /// A URL exists but OBS has never connected with it.
+    NeverConnected,
+    Connected,
+    /// OBS was connected and is not any more: the source was hidden, removed, reloaded with a
+    /// wrong URL, or OBS closed.
+    Offline,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct BrowserSourceHealth {
+    pub link: BrowserSourceLink,
+    /// Times the source came back after a drop or reload in this Studio run.
+    pub reconnects: u64,
+    /// How long it has been offline, while `link` is `offline`.
+    pub offline_for_ms: Option<u64>,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ObsPlaybackCheckError {
     BrowserSourceNotConnected,
@@ -86,6 +109,26 @@ impl StudioRuntime {
             }
             Some(_) => BrowserSourceStatus::Connected,
             None => BrowserSourceStatus::AwaitingConnection,
+        }
+    }
+
+    /// Continuous view of the OBS Browser Source: on air, never connected, or dropped (and for how
+    /// long), plus how often it came back. Uses the monotonic clock of the socket monitor.
+    pub fn browser_source_health(&self) -> BrowserSourceHealth {
+        let report = self.obs_browser_monitor.report();
+        let link = match (self.obs_browser_source.is_some(), report.is_connected) {
+            (false, _) => BrowserSourceLink::AwaitingUrl,
+            (true, true) => BrowserSourceLink::Connected,
+            (true, false) if report.connections_started == 0 => BrowserSourceLink::NeverConnected,
+            (true, false) => BrowserSourceLink::Offline,
+        };
+        BrowserSourceHealth {
+            link,
+            reconnects: report.connections_started.saturating_sub(1),
+            offline_for_ms: (link == BrowserSourceLink::Offline)
+                .then_some(report.offline_for)
+                .flatten()
+                .map(|elapsed| u64::try_from(elapsed.as_millis()).unwrap_or(u64::MAX)),
         }
     }
 

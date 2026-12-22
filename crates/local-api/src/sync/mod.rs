@@ -7,7 +7,7 @@ mod tests;
 mod view;
 mod ws;
 
-pub use presence::{OverlayConnectionGeneration, OverlayConnectionMonitor};
+pub use presence::{OverlayConnectionGeneration, OverlayConnectionMonitor, OverlayPresenceReport};
 pub use stream::{ConnectorStatus, StateStream};
 pub(crate) use view::build_view;
 pub(crate) use ws::routes;

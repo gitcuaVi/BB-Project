@@ -2,5 +2,5 @@
   "identifier": "obs-setup",
   "description": "Copy the current Studio overlay URL and check its Browser Source connection.",
   "windows": ["main"],
-  "permissions": ["allow-copy-obs-browser-source", "allow-obs-browser-source-status", "allow-copy-obs-diagnostics-url", "allow-set-obs-playback-confirmation"]
+  "permissions": ["allow-copy-obs-browser-source", "allow-obs-browser-source-status", "allow-obs-browser-source-health", "allow-copy-obs-diagnostics-url", "allow-set-obs-playback-confirmation"]
 }

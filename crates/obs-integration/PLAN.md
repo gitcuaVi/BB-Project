@@ -26,8 +26,10 @@ Thiết lập Browser Source, kiểm tra OBS, điều khiển scene/audio có s�
 
 ### 11.04 — Diagnostics
 
-- [ ] Detect Browser Source offline/reload.
+- [x] Detect Browser Source offline/reload (2026-12-22).
   - [x] Studio kiểm kết nối hiện tại của Browser Source qua nút chẩn đoán. [08.02r](../../apps/studio/plans/02r-obs-browser-source-connection.md)
+  - [x] Theo dõi liên tục: `OverlayConnectionMonitor::report()` (Local API) ghi số lần Browser Source bắt đầu kết nối và thời điểm mất kết nối theo monotonic clock. `StudioRuntime::browser_source_health()` phân biệt chưa có URL, OBS chưa từng mở, đang kết nối và **mất kết nối** (kèm thời gian), và đếm số lần tải lại hoặc nối lại. Cửa sổ Studio đọc mỗi 2 giây (lệnh chỉ đọc `obs_browser_source_health`) và cảnh báo ngay dưới nút "Kiểm tra kết nối". Đóng một trong hai socket của cùng Browser Source không bị tính là mất kết nối.
+  - Giới hạn: một lần tải lại rất nhanh (đóng rồi mở trong cùng khoảng giữa hai lần đọc) chỉ hiện qua bộ đếm "tải lại", không hiện cảnh báo mất kết nối.
 - [x] Test pattern và test tone. [08.02s](../../apps/studio/plans/02s-obs-overlay-audio-test.md)
 - [x] Studio preflight hiển thị xác nhận playback của người vận hành. [08.02t](../../apps/studio/plans/02t-obs-playback-preflight.md)
 
