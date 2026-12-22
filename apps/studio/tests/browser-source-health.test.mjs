@@ -30,7 +30,7 @@ test("tells the operator OBS has not opened the URL yet", async () => {
 
 test("warns loudly when the source drops, with how long ago", async () => {
   const line = await runWindow(() => health({ link: "offline", offline_for_ms: 75_000 }));
-  assert.match(line.textContent, /mất kết nối 1 phút 15 giây trước/);
+  assert.match(line.textContent, /mất kết nối 1 phút trước/);
   assert.match(line.textContent, /làm mới nó trong OBS/);
   assert.equal(line.dataset.link, "offline");
 });

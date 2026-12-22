@@ -61,9 +61,14 @@ function describe() {
   return current.error_code === null ? "Chưa kết nối OBS (không bắt buộc)." : problem(current.error_code);
 }
 
+// Writing identical text makes screen readers announce a live region again on every poll.
+function setText(element, text) {
+  if (element.textContent !== text) element.textContent = text;
+}
+
 function render() {
   if (!current) return;
-  status.textContent = describe();
+  setText(status, describe());
   connect.disabled = busy;
   connect.textContent = current.is_connected || current.is_reconnecting ? "Kết nối lại" : "Kết nối OBS";
   disconnect.disabled = busy || !(current.is_connected || current.is_reconnecting);
@@ -82,7 +87,7 @@ async function refresh() {
     hasPassword = secrets.some((item) => item?.kind === PASSWORD_KIND && item.is_configured === true);
     render();
   } catch {
-    status.textContent = "Không thể đọc trạng thái OBS.";
+    setText(status, "Không thể đọc trạng thái OBS.");
   }
 }
 

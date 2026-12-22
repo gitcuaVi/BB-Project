@@ -96,10 +96,15 @@ function describeQuota() {
     ? `${base} Sắp hết hạn mức: chat có thể dừng tới nửa đêm giờ Thái Bình Dương.` : base;
 }
 
+// Writing identical text makes screen readers announce a live region again on every poll.
+function setText(element, text) {
+  if (element.textContent !== text) element.textContent = text;
+}
+
 function render() {
   if (!live || !channel) return;
   panel.hidden = channel.availability === "simulator_profile";
-  status.textContent = describe();
+  setText(status, describe());
   const reading = live.phase === "starting" || live.phase === "running";
   counts.textContent = live.pages_read === 0 && live.accepted_comments === 0 ? ""
     : `Đã nhận ${live.accepted_comments} bình luận · ${live.duplicate_events} lặp · `
@@ -120,7 +125,7 @@ async function refresh() {
     live = nextLive;
     render();
   } catch {
-    status.textContent = "Không thể đọc trạng thái đọc chat.";
+    setText(status, "Không thể đọc trạng thái đọc chat.");
     start.disabled = true;
   }
 }

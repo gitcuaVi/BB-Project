@@ -11,8 +11,8 @@ function validHealth(value) {
 }
 
 function duration(ms) {
-  const seconds = Math.floor(ms / 1000);
-  return seconds < 60 ? `${seconds} giây` : `${Math.floor(seconds / 60)} phút ${seconds % 60} giây`;
+  const minutes = Math.floor(ms / 60_000);
+  return minutes === 0 ? "chưa đầy 1 phút" : `${minutes} phút`;
 }
 
 function describe(health) {
@@ -31,14 +31,19 @@ function describe(health) {
   }
 }
 
+// Writing identical text makes screen readers announce a live region again on every poll.
+function setText(element, text) {
+  if (element.textContent !== text) element.textContent = text;
+}
+
 async function refresh() {
   try {
     const health = await invoke("obs_browser_source_health");
     if (!validHealth(health)) throw new Error("Invalid Browser Source health");
-    line.textContent = describe(health);
+    setText(line, describe(health));
     line.dataset.link = health.link;
   } catch {
-    line.textContent = "Không thể đọc tình trạng Browser Source.";
+    setText(line, "Không thể đọc tình trạng Browser Source.");
   }
 }
 

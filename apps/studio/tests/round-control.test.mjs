@@ -164,3 +164,39 @@ test("refreshes after rejection and follows the recovery actions provided by Eng
   assert.deepEqual(calls.map(({ action }) => action), ["start", "skip"]);
   assert.equal(element("prepare").disabled, false);
 });
+
+test("keyboard focus stays on the round controls without moving to another action", async () => {
+  let current = view("idle", 0, ["prepare"]);
+  const { element } = await runWindow(async (command) => {
+    if (command === "apply_round_control") current = view("preparing", 1, ["start"]);
+    if (command === "set_voice_mute") current = { ...current, voice: { ...quietVoice, is_muted: true, mute_revision: 1 } };
+    return current;
+  });
+  const focused = [];
+  for (const id of ["status", "prepare", "start", "mute"]) element(id).focus = () => focused.push(id);
+
+  document.activeElement = element("prepare");
+  const preparing = element("prepare").click();
+  document.activeElement = {};
+  await preparing;
+  assert.deepEqual(focused, ["status"]);
+
+  document.activeElement = element("mute");
+  const muting = element("mute").click();
+  document.activeElement = {};
+  await muting;
+  assert.deepEqual(focused, ["status", "mute"]);
+});
+
+test("polling keeps an unchanged leaderboard in place", async () => {
+  const standings = { participants_count: 1, ranked_participants_count: 1,
+    top: [{ rank: 1, display_name: "Lan", total_score: 100, correct_answers_count: 1 }] };
+  let current = view("showing_result", 1, ["prepare"], false, standings);
+  const { window, element } = await runWindow(async () => structuredClone(current));
+  const row = element("leaderboard").children[0];
+  await window.refresh();
+  assert.equal(element("leaderboard").children[0], row);
+  current = view("showing_result", 1, ["prepare"], false, { ...standings, top: [{ ...standings.top[0], total_score: 200 }] });
+  await window.refresh();
+  assert.match(element("leaderboard").children[0].textContent, /200 điểm/);
+});

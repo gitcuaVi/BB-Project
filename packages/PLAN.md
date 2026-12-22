@@ -32,7 +32,7 @@ Consumer 00.06 đã regenerate VoiceMuteCommand/VoiceMuteState/VoiceMuteResult v
 ### 13.02 — UI primitives
 
 - [ ] Button, dialog, status badge, error panel.
-- [ ] Accessibility và keyboard control cho Studio.
+- [x] Accessibility và keyboard control cho Studio (2026-12-22): phím tắt Ctrl+1…6 và Ctrl+M cho điều khiển vòng, skip link và mục lục, focus thấy rõ và không mất sau khi bấm, live region chỉ đọc khi nội dung đổi. Đã chạy trên cửa sổ Studio thật; chưa thử với trình đọc màn hình.
 - [ ] Không đưa heavy admin UI vào overlay bundle.
 
 ### 13.03 — Theme SDK

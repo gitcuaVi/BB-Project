@@ -44,7 +44,17 @@ function describe(source) {
   return reason === null ? base : `${base}. ${reason}`;
 }
 
+// Writing identical text makes screen readers announce a live region again on every poll.
+function setText(element, text) {
+  if (element.textContent !== text) element.textContent = text;
+}
+
+let shownSources = "";
+
 function render(sources) {
+  const key = JSON.stringify(sources);
+  if (key === shownSources) return;
+  shownSources = key;
   list.replaceChildren(...sources.map((source) => {
     const item = document.createElement("li");
     item.textContent = describe(source);
@@ -52,13 +62,13 @@ function render(sources) {
     return item;
   }));
   if (sources.length === 0) {
-    status.textContent = "Chưa có nguồn nào đang đọc chat.";
+    setText(status, "Chưa có nguồn nào đang đọc chat.");
   } else if (sources.some((source) => NEEDS_ACTION.has(source.status))) {
-    status.textContent = "Có nguồn cần bạn xử lý.";
+    setText(status, "Có nguồn cần bạn xử lý.");
   } else if (sources.some((source) => source.status === "connected")) {
-    status.textContent = "Ít nhất một nguồn đang đọc chat.";
+    setText(status, "Ít nhất một nguồn đang đọc chat.");
   } else {
-    status.textContent = "Chưa có nguồn nào đang đọc chat.";
+    setText(status, "Chưa có nguồn nào đang đọc chat.");
   }
 }
 
@@ -70,7 +80,8 @@ async function refresh() {
     }
     render(sources);
   } catch {
-    status.textContent = "Không thể đọc tình trạng các nguồn live.";
+    shownSources = "";
+    setText(status, "Không thể đọc tình trạng các nguồn live.");
   }
 }
 

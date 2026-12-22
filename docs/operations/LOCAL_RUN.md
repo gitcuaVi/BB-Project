@@ -42,6 +42,7 @@ apps\studio\src-tauri\target\debug\live-quiz-studio.exe --simulator
 2. Menu khay → **Kiểm tra trước buổi live**: "Nguồn thử Simulator" và "Bộ câu hỏi" phải **Đạt**. Giọng đọc và OBS chỉ cảnh báo, không chặn.
 3. Trong panel **Phiên thử Simulator**, bấm **Bắt đầu phiên thử**.
 4. Nhập câu trả lời giả lập rồi bấm **Chạy vòng thử**. Kết quả hiện số câu trả lời nhận được, số người đúng và event lặp bị bỏ qua.
+   Muốn tự điều khiển từng bước: dùng panel **Điều khiển vòng** hoặc phím tắt khi cửa sổ Studio đang được chọn: Ctrl+1 chuẩn bị, Ctrl+2 bắt đầu, Ctrl+3 đóng nhận đáp án, Ctrl+4 bỏ qua, Ctrl+5 đọc lại, Ctrl+6 hủy giọng đọc, Ctrl+M dừng giọng khẩn cấp.
 5. Bấm **Xem trước Overlay** để xem câu hỏi, đồng hồ và kết quả. Muốn xem trong OBS: panel kiểm OBS → sao chép URL Browser Source rồi thêm vào OBS.
 6. Muốn nhiều người chơi giả cùng lúc: dùng [Event Simulator](../../tools/event-simulator/README.md).
 

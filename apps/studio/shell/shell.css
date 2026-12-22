@@ -52,6 +52,40 @@ button {
 
 button:disabled, select:disabled { opacity: 0.6; }
 
+/* The shortcut is exposed through aria-keyshortcuts; the empty alternative keeps it out of the name. */
+button[data-shortcut]::after {
+  content: attr(data-shortcut) / "";
+  margin-inline-start: 0.6rem;
+  font-size: 0.8em;
+  font-weight: 400;
+}
+
+:focus-visible {
+  outline: 3px solid #ffd479;
+  outline-offset: 2px;
+}
+
+a { color: #8ae8c2; }
+
+nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.1rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.skip-link {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  padding: 0.5rem 0.9rem;
+  background: #101722;
+  transform: translateY(-110%);
+}
+.skip-link:focus { transform: none; }
+
 .catalog-packs { padding-inline-start: 1.25rem; overflow-wrap: anywhere; }
 .catalog-packs li + li { margin-block-start: 0.3rem; }
 .catalog-packs button { margin-block-start: 0; margin-inline-start: 0.65rem; }

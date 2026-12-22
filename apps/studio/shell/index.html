@@ -11,6 +11,7 @@
     <script type="module" src="obs-setup.js"></script>
     <script type="module" src="overlay-preview.js"></script>
     <script type="module" src="round-control.js"></script>
+    <script type="module" src="round-shortcuts.js"></script>
     <script type="module" src="public-settings.js"></script>
     <script type="module" src="secrets.js"></script>
     <script type="module" src="simulator-session.js"></script>
@@ -21,8 +22,20 @@
     <script type="module" src="obs-link.js"></script>
   </head>
   <body>
+    <a class="skip-link" href="#round-control-heading">Tới điều khiển vòng</a>
     <main>
       <h1>Live Quiz Studio</h1>
+      <nav aria-label="Đi tới phần">
+        <ul>
+          <li><a href="#round-control-heading">Điều khiển vòng</a></li>
+          <li><a href="#pack-heading">Bộ câu hỏi</a></li>
+          <li><a href="#youtube-heading">YouTube</a></li>
+          <li><a href="#live-sources-heading">Nguồn live</a></li>
+          <li><a href="#obs-link-heading">OBS</a></li>
+          <li><a href="#obs-heading">Browser Source</a></li>
+          <li><a href="#settings-heading">Cài đặt</a></li>
+        </ul>
+      </nav>
       <button id="overlay-preview-open" type="button">Xem trước Overlay</button>
       <p id="overlay-preview-feedback" role="status" hidden></p>
       <p class="status"><span aria-hidden="true"></span>Dịch vụ cục bộ đang chạy</p>
@@ -63,16 +76,17 @@
       </section>
       <section aria-labelledby="round-control-heading">
         <h2 id="round-control-heading">Điều khiển vòng</h2>
-        <p id="round-control-status" role="status">Đang đọc trạng thái vòng…</p>
-        <button id="round-control-prepare" type="button" disabled>Chuẩn bị câu tiếp theo</button>
-        <button id="round-control-start" type="button" disabled>Bắt đầu vòng</button>
-        <button id="round-control-close" type="button" disabled>Đóng nhận đáp án</button>
-        <button id="round-control-skip" type="button" disabled>Bỏ qua vòng</button>
-        <button id="round-control-replay_voice" type="button" disabled>Đọc lại kết quả</button>
-        <button id="round-control-cancel_voice" type="button" disabled>Hủy giọng đọc</button>
-        <button id="round-control-mute" type="button" aria-pressed="false" disabled>Dừng giọng đọc khẩn cấp</button>
+        <p id="round-control-status" role="status" tabindex="-1">Đang đọc trạng thái vòng…</p>
+        <button id="round-control-prepare" type="button" aria-keyshortcuts="Control+1" data-shortcut="Ctrl+1" disabled>Chuẩn bị câu tiếp theo</button>
+        <button id="round-control-start" type="button" aria-keyshortcuts="Control+2" data-shortcut="Ctrl+2" disabled>Bắt đầu vòng</button>
+        <button id="round-control-close" type="button" aria-keyshortcuts="Control+3" data-shortcut="Ctrl+3" disabled>Đóng nhận đáp án</button>
+        <button id="round-control-skip" type="button" aria-keyshortcuts="Control+4" data-shortcut="Ctrl+4" disabled>Bỏ qua vòng</button>
+        <button id="round-control-replay_voice" type="button" aria-keyshortcuts="Control+5" data-shortcut="Ctrl+5" disabled>Đọc lại kết quả</button>
+        <button id="round-control-cancel_voice" type="button" aria-keyshortcuts="Control+6" data-shortcut="Ctrl+6" disabled>Hủy giọng đọc</button>
+        <button id="round-control-mute" type="button" aria-keyshortcuts="Control+M" data-shortcut="Ctrl+M" aria-pressed="false" disabled>Dừng giọng đọc khẩn cấp</button>
+        <p>Phím tắt chỉ dùng được khi cửa sổ Studio đang được chọn.</p>
         <p id="round-control-feedback" role="status" hidden></p>
-        <p id="round-control-counts" role="status"></p>
+        <p id="round-control-counts"></p>
         <ol id="round-control-leaderboard" aria-label="Bảng xếp hạng"></ol>
       </section>
       <section aria-labelledby="settings-heading">
@@ -107,8 +121,8 @@
         <p id="youtube-live-status" role="status">Đang kiểm tra…</p>
         <button id="youtube-live-start" type="button" disabled>Bắt đầu đọc chat</button>
         <button id="youtube-live-stop" type="button" hidden>Dừng đọc chat</button>
-        <p id="youtube-live-counts" role="status"></p>
-        <p id="youtube-live-quota" role="status"></p>
+        <p id="youtube-live-counts"></p>
+        <p id="youtube-live-quota"></p>
         <p id="youtube-live-feedback" role="status" hidden></p>
       </section>
       <section aria-labelledby="live-sources-heading">

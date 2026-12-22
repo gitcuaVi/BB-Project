@@ -30,6 +30,7 @@ let busy = false;
 let reading = false;
 let updateVersion = 0;
 let timer = null;
+let shownStandings = "";
 
 function renderButtons() {
   for (const [action, button] of buttons) {
@@ -57,6 +58,10 @@ function renderStandings(standings) {
   const text = standings === null ? ""
     : `Người tham gia: ${standings.participants_count} · Có câu đúng: ${standings.ranked_participants_count}`;
   if (counts.textContent !== text) counts.textContent = text;
+  // Polling must not replace rows someone is reading with a screen reader.
+  const key = JSON.stringify(standings?.top ?? []);
+  if (key === shownStandings) return;
+  shownStandings = key;
   const rows = (standings?.top ?? []).map((row) => {
     const item = document.createElement("li");
     item.value = row.rank;
@@ -125,7 +130,16 @@ async function toggleMute() {
   await perform(() => invoke("set_voice_mute", { expectedRevision, isMuted: !muted }));
 }
 
+// Disabling the pressed button drops keyboard focus to the page. Never move it to another action:
+// a second Enter would then run the next step of the round.
+function restoreFocus(focused) {
+  const control = [...buttons.values(), muteButton].find((button) => button === focused);
+  if (control === undefined || document.activeElement === control) return;
+  (control.disabled ? status : control).focus();
+}
+
 async function perform(call) {
+  const focused = document.activeElement;
   updateVersion += 1;
   busy = true;
   feedback.hidden = true;
@@ -139,6 +153,7 @@ async function perform(call) {
   } finally {
     busy = false;
     renderButtons();
+    restoreFocus(focused);
     scheduleRefresh();
   }
 }
