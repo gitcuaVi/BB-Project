@@ -51,6 +51,7 @@
 
 ## Tài liệu liên quan
 
+- [Runbook sự cố khi vận hành](./RUNBOOKS.md)
 - [Hướng dẫn đọc code](./READING_GUIDE.md)
 - [Functional flows](../architecture/FUNCTIONAL_FLOWS.md)
 - [Testing standards](../standards/TESTING.md)

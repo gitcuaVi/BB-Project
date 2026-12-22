@@ -44,6 +44,7 @@
 
 - [Hướng dẫn đọc code](./operations/READING_GUIDE.md)
 - [Bản đồ xử lý sự cố](./operations/TROUBLESHOOTING_MAP.md)
+- [Runbook sự cố khi vận hành](./operations/RUNBOOKS.md)
 - [Chạy Studio ở local và chơi thử một vòng](./operations/LOCAL_RUN.md)
 - [Chạy Cloud ở local](./operations/LOCAL_CLOUD.md)
 - [Sao lưu và khôi phục Cloud](./operations/CLOUD_BACKUP.md)
