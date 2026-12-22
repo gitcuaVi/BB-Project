@@ -9,6 +9,8 @@ Các thao tác không phá hủy không hỏi lại: chuẩn bị, bắt đầu,
 
 **Sửa ngày 2026-12-22:** trong app thật, `tauri-plugin-dialog` thay `window.confirm` bằng hàm bất đồng bộ gọi lệnh `message`. Shell không `await` và cửa sổ chưa có quyền gọi lệnh này, nên cả năm nút cần xác nhận (kể cả thu hồi khóa OpenAI, ngắt YouTube và khôi phục cài đặt) chạy ngay mà không hỏi. Giờ mọi chỗ đều `await` và chỉ chạy khi kết quả đúng là `true`; capability `confirmation` cấp riêng `dialog:allow-message` cho cửa sổ chính. [confirmation.test.mjs](../tests/confirmation.test.mjs) giữ hai điều kiện đó, và các test cũ giả lập `confirm` bất đồng bộ như app thật.
 
+Hộp thoại đóng làm cửa sổ nhận lại focus và panel Simulator đọc lại trạng thái. Lượt đọc đó không khóa nút và bị bỏ nếu có hành động bắt đầu sau nó; trước khi sửa, nó nuốt mất lệnh **Kết thúc phiên thử** vừa được đồng ý.
+
 Bài kiểm [round-control.test.mjs](../tests/round-control.test.mjs) xác nhận từ chối bỏ qua vòng không gửi lệnh. Bài kiểm [simulator-session.test.mjs](../tests/simulator-session.test.mjs) xác nhận từ chối không đóng phiên thử, còn đồng ý đóng đúng một lần.
 
 ## Tài liệu liên quan

@@ -10,6 +10,7 @@ const invoke = window.__TAURI__?.core?.invoke;
 let sessionId = null;
 let busy = false;
 let refreshPending = false;
+let actionCount = 0;
 
 function render(view) {
   if (view === null) {
@@ -61,8 +62,9 @@ function renderResult(result) {
 
 async function handle(action, params, renderResponse = render) {
   if (busy) return;
+  actionCount += 1;
   busy = start.disabled = abort.disabled = run.disabled = answer.disabled = true;
-  if (action !== "simulator_session_status") feedback.hidden = true;
+  feedback.hidden = true;
   if (action === "run_simulator_round") {
     feedback.hidden = false;
     feedback.textContent = "Đang chạy vòng thử…";
@@ -71,10 +73,8 @@ async function handle(action, params, renderResponse = render) {
     renderResponse(await invoke(action, params));
   } catch (error) {
     showError(error);
-    if (action !== "simulator_session_status") {
-      try { render(await invoke("simulator_session_status")); }
-      catch { status.textContent = "Không thể đọc trạng thái phiên thử."; }
-    }
+    try { render(await invoke("simulator_session_status")); }
+    catch { status.textContent = "Không thể đọc trạng thái phiên thử."; }
   } finally {
     busy = start.disabled = abort.disabled = run.disabled = answer.disabled = false;
     if (refreshPending) {
@@ -84,9 +84,17 @@ async function handle(action, params, renderResponse = render) {
   }
 }
 
-function refresh() {
+// Reading the status never blocks an action: a closing dialog focuses the window, and the refresh
+// that follows must not swallow what the user just confirmed.
+async function refresh() {
   if (busy) { refreshPending = true; return; }
-  return handle("simulator_session_status");
+  const startedAt = actionCount;
+  try {
+    const view = await invoke("simulator_session_status");
+    if (startedAt === actionCount) render(view);
+  } catch (error) {
+    if (startedAt === actionCount) showError(error);
+  }
 }
 
 start.addEventListener("click", () => handle("start_simulator_session"));

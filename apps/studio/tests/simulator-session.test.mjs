@@ -83,3 +83,25 @@ test("submits one round for the displayed session and renders the Engine counts"
   assert.equal(element("feedback").textContent,
     "Đã nhận 1 câu trả lời. Có 1 người trả lời đúng. Đã bỏ qua event lặp.");
 });
+
+test("a refresh caused by the closing dialog does not swallow the confirmed action", async () => {
+  const calls = [];
+  const open = { selected_pack_title: "Gói thử", session_id: "test-session" };
+  let finishRefresh;
+  const { window, element } = await runWindow(async (command) => {
+    calls.push(command);
+    if (command === "abort_simulator_session") return { ...open, session_id: null };
+    return calls.length === 1 ? open : new Promise((resolve) => { finishRefresh = resolve; });
+  });
+  // Closing the native dialog gives the focus back to the window before the answer arrives.
+  window.confirm = async () => {
+    window.dispatchEvent(new Event("focus"));
+    return true;
+  };
+  await element("abort").listeners.get("click")();
+  assert.deepEqual(calls, ["simulator_session_status", "simulator_session_status", "abort_simulator_session"]);
+  assert.equal(element("abort").hidden, true);
+  finishRefresh(open);
+  await new Promise((resolve) => { setImmediate(resolve); });
+  assert.equal(element("abort").hidden, true, "a status read before the action must not overwrite its result");
+});
