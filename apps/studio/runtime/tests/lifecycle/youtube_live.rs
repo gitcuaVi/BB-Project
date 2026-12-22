@@ -383,6 +383,16 @@ async fn an_open_session_that_belongs_to_another_room_stops_the_reader_with_a_cl
     let failed = wait_until(&live, |status| status.phase != LivePhase::Running).await?;
     assert_eq!(failed.phase, LivePhase::Failed, "{failed:?}");
     assert_eq!(failed.error_code, Some("session_source_conflict"));
+    // The state stream already says why the source is down by the time a new Start is admitted.
+    let sources = runtime.sources();
+    let [youtube] = sources.as_slice() else {
+        return Err("expected exactly one reported source".into());
+    };
+    assert_eq!(youtube.status, "disconnected");
+    assert_eq!(
+        youtube.error_code.as_deref(),
+        Some("session_source_conflict")
+    );
     runtime.shutdown().await?;
     Ok(())
 }

@@ -209,15 +209,31 @@ impl Shared {
         self.progress().sink_problem = Some(code);
     }
 
-    fn finish(&self, stop: StopReason) {
-        let mut progress = self.progress();
+    fn outcome(progress: &Progress, stop: StopReason) -> (LivePhase, Option<&'static str>) {
         let sink_problem = progress.sink_problem.unwrap_or("session_closed");
-        let (phase, error_code) = match stop {
+        match stop {
             StopReason::LiveEnded => (LivePhase::Ended, None),
             StopReason::Cancelled => (LivePhase::Stopped, None),
             StopReason::Failed(code) => (LivePhase::Failed, Some(code.as_str())),
             StopReason::SinkFailed => (LivePhase::Failed, Some(sink_problem)),
-        };
+        }
+    }
+
+    /// The status the reader will have once it is finished, without leaving `Running` yet. The
+    /// end-of-reader reports use it so a new Start (admitted as soon as the phase is terminal)
+    /// can never be followed by a stale report from the reader that just ended.
+    fn final_status(&self, stop: StopReason) -> LiveStatus {
+        let (phase, error_code) = Self::outcome(&self.progress(), stop);
+        LiveStatus {
+            phase,
+            error_code,
+            ..self.status()
+        }
+    }
+
+    fn finish(&self, stop: StopReason) {
+        let mut progress = self.progress();
+        let (phase, error_code) = Self::outcome(&progress, stop);
         progress.phase = phase;
         progress.error_code = error_code;
     }
@@ -373,8 +389,9 @@ impl YoutubeLive {
             let stop = reading
                 .await
                 .unwrap_or(StopReason::Failed(ConnectorErrorCode::Internal));
-            shared.finish(stop);
-            let status = shared.status();
+            // Report first, leave `Running` last: a Start is admitted the moment the phase is
+            // terminal, and must not be overwritten by this reader's late reports.
+            let status = shared.final_status(stop);
             // However the reader ended, the source is no longer connected.
             state.set_connector(
                 live_quiz_domain::Platform::Youtube,
@@ -382,6 +399,7 @@ impl YoutubeLive {
                 status.error_code,
             );
             on_finish(&status);
+            shared.finish(stop);
         });
         Ok(())
     }

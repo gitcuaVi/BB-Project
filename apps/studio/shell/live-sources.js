@@ -26,6 +26,10 @@ const PROBLEMS = {
   session_closed: "Phiên chơi đã đóng.",
   session_source_conflict: "Phiên đang mở thuộc về một nguồn khác.",
   engine_unavailable: "Engine cục bộ không phản hồi.",
+  unsupported: "Kênh hoặc buổi live này không cho phép đọc chat.",
+  platform_changed: "Nền tảng đã đổi định dạng dữ liệu. Cần cập nhật Studio.",
+  payload_invalid: "Nền tảng trả về dữ liệu không đọc được. Studio đang thử lại.",
+  internal: "Lỗi nội bộ khi đọc chat. Studio đang thử lại.",
 };
 
 function validSource(value) {
