@@ -213,6 +213,15 @@ async fn youtube_comments_are_scored_by_the_engine_and_a_repeated_comment_counts
         finished_rx.try_recv().is_err(),
         "on_finish runs exactly once"
     );
+    // The source reported health on the state stream, and the finished reader left it
+    // disconnected without an error: the live simply ended.
+    let sources = runtime.sources();
+    let [youtube] = sources.as_slice() else {
+        return Err("expected exactly one reported source".into());
+    };
+    assert_eq!(youtube.platform, Platform::Youtube);
+    assert_eq!(youtube.status, "disconnected");
+    assert_eq!(youtube.error_code, None);
 
     let accepting = controls.status().await?.ok_or("round vanished")?;
     controls.apply(accepting.cursor, Action::Close).await?;

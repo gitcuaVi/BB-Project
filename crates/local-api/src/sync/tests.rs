@@ -115,6 +115,85 @@ fn publish_emits_one_sequenced_delta_per_changed_entity_and_nothing_when_unchang
 }
 
 #[test]
+fn connector_health_is_a_delta_for_live_clients_and_part_of_every_snapshot() -> TestResult {
+    use live_quiz_connector_core::ConnectorHealth;
+    use live_quiz_domain::Platform;
+    let stream = stream();
+    let (_, mut live) = stream.subscribe(None);
+
+    assert!(stream.set_connector(Platform::Youtube, ConnectorHealth::Reconnecting, None));
+    let delta = parse(&live.try_recv()?)?;
+    assert_eq!(delta["delta_type"], "connector_status_updated");
+    assert_eq!(delta["sequence_number"], 1);
+    assert_eq!(
+        delta["payload"]["connector"],
+        json!({"platform": "youtube", "status": "reconnecting"})
+    );
+
+    // Same health again changes nothing and sends nothing.
+    assert!(!stream.set_connector(Platform::Youtube, ConnectorHealth::Reconnecting, None));
+    assert!(live.try_recv().is_err());
+
+    assert!(stream.set_connector(
+        Platform::Youtube,
+        ConnectorHealth::Unauthorized,
+        Some("auth_failed")
+    ));
+    let snapshot = parse(&stream.current_snapshot())?;
+    assert_eq!(
+        snapshot["connectors"],
+        json!([{"platform": "youtube", "status": "unauthorized", "error_code": "auth_failed"}])
+    );
+    assert_eq!(snapshot["sequence_number"], 2);
+    Ok(())
+}
+
+#[test]
+fn each_platform_keeps_its_own_health_in_platform_order() {
+    use live_quiz_connector_core::ConnectorHealth;
+    use live_quiz_domain::Platform;
+    let stream = stream();
+    stream.set_connector(Platform::Tiktok, ConnectorHealth::Connected, None);
+    stream.set_connector(Platform::Youtube, ConnectorHealth::Degraded, None);
+    stream.set_connector(Platform::Tiktok, ConnectorHealth::Disconnected, None);
+    let health: Vec<_> = stream
+        .connectors()
+        .into_iter()
+        .map(|connector| (connector.platform, connector.status))
+        .collect();
+    assert_eq!(
+        health,
+        vec![
+            (Platform::Youtube, "degraded"),
+            (Platform::Tiktok, "disconnected"),
+        ]
+    );
+}
+
+#[test]
+fn an_error_code_outside_the_contract_pattern_never_reaches_clients() -> TestResult {
+    use live_quiz_connector_core::ConnectorHealth;
+    use live_quiz_domain::Platform;
+    let stream = stream();
+    for code in [
+        "Bad Code",
+        "1starts_with_digit",
+        "",
+        "token=abc123",
+        &"a".repeat(65),
+    ] {
+        stream.set_connector(Platform::Youtube, ConnectorHealth::Degraded, Some(code));
+        let snapshot = parse(&stream.current_snapshot())?;
+        assert_eq!(
+            snapshot["connectors"],
+            json!([{"platform": "youtube", "status": "degraded"}]),
+            "{code:?}"
+        );
+    }
+    Ok(())
+}
+
+#[test]
 fn hello_replays_missing_deltas_or_falls_back_to_snapshot() -> TestResult {
     let stream = stream();
     for state in ["preparing", "countdown", "accepting_answers"] {

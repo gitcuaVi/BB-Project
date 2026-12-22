@@ -19,7 +19,7 @@
       }
     ],
     "security": {
-      "capabilities": ["device-activation", "local-pack-picker", "cloud-catalog", "obs-setup", "simulator-session", "overlay-preview", "round-control", "youtube-connection", "obs-link", "secrets", "public-settings"],
+      "capabilities": ["device-activation", "local-pack-picker", "cloud-catalog", "obs-setup", "simulator-session", "overlay-preview", "round-control", "youtube-connection", "obs-link", "live-sources", "secrets", "public-settings"],
       "csp": "default-src 'none'; script-src 'self'; style-src 'self'; connect-src ipc: http://ipc.localhost; base-uri 'none'; form-action 'none'"
     }
   },

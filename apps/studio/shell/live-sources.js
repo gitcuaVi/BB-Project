@@ -1,0 +1,75 @@
+const status = document.querySelector("#live-sources-status");
+const list = document.querySelector("#live-sources-list");
+const invoke = window.__TAURI__?.core?.invoke;
+const POLL_MS = 3000;
+const MAX_SOURCES = 8;
+const PLATFORMS = { youtube: "YouTube", tiktok: "TikTok" };
+const HEALTH = {
+  connected: "Đang đọc chat",
+  degraded: "Chậm hoặc chập chờn",
+  reconnecting: "Đang nối lại",
+  unauthorized: "Bị từ chối quyền truy cập",
+  unsupported: "Không hỗ trợ đọc chat",
+  disconnected: "Đã ngắt",
+};
+// Needs attention from the person running the live, as opposed to a state that mends itself.
+const NEEDS_ACTION = new Set(["unauthorized", "unsupported"]);
+const PROBLEMS = {
+  unauthorized: "Hãy kết nối lại tài khoản.",
+  credentials_expired: "Phiên đăng nhập đã hết hạn. Hãy kết nối lại.",
+  quota_exceeded: "Hết hạn mức hôm nay. Studio sẽ thử lại sau.",
+  rate_limited: "Nền tảng đang giới hạn tần suất. Studio sẽ thử lại.",
+  network_unavailable: "Mất kết nối mạng tới nền tảng.",
+  stream_closed: "Luồng chat bị ngắt.",
+  live_not_found: "Không tìm thấy buổi live này nữa.",
+  live_ended: "Buổi live đã kết thúc.",
+  session_closed: "Phiên chơi đã đóng.",
+  session_source_conflict: "Phiên đang mở thuộc về một nguồn khác.",
+  engine_unavailable: "Engine cục bộ không phản hồi.",
+};
+
+function validSource(value) {
+  return value && Object.hasOwn(PLATFORMS, value.platform) && Object.hasOwn(HEALTH, value.status)
+    && (value.error_code === undefined || typeof value.error_code === "string");
+}
+
+function describe(source) {
+  const base = `${PLATFORMS[source.platform]} — ${HEALTH[source.status]}`;
+  const reason = source.error_code !== undefined && Object.hasOwn(PROBLEMS, source.error_code)
+    ? PROBLEMS[source.error_code] : null;
+  return reason === null ? base : `${base}. ${reason}`;
+}
+
+function render(sources) {
+  list.replaceChildren(...sources.map((source) => {
+    const item = document.createElement("li");
+    item.textContent = describe(source);
+    item.dataset.health = source.status;
+    return item;
+  }));
+  if (sources.length === 0) {
+    status.textContent = "Chưa có nguồn nào đang đọc chat.";
+  } else if (sources.some((source) => NEEDS_ACTION.has(source.status))) {
+    status.textContent = "Có nguồn cần bạn xử lý.";
+  } else if (sources.some((source) => source.status === "connected")) {
+    status.textContent = "Ít nhất một nguồn đang đọc chat.";
+  } else {
+    status.textContent = "Chưa có nguồn nào đang đọc chat.";
+  }
+}
+
+async function refresh() {
+  try {
+    const sources = await invoke("live_sources");
+    if (!Array.isArray(sources) || sources.length > MAX_SOURCES || !sources.every(validSource)) {
+      throw new Error("Invalid sources");
+    }
+    render(sources);
+  } catch {
+    status.textContent = "Không thể đọc tình trạng các nguồn live.";
+  }
+}
+
+window.addEventListener("focus", refresh);
+window.setInterval?.(refresh, POLL_MS);
+await refresh();

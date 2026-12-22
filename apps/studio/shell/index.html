@@ -16,7 +16,8 @@
     <script type="module" src="simulator-session.js"></script>
     <script type="module" src="youtube.js"></script>
     <script type="module" src="youtube-live.js"></script>
-  <script type="module" src="obs-link.js"></script>
+    <script type="module" src="live-sources.js"></script>
+    <script type="module" src="obs-link.js"></script>
   </head>
   <body>
     <main>
@@ -107,6 +108,11 @@
         <button id="youtube-live-stop" type="button" hidden>Dừng đọc chat</button>
         <p id="youtube-live-counts" role="status"></p>
         <p id="youtube-live-feedback" role="status" hidden></p>
+      </section>
+      <section aria-labelledby="live-sources-heading">
+        <h2 id="live-sources-heading">Nguồn live</h2>
+        <p id="live-sources-status" role="status">Đang kiểm tra…</p>
+        <ul id="live-sources-list" aria-label="Tình trạng từng nền tảng"></ul>
       </section>
       <section aria-labelledby="obs-link-heading">
         <h2 id="obs-link-heading">Kết nối OBS</h2>

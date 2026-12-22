@@ -15,6 +15,10 @@ pub mod redaction;
 pub mod round_control;
 pub mod secret;
 pub mod simulator_session;
+/// Health of the platform sources, as the state stream reports it.
+pub mod sources {
+    pub use live_quiz_local_api::sync::ConnectorStatus;
+}
 mod voice_provider;
 pub mod youtube_connection;
 pub mod youtube_live;
@@ -26,7 +30,8 @@ use live_quiz_local_api::commands::{
     NativeRoundControl, NativeSessionControl, RuntimeClock, StoreFailure, SystemClock,
 };
 use live_quiz_local_api::sync::{
-    OverlayConnectionGeneration, OverlayConnectionMonitor, StateSyncApi,
+    ConnectorStatus, OverlayConnectionGeneration, OverlayConnectionMonitor, StateStream,
+    StateSyncApi,
 };
 use live_quiz_local_api::voice::OverlayClientId;
 use live_quiz_local_api::{
@@ -111,6 +116,7 @@ pub struct StudioRuntime {
     youtube_live: Option<youtube_live::LiveParts>,
     round_control: NativeRoundControl,
     voice_announcing: tokio::sync::watch::Receiver<bool>,
+    state_stream: StateStream,
     simulator_round_slot: std::sync::Arc<tokio::sync::Semaphore>,
     // Dropping the sender also requests shutdown if the native app drops the handle.
     stop: oneshot::Sender<()>,
@@ -153,6 +159,7 @@ impl StudioRuntime {
                 youtube_live,
                 round_control,
                 voice_announcing,
+                state_stream,
             }) => Ok(Self {
                 address,
                 database_path,
@@ -169,6 +176,7 @@ impl StudioRuntime {
                 youtube_live,
                 round_control,
                 voice_announcing,
+                state_stream,
                 simulator_round_slot: std::sync::Arc::new(tokio::sync::Semaphore::new(1)),
                 stop,
                 serving,
@@ -187,6 +195,12 @@ impl StudioRuntime {
     /// `true` while a round result is being announced (voice preparing or playing).
     pub fn voice_announcing(&self) -> tokio::sync::watch::Receiver<bool> {
         self.voice_announcing.clone()
+    }
+
+    /// Health of each platform source that has reported, as the Overlay sees it. Empty until a
+    /// source starts reading.
+    pub fn sources(&self) -> Vec<ConnectorStatus> {
+        self.state_stream.connectors()
     }
 
     /// Directory that holds this profile's database and small state files.
@@ -247,6 +261,7 @@ struct RuntimeStarted {
     youtube_live: Option<youtube_live::LiveParts>,
     round_control: NativeRoundControl,
     voice_announcing: tokio::sync::watch::Receiver<bool>,
+    state_stream: StateStream,
 }
 
 async fn serve_runtime(
@@ -340,6 +355,7 @@ async fn serve_runtime(
             live_quiz_connector_youtube::youtube_capabilities(),
         ),
         database_path: database_path.clone(),
+        state: worker.state_stream(),
     });
     let round_control = NativeRoundControl::new(worker.handle());
     let services = RuntimeServices {
@@ -370,6 +386,7 @@ async fn serve_runtime(
                 youtube_live,
                 round_control,
                 voice_announcing: worker.state_stream().announcing(),
+                state_stream: worker.state_stream(),
             });
             server
                 .serve(async {

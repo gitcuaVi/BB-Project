@@ -6,6 +6,7 @@ use live_quiz_connector_core::{
 };
 use live_quiz_connector_youtube::runner::{EventSink, SinkError};
 use live_quiz_local_api::commands::{NativeEventIngress, NativeIngestOutcome};
+use live_quiz_local_api::sync::StateStream;
 use std::{sync::Arc, time::Duration};
 
 /// The Engine queue holds 1,024 events; a full queue clears within a few polls.
@@ -14,15 +15,22 @@ const BACKPRESSURE_ATTEMPTS: u32 = 50;
 
 pub(super) struct EngineSink {
     ingress: NativeEventIngress,
+    state: StateStream,
     shared: Arc<Shared>,
     /// The live chat the person picked. Events from any other room are not this game's.
     room: String,
 }
 
 impl EngineSink {
-    pub(super) fn new(ingress: NativeEventIngress, shared: Arc<Shared>, room: String) -> Self {
+    pub(super) fn new(
+        ingress: NativeEventIngress,
+        state: StateStream,
+        shared: Arc<Shared>,
+        room: String,
+    ) -> Self {
         Self {
             ingress,
+            state,
             shared,
             room,
         }
@@ -84,5 +92,10 @@ impl EventSink for EngineSink {
 
     fn health_changed(&mut self, health: ConnectorHealth, error: Option<ConnectorErrorCode>) {
         self.shared.set_health(health, error);
+        self.state.set_connector(
+            live_quiz_domain::Platform::Youtube,
+            health,
+            error.map(ConnectorErrorCode::as_str),
+        );
     }
 }

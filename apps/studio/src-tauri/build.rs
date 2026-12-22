@@ -39,6 +39,7 @@ fn main() {
         "youtube_live_status",
         "start_youtube_live",
         "stop_youtube_live",
+        "live_sources",
     ]);
     if let Err(error) =
         tauri_build::try_build(tauri_build::Attributes::new().app_manifest(manifest))

@@ -3,6 +3,8 @@
 #[cfg(windows)]
 mod device_vault;
 #[cfg(windows)]
+mod live_sources;
+#[cfg(windows)]
 mod obs_link;
 #[cfg(windows)]
 mod obs_setup;
@@ -387,6 +389,7 @@ fn main() {
             onboarding::cloud_catalog::sync_cloud_catalog_page,
             onboarding::cloud_catalog::cloud_catalog_page,
             onboarding::cloud_catalog::download::install_cloud_pack,
+            live_sources::live_sources,
             obs_link::obs_status,
             obs_link::obs_settings,
             obs_link::connect_obs,

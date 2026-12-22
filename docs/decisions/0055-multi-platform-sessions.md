@@ -32,8 +32,8 @@ Chỉ điểm cuối cùng là giới hạn thật. Phần còn lại của ki�
 
 ## Hệ quả
 
-- [03.08](../../crates/game-engine/plans/08-multi-source-ingress.md) đã mở ingress cho nhiều nền tảng trong một phiên. Còn thiếu connector thứ hai (Facebook, TikTok) và phần Studio của 08.05.
-- Studio cần danh sách nguồn mỗi phiên và health từng nguồn (08.05 sau khi 03.08 xong).
+- [03.08](../../crates/game-engine/plans/08-multi-source-ingress.md) đã mở ingress cho nhiều nền tảng trong một phiên. Studio 08.05 (cờ sẵn sàng và health theo nền tảng, panel nguồn) đã xong ngày 2026-12-22. Còn thiếu connector thứ hai (Facebook, TikTok).
+- Studio hiển thị health từng nguồn qua `connectors` của state stream (08.05); contract không đổi.
 - Persistence đã lưu `platform` ở mọi bảng liên quan nên không cần đổi schema cho đa nguồn, trừ migration thêm `facebook`.
 - Safe area Overlay hiện có preset theo nền tảng; khi live nhiều nền tảng cần preset hợp nhất lấy vùng an toàn lớn nhất của các nền tảng đang bật.
 - Quyết định 1–4 là mặc định đề xuất của kỹ thuật. Chủ sản phẩm cần xác nhận trước khi 03.08 bắt đầu.

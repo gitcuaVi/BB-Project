@@ -1,6 +1,9 @@
 //! Luồng state một lần chạy: sequence tăng dần, history bounded để replay, broadcast bounded.
 use super::view::{GameView, derive_effects};
 use crate::commands::{RuntimeClock, utc_text};
+use live_quiz_connector_core::ConnectorHealth;
+use live_quiz_domain::Platform;
+use serde::Serialize;
 use serde_json::json;
 use std::{
     collections::VecDeque,
@@ -20,7 +23,26 @@ struct Inner {
     sequence: u64,
     snapshot_version: u64,
     current: GameView,
+    /// Health of each platform source, one entry per platform, in platform order.
+    connectors: Vec<ConnectorStatus>,
     history: VecDeque<(u64, StreamMessage)>,
+}
+
+/// Health of one platform source as the state stream reports it (`connector` in game-view).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ConnectorStatus {
+    pub platform: Platform,
+    pub status: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error_code: Option<String>,
+}
+
+/// Same pattern as `error_code` in the game-view schema.
+fn is_stable_error_code(code: &str) -> bool {
+    let mut chars = code.chars();
+    chars.next().is_some_and(|first| first.is_ascii_lowercase())
+        && code.len() <= 64
+        && chars.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
 }
 
 /// Cursor client gửi trong `hello`.
@@ -70,6 +92,7 @@ impl StateStream {
                 sequence: 0,
                 snapshot_version: 0,
                 current: GameView::empty(),
+                connectors: Vec::new(),
                 history: VecDeque::new(),
             })),
             sender,
@@ -116,26 +139,7 @@ impl StateStream {
         }
         let count = deltas.len();
         for (delta_type, payload) in deltas {
-            inner.sequence += 1;
-            let message: StreamMessage = json!({
-                "schema_version": 1,
-                "message_type": "delta",
-                "stream_id": &*self.stream_id,
-                "sequence_number": inner.sequence,
-                "emitted_at": utc_text(self.clock.unix_millis()),
-                "server_monotonic_ms": self.clock.monotonic_ms(),
-                "delta_type": delta_type,
-                "payload": payload,
-            })
-            .to_string()
-            .into();
-            let sequence = inner.sequence;
-            inner.history.push_back((sequence, message.clone()));
-            while inner.history.len() > HISTORY_DELTAS {
-                inner.history.pop_front();
-            }
-            // Không có subscriber không phải lỗi: delta vẫn nằm trong history.
-            let _ = self.sender.send(message);
+            self.emit(&mut inner, delta_type, payload);
         }
         let is_announcing = view
             .round
@@ -149,6 +153,72 @@ impl StateStream {
         });
         inner.current = view;
         count
+    }
+
+    /// Gán sequence, lưu history và broadcast một delta. Gọi dưới lock.
+    fn emit(&self, inner: &mut Inner, delta_type: &str, payload: serde_json::Value) {
+        inner.sequence += 1;
+        let message: StreamMessage = json!({
+            "schema_version": 1,
+            "message_type": "delta",
+            "stream_id": &*self.stream_id,
+            "sequence_number": inner.sequence,
+            "emitted_at": utc_text(self.clock.unix_millis()),
+            "server_monotonic_ms": self.clock.monotonic_ms(),
+            "delta_type": delta_type,
+            "payload": payload,
+        })
+        .to_string()
+        .into();
+        let sequence = inner.sequence;
+        inner.history.push_back((sequence, message.clone()));
+        while inner.history.len() > HISTORY_DELTAS {
+            inner.history.pop_front();
+        }
+        // Không có subscriber không phải lỗi: delta vẫn nằm trong history.
+        let _ = self.sender.send(message);
+    }
+
+    /// Ghi health của một nguồn nền tảng và phát `connector_status_updated` nếu có thay đổi.
+    /// Gọi từ connector in-process; trả `true` khi đã phát delta. Mã lỗi không đúng mẫu ổn định
+    /// của contract bị bỏ (trạng thái vẫn được ghi) để một chuỗi tự do không đi vào Overlay.
+    pub fn set_connector(
+        &self,
+        platform: Platform,
+        health: ConnectorHealth,
+        error_code: Option<&str>,
+    ) -> bool {
+        let status = ConnectorStatus {
+            platform,
+            status: health.as_str(),
+            error_code: error_code
+                .filter(|code| is_stable_error_code(code))
+                .map(str::to_owned),
+        };
+        let mut inner = self.lock();
+        let slot = inner
+            .connectors
+            .iter()
+            .position(|existing| existing.platform == platform);
+        match slot {
+            Some(index) if inner.connectors[index] == status => return false,
+            Some(index) => inner.connectors[index] = status.clone(),
+            None => {
+                inner.connectors.push(status.clone());
+                inner.connectors.sort_by_key(|existing| existing.platform);
+            }
+        }
+        self.emit(
+            &mut inner,
+            "connector_status_updated",
+            json!({"connector": status}),
+        );
+        true
+    }
+
+    /// Health hiện tại của từng nguồn đã báo, theo thứ tự nền tảng.
+    pub fn connectors(&self) -> Vec<ConnectorStatus> {
+        self.lock().connectors.clone()
     }
 
     /// Đăng ký client. Dưới cùng lock với `publish` nên không mất hoặc nhân đôi delta giữa
@@ -196,6 +266,7 @@ impl StateStream {
     fn snapshot(&self, inner: &mut Inner) -> StreamMessage {
         inner.snapshot_version += 1;
         let view = &inner.current;
+        let view_connectors = &inner.connectors;
         json!({
             "schema_version": 1,
             "message_type": "snapshot",
@@ -207,10 +278,10 @@ impl StateStream {
             "session": view.session,
             "round": view.round,
             "leaderboard": view.leaderboard,
-            // Comment/connector chưa được nối (06/09); snapshot không chứa effect.
+            // Comment chưa được nối (06); snapshot không chứa effect.
             "recent_comments": [],
             "voice": view.voice,
-            "connectors": [],
+            "connectors": view_connectors,
         })
         .to_string()
         .into()

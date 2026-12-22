@@ -20,6 +20,7 @@ use live_quiz_connector_youtube::{
 };
 use live_quiz_game_engine::{CommandId, GamePackId, PackVersion};
 use live_quiz_local_api::commands::{NativeEventIngress, NativeSessionControl, NativeSessionError};
+use live_quiz_local_api::sync::StateStream;
 use live_quiz_persistence_sqlite::{LocalDatabase, PersistenceError};
 use ring::rand::{SecureRandom, SystemRandom};
 use serde::Serialize;
@@ -53,6 +54,8 @@ pub struct LiveParts {
     pub(crate) control: NativeSessionControl,
     pub(crate) ingress: NativeEventIngress,
     pub(crate) database_path: PathBuf,
+    /// Where this source's health is published for the Overlay and the Studio source panel.
+    pub(crate) state: StateStream,
 }
 
 #[derive(Debug)]
@@ -343,12 +346,14 @@ impl YoutubeLive {
             Err(error) => return Err(LiveError::Command(error)),
         }
         let shared = Arc::clone(&self.shared);
+        let state = parts.state.clone();
         shared.set_phase(LivePhase::Running);
         let reading = tokio::spawn({
             let shared = Arc::clone(&shared);
             async move {
                 let mut connector = YouTubeConnector::new(transport);
-                let mut sink = EngineSink::new(parts.ingress, Arc::clone(&shared), room);
+                let mut sink =
+                    EngineSink::new(parts.ingress, parts.state, Arc::clone(&shared), room);
                 let mut env = TokioEnv;
                 tokio::select! {
                     stop = run_live_chat(
@@ -369,7 +374,14 @@ impl YoutubeLive {
                 .await
                 .unwrap_or(StopReason::Failed(ConnectorErrorCode::Internal));
             shared.finish(stop);
-            on_finish(&shared.status());
+            let status = shared.status();
+            // However the reader ended, the source is no longer connected.
+            state.set_connector(
+                live_quiz_domain::Platform::Youtube,
+                ConnectorHealth::Disconnected,
+                status.error_code,
+            );
+            on_finish(&status);
         });
         Ok(())
     }

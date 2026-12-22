@@ -20,7 +20,7 @@ Một session nhận event từ nhiều nền tảng cùng lúc (YouTube, Facebo
 
 - **Không cần "drain nhiều queue theo `local_received_at`".** Worker xử lý mỗi event ngay khi nhận và drain queue của nguồn đó đến hết trước event kế tiếp, nên thứ tự xử lý đã là thứ tự nhận. Không có chỗ nào hai queue đang chờ cùng lúc.
 - **Không cần đăng ký nguồn trước và không cần giới hạn số nguồn.** Ingress đã gắn cứng một nền tảng cho mỗi caller và Studio là caller duy nhất; đăng ký thêm không chặn được thêm gì. Quy tắc một nguồn mỗi nền tảng tự giới hạn số nguồn bằng số nền tảng.
-- **Health và metrics theo nguồn trên state stream chưa làm.** Việc này đổi contract `state stream` (schema, fixture, generated types, contract tests). Studio hiện đã có trạng thái riêng của từng reader (09.05). Đưa lên state stream thuộc 08.05.
+- **Health theo nguồn trên state stream:** đã làm ở 08.05 (xem dưới). Contract không phải đổi: `connectors` trong snapshot và delta `connector_status_updated` đã có từ 00.03 và Overlay đã xử lý; trước đây snapshot luôn trả mảng rỗng. Metrics theo nguồn (số event, queue) chưa lên stream.
 - **Recovery:** danh sách nguồn là trạng thái tạm của worker, không persist. Sau khi khởi động lại, nguồn được gắn lại khi event đầu tiên tới; dedup bền của Engine loại event đã nhận. Không đổi snapshot hay replay.
 
 ## Kiểm thử
@@ -35,7 +35,7 @@ Test tích hợp `crates/local-api/tests/multi_source.rs` chạy Engine và SQLi
 ## Chưa làm
 
 - Gắn connector thứ hai: Facebook (17) và TikTok (14) đang chờ quyền truy cập chính thức.
-- 08.05 Studio, **phần còn lại**: danh sách nguồn mỗi phiên và health từng nguồn trên state stream (đổi contract: schema, fixture, generated types, contract tests) và panel nguồn trong cửa sổ Studio. Làm khi có connector thứ hai để có dữ liệu thật; hiện chỉ YouTube có connector ([ADR 0057](../../../docs/decisions/0057-native-platform-ingress.md)).
+- Metrics theo nguồn (event nhận, queue, quarantine) trên state stream hoặc trong panel: cần quyết định contract riêng, làm khi có connector thứ hai ([ADR 0057](../../../docs/decisions/0057-native-platform-ingress.md)).
 
 ## 08.05 đã làm (2026-12-22)
 
@@ -43,6 +43,13 @@ Test tích hợp `crates/local-api/tests/multi_source.rs` chạy Engine và SQLi
 - [x] Preflight đạt phần connector khi **ít nhất một** nền tảng sẵn sàng; một nền tảng đang kết nối hoặc vừa mất không chặn hay kéo theo nền tảng khác.
 - [x] Hộp thoại "Kiểm tra trước buổi live" liệt kê từng nền tảng (hiện chỉ YouTube). Nền tảng chưa có connector không được liệt kê nên không bị báo nhầm là "thiếu".
 - [x] Test: `platform_readiness` (4 unit test) và `the_connector_check_follows_whether_any_platform_is_ready` (Engine thật).
+- [x] **Health từng nguồn trên state stream.** `StateStream::set_connector(platform, health, error_code)` giữ một mục cho mỗi nền tảng, phát `connector_status_updated` chỉ khi đổi, và đưa vào `connectors` của mọi snapshot (replay và resync cũng đúng). `error_code` không khớp mẫu của contract bị bỏ để chuỗi tự do không tới Overlay.
+- [x] Reader YouTube báo health qua `EngineSink::health_changed` và đặt `disconnected` khi vòng đọc kết thúc dù vì lý do nào (kèm mã lỗi nếu có).
+- [x] Panel "Nguồn live" trong cửa sổ Studio: lệnh chỉ đọc `live_sources` (capability `live-sources`), mỗi nền tảng một dòng với trạng thái tiếng Việt, lý do cho mã lỗi đã biết, báo "cần bạn xử lý" khi bị từ chối quyền hoặc không hỗ trợ. Mã lỗi lạ không bao giờ hiển thị.
+- [x] Test: 3 test `StateStream` (delta, snapshot, thứ tự nền tảng, mã lỗi sai mẫu), lifecycle YouTube kiểm health `disconnected` sau khi live kết thúc, 7 test JS cho panel.
+
+## Chưa làm sau 08.05
+
 - Safe area hợp nhất cho Overlay khi live nhiều nền tảng.
 
 ## Tài liệu liên quan

@@ -1,0 +1,6 @@
+{
+  "identifier": "live-sources",
+  "description": "Read the health of the live platform sources for the main window. Read-only: it cannot start or stop a source.",
+  "windows": ["main"],
+  "permissions": ["allow-live-sources"]
+}
