@@ -24,6 +24,10 @@ pub const SINK_BUSY_RETRY_MS: u64 = 2_000;
 pub const MAX_POLL_MS: u64 = 60_000;
 /// Hết quota ngày chỉ hồi lúc nửa đêm giờ Thái Bình Dương; thử lại thưa thay vì dồn dập.
 pub const QUOTA_RETRY_MS: u64 = 15 * 60 * 1000;
+/// Đơn vị quota một lần gọi `liveChatMessages.list` (ADR 0056).
+pub const LIST_CALL_QUOTA_UNITS: u64 = 5;
+/// Hạn mức mặc định mỗi ngày của một dự án Google Cloud mới. Dự án có thể được cấp nhiều hơn.
+pub const DEFAULT_DAILY_QUOTA_UNITS: u64 = 10_000;
 
 /// Môi trường của vòng chạy: chờ và nguồn jitter.
 pub trait RunnerEnv: Send {

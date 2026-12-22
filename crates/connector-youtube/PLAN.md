@@ -32,7 +32,7 @@ Nhận YouTube Live chat bằng API chính thức và chuyển thành PlatformEv
 
 - [~] Recorded fixtures. Fixture theo tài liệu API đã có ([09.04a](./plans/04a-fixture-conformance.md)); bản ghi từ live thật chờ 09.01.
 - [x] Duplicate/reorder/reconnect tests. [09.04a](./plans/04a-fixture-conformance.md)
-- [ ] Health và quota UI fields.
+- [x] Health và quota UI fields (2026-12-22). Panel "Đọc chat YouTube" ghi tình trạng kết nối khi đang đọc (kết nối tốt, chập chờn, đang nối lại) và quota ước tính của lượt đọc (`pages_read × 5` trên hạn mức mặc định 10.000/ngày), cảnh báo khi vượt 80%. Đây là cận dưới: lần gọi lỗi cũng tốn quota, và app khác dùng chung dự án Google Cloud không được tính. Health theo nguồn cũng có trên state stream và panel "Nguồn live" (08.05).
 
 ## Nghiệm thu
 

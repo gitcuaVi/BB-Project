@@ -203,6 +203,9 @@ async fn youtube_comments_are_scored_by_the_engine_and_a_repeated_comment_counts
     assert_eq!(finished.accepted_comments, 2);
     assert_eq!(finished.duplicate_events, 1);
     assert_eq!(finished.pages_read, 2);
+    // Two `liveChatMessages.list` calls at five units each, against the default daily quota.
+    assert_eq!(finished.quota_units_estimate, 10);
+    assert_eq!(finished.daily_quota_units, 10_000);
     let reported = finished_rx.recv_timeout(Duration::from_secs(2))?;
     assert_eq!(
         reported.phase,

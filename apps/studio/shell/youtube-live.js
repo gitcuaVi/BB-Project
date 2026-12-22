@@ -1,12 +1,20 @@
 const panel = document.querySelector("#youtube-live");
 const status = document.querySelector("#youtube-live-status");
 const counts = document.querySelector("#youtube-live-counts");
+const quota = document.querySelector("#youtube-live-quota");
 const start = document.querySelector("#youtube-live-start");
 const stop = document.querySelector("#youtube-live-stop");
 const feedback = document.querySelector("#youtube-live-feedback");
 const invoke = window.__TAURI__?.core?.invoke;
 const POLL_MS = 2000;
 const PHASES = new Set(["idle", "starting", "running", "ended", "stopped", "failed"]);
+const HEALTH = {
+  connected: "kết nối tốt",
+  degraded: "kết nối chập chờn",
+  reconnecting: "đang nối lại",
+};
+// Warn before the default daily quota runs out, while there is still time to act.
+const QUOTA_WARNING_RATIO = 0.8;
 const PROBLEMS = {
   unauthorized: "Google từ chối quyền truy cập. Hãy kết nối lại YouTube.",
   credentials_expired: "Phiên đăng nhập Google đã hết hạn. Hãy kết nối lại YouTube.",
@@ -44,7 +52,8 @@ let channel = null;
 let live = null;
 
 function validLive(value) {
-  const numbers = ["accepted_comments", "duplicate_events", "rejected_events", "invalid_events", "pages_read"];
+  const numbers = ["accepted_comments", "duplicate_events", "rejected_events", "invalid_events", "pages_read",
+    "quota_units_estimate", "daily_quota_units"];
   return value && PHASES.has(value.phase)
     && (value.health === null || typeof value.health === "string")
     && (value.error_code === null || typeof value.error_code === "string")
@@ -64,7 +73,9 @@ function describe() {
   switch (live.phase) {
     case "starting": return "Đang bắt đầu đọc chat…";
     case "running":
-      return live.error_code === null ? "Đang đọc chat YouTube." : problem(live.error_code);
+      if (live.error_code !== null) return problem(live.error_code);
+      return Object.hasOwn(HEALTH, live.health)
+        ? `Đang đọc chat YouTube (${HEALTH[live.health]}).` : "Đang đọc chat YouTube.";
     case "ended": return "Buổi live đã kết thúc. Mọi bình luận đã được xử lý.";
     case "stopped": return "Đã dừng đọc chat.";
     case "failed": return problem(live.error_code);
@@ -76,6 +87,15 @@ function describe() {
   }
 }
 
+function describeQuota() {
+  if (live.quota_units_estimate === 0 || live.daily_quota_units === 0) return "";
+  const used = live.quota_units_estimate.toLocaleString("vi-VN");
+  const limit = live.daily_quota_units.toLocaleString("vi-VN");
+  const base = `Quota YouTube đã dùng trong lượt đọc này: khoảng ${used}/${limit} đơn vị (hạn mức mặc định mỗi ngày).`;
+  return live.quota_units_estimate >= live.daily_quota_units * QUOTA_WARNING_RATIO
+    ? `${base} Sắp hết hạn mức: chat có thể dừng tới nửa đêm giờ Thái Bình Dương.` : base;
+}
+
 function render() {
   if (!live || !channel) return;
   panel.hidden = channel.availability === "simulator_profile";
@@ -84,6 +104,7 @@ function render() {
   counts.textContent = live.pages_read === 0 && live.accepted_comments === 0 ? ""
     : `Đã nhận ${live.accepted_comments} bình luận · ${live.duplicate_events} lặp · `
       + `${live.rejected_events} ngoài lượt · ${live.invalid_events} không hợp lệ`;
+  quota.textContent = describeQuota();
   const ready = channel.availability === "ready" && channel.is_connected
     && channel.selected_broadcast_title !== null;
   start.disabled = busy || reading || !ready;

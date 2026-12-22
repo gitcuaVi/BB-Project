@@ -11,11 +11,12 @@ const channel = (extra = {}) => ({
 });
 const live = (extra = {}) => ({
   phase: "idle", health: null, error_code: null, accepted_comments: 0,
-  duplicate_events: 0, rejected_events: 0, invalid_events: 0, pages_read: 0, ...extra,
+  duplicate_events: 0, rejected_events: 0, invalid_events: 0, pages_read: 0,
+  quota_units_estimate: 0, daily_quota_units: 10000, ...extra,
 });
 
 async function runWindow(handler) {
-  const ids = ["live", "live-status", "live-counts", "live-start", "live-stop", "live-feedback"];
+  const ids = ["live", "live-status", "live-counts", "live-quota", "live-start", "live-stop", "live-feedback"];
   const elements = new Map(ids.map((id) => [id, {
     hidden: false,
     disabled: false,
@@ -71,7 +72,7 @@ test("starts reading, then shows the counts and offers Stop", async () => {
   });
   await click("live-start");
   assert.ok(calls.includes("start_youtube_live"));
-  assert.equal(element("live-status").textContent, "Đang đọc chat YouTube.");
+  assert.equal(element("live-status").textContent, "Đang đọc chat YouTube (kết nối tốt).");
   assert.match(element("live-counts").textContent, /Đã nhận 3 bình luận · 1 lặp/);
   assert.equal(element("live-stop").hidden, false);
   assert.equal(element("live-start").disabled, true);
@@ -136,4 +137,33 @@ test("refreshes when the window regains focus", async () => {
   state.channel = channel();
   await windowListeners.get("focus")();
   assert.equal(element("live-start").disabled, false);
+});
+
+test("shows the connection health while reading", async () => {
+  for (const [health, text] of [["connected", /kết nối tốt/], ["degraded", /chập chờn/], ["reconnecting", /đang nối lại/]]) {
+    const { element } = await runWindow(answer({ channel: channel(), live: live({ phase: "running", health }) }));
+    assert.match(element("live-status").textContent, text, health);
+  }
+  const unknown = await runWindow(answer({ channel: channel(), live: live({ phase: "running", health: "<b>x</b>" }) }));
+  assert.equal(unknown.element("live-status").textContent, "Đang đọc chat YouTube.");
+});
+
+test("estimates the quota used and warns before the daily limit", async () => {
+  const idle = await runWindow(answer({ channel: channel(), live: live() }));
+  assert.equal(idle.element("live-quota").textContent, "");
+
+  const some = await runWindow(answer({ channel: channel(),
+    live: live({ phase: "running", health: "connected", pages_read: 120, quota_units_estimate: 600 }) }));
+  assert.match(some.element("live-quota").textContent, /khoảng 600\/10\.000 đơn vị/);
+  assert.doesNotMatch(some.element("live-quota").textContent, /Sắp hết/);
+
+  const near = await runWindow(answer({ channel: channel(),
+    live: live({ phase: "running", health: "connected", pages_read: 1700, quota_units_estimate: 8500 }) }));
+  assert.match(near.element("live-quota").textContent, /Sắp hết hạn mức/);
+});
+
+test("rejects a status without the quota fields", async () => {
+  const { element } = await runWindow(answer({ channel: channel(),
+    live: { ...live(), quota_units_estimate: undefined } }));
+  assert.match(element("live-status").textContent, /Không thể đọc trạng thái/);
 });

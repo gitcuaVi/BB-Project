@@ -16,7 +16,9 @@ use live_quiz_connector_youtube::{
     ChatTransport, YouTubeConnector,
     chat_transport::HttpChatTransport,
     discovery::LiveChat,
-    runner::{RunnerEnv, StopReason, run_live_chat},
+    runner::{
+        DEFAULT_DAILY_QUOTA_UNITS, LIST_CALL_QUOTA_UNITS, RunnerEnv, StopReason, run_live_chat,
+    },
 };
 use live_quiz_game_engine::{CommandId, GamePackId, PackVersion};
 use live_quiz_local_api::commands::{NativeEventIngress, NativeSessionControl, NativeSessionError};
@@ -122,6 +124,11 @@ pub struct LiveStatus {
     /// Failed the platform-neutral checks (empty or oversized comment).
     pub invalid_events: u64,
     pub pages_read: u64,
+    /// Quota estimated for this reader: every page read costs one `liveChatMessages.list` call.
+    /// A lower bound, because failed calls also cost quota and other apps may share the project.
+    pub quota_units_estimate: u64,
+    /// Default daily quota of a Google Cloud project, for the window to compare against.
+    pub daily_quota_units: u64,
 }
 
 #[derive(Debug, Default)]
@@ -250,6 +257,8 @@ impl Shared {
             rejected_events: counters.rejected.get(),
             invalid_events: counters.invalid.get(),
             pages_read: counters.pages.get(),
+            quota_units_estimate: counters.pages.get().saturating_mul(LIST_CALL_QUOTA_UNITS),
+            daily_quota_units: DEFAULT_DAILY_QUOTA_UNITS,
         }
     }
 }
