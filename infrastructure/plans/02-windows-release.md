@@ -13,6 +13,8 @@ $env:LIVE_QUIZ_PACKAGE_TRUSTED_KEYS = '<key-id>=<public key của Cloud>'
 pwsh infrastructure\release\build-installer.ps1
 ```
 
+Địa chỉ Cloud đóng sẵn trong bản build lấy từ `LIVE_QUIZ_BUILT_IN_CLOUD_ORIGIN`; thiếu biến này thì Studio chỉ biết Cloud qua `LIVE_QUIZ_CLOUD_ORIGIN` lúc chạy. Bản dùng với Cloud trong Docker trên cùng máy: chạy script với `-LocalCloud` ([hướng dẫn](../../docs/operations/LOCAL_CLOUD.md#5-cài-studio-bản-chính-thức), [ADR 0059](../../docs/decisions/0059-studio-built-in-local-cloud.md)).
+
 Kết quả nằm ở `apps/studio/src-tauri/target/release/bundle/nsis/`: installer và `release.json` (SHA-256, commit, tag, key ID mà bản này tin).
 
 Quyết định:

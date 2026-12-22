@@ -1,6 +1,5 @@
 //! Drives the real Cloud clients against a Cloud running on this machine (docs/operations/LOCAL_CLOUD.md).
 //! Ignored by default: it needs the local stack, a published pack and a fresh activation code.
-#![cfg(debug_assertions)]
 
 use live_quiz_studio_runtime::{
     device_activation::DeviceActivationClient,
@@ -9,7 +8,12 @@ use live_quiz_studio_runtime::{
 };
 use std::env;
 
-const STUDIO_VERSION: &str = "1.2.0";
+/// The version the app really sends: a Cloud that rejects it is useless to this Studio.
+fn studio_app_version() -> Option<&'static str> {
+    include_str!("../../src-tauri/Cargo.toml")
+        .lines()
+        .find_map(|line| line.strip_prefix("version = \"")?.strip_suffix('"'))
+}
 
 #[tokio::test]
 #[ignore = "needs infrastructure/local running; see docs/operations/LOCAL_CLOUD.md"]
@@ -25,12 +29,13 @@ async fn a_device_activates_refreshes_and_installs_the_published_pack()
     trusted_keys
         .insert_base64url(key_id, key)
         .map_err(|_| "invalid trusted key")?;
-    let version = StudioVersion::parse(STUDIO_VERSION).ok_or("invalid Studio version")?;
+    let app_version = studio_app_version().ok_or("Studio version not found")?;
+    let version = StudioVersion::parse(app_version).ok_or("invalid Studio version")?;
     let data = tempfile::tempdir()?;
 
     let activation = DeviceActivationClient::new(&origin)?;
     let first = activation
-        .activate(&code, "Local Cloud check", STUDIO_VERSION)
+        .activate(&code, "Local Cloud check", app_version)
         .await?;
     let credentials = activation.refresh(&first).await?;
 

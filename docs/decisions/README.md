@@ -66,6 +66,7 @@ ADR đã chấp nhận:
 - [0056 — Transport chat YouTube: polling `liveChatMessages.list` trước, `streamList` sau](./0056-youtube-chat-polling-transport.md)
 - [0057 — Connector trong tiến trình đưa event vào Engine qua ingress native](./0057-native-platform-ingress.md)
 - [0058 — OBS WebSocket chỉ loopback và ducking có journal khôi phục](./0058-obs-websocket-and-ducking.md)
+- [0059 — Bản release của Studio đóng sẵn Cloud local](./0059-studio-built-in-local-cloud.md)
 
 ADR đang triển khai, một phần chưa được chủ sản phẩm xác nhận riêng:
 

@@ -11,6 +11,9 @@ use std::sync::{
 pub(crate) mod cloud_catalog;
 
 const CLOUD_ORIGIN_VARIABLE: &str = "LIVE_QUIZ_CLOUD_ORIGIN";
+/// Cloud address of this build, so an installed Studio opened from the Start menu needs no
+/// environment. `LIVE_QUIZ_CLOUD_ORIGIN` at run time takes precedence.
+const BUILT_IN_CLOUD_ORIGIN: Option<&str> = option_env!("LIVE_QUIZ_BUILT_IN_CLOUD_ORIGIN");
 
 pub(crate) struct Onboarding {
     service: Result<ActivationService, ActivationUiError>,
@@ -24,7 +27,10 @@ struct ActivationService {
 
 impl Onboarding {
     pub(crate) fn from_environment() -> Self {
-        Self::from_origin_setting(std::env::var(CLOUD_ORIGIN_VARIABLE))
+        Self::from_origin_setting(origin_setting(
+            std::env::var(CLOUD_ORIGIN_VARIABLE),
+            BUILT_IN_CLOUD_ORIGIN,
+        ))
     }
 
     fn from_origin_setting(setting: Result<String, std::env::VarError>) -> Self {
@@ -50,6 +56,16 @@ impl Onboarding {
         Ok(Arc::new(DeviceOperation(
             self.is_device_operation_in_progress.clone(),
         )))
+    }
+}
+
+fn origin_setting(
+    from_environment: Result<String, std::env::VarError>,
+    built_in: Option<&str>,
+) -> Result<String, std::env::VarError> {
+    match (from_environment, built_in) {
+        (Err(std::env::VarError::NotPresent), Some(origin)) => Ok(origin.to_owned()),
+        (setting, _) => setting,
     }
 }
 
@@ -229,6 +245,26 @@ mod tests {
                 "cloud_origin_invalid"
             );
         }
+    }
+
+    #[test]
+    fn built_in_origin_applies_only_when_the_environment_has_none() {
+        use std::env::VarError::{NotPresent, NotUnicode};
+        const BUILT_IN: Option<&str> = Some("https://localhost:8443");
+        assert_eq!(
+            origin_setting(Err(NotPresent), BUILT_IN),
+            Ok("https://localhost:8443".to_owned())
+        );
+        assert_eq!(
+            origin_setting(Ok("https://cloud.example.test".to_owned()), BUILT_IN),
+            Ok("https://cloud.example.test".to_owned())
+        );
+        // A broken setting is reported, never replaced silently.
+        assert!(matches!(
+            origin_setting(Err(NotUnicode(OsString::new())), BUILT_IN),
+            Err(NotUnicode(_))
+        ));
+        assert_eq!(origin_setting(Err(NotPresent), None), Err(NotPresent));
     }
 
     #[test]

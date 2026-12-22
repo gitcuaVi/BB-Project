@@ -17,6 +17,9 @@ x-core-api: &core-api
     SESSION_DRIVER: array
     CACHE_STORE: database
     LOG_LEVEL: info
+    # Studio trong repo này còn là 0.1.0; mặc định của Core API là 1.0.0 nên sẽ từ chối nó.
+    CORE_MINIMUM_STUDIO_VERSION: 0.1.0
+    CORE_PACKAGE_MINIMUM_STUDIO_VERSION: 0.1.0
     # Chỉ Caddy gọi được vào mạng nội bộ này.
     TRUSTED_PROXIES: REMOTE_ADDR
     CORE_PACKAGE_SIGNING_KEY_ID: ${CORE_PACKAGE_SIGNING_KEY_ID:-}

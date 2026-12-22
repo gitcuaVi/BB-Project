@@ -31,7 +31,7 @@ apps\studio\src-tauri\target\debug\live-quiz-studio.exe --simulator
 |---|---|---|
 | `LIVE_QUIZ_PACKAGE_TRUSTED_KEYS` | build | Khóa công khai mà Studio tin khi kiểm bộ câu hỏi |
 | `LIVE_QUIZ_CLOUD_ORIGIN` | chạy | Địa chỉ Cloud |
-| `LIVE_QUIZ_CLOUD_DEV_CA` | chạy | Chứng chỉ gốc của Caddy local. Chỉ bản debug đọc biến này; bản release không có đoạn mã đó |
+| `LIVE_QUIZ_CLOUD_DEV_CA` | chạy | Chứng chỉ gốc của Caddy local. Chỉ bản debug đọc biến này; bản chính thức xem [mục 5](#5-cài-studio-bản-chính-thức) |
 
 Lấy mã kích hoạt (dùng một lần) rồi nhập trong Studio:
 
@@ -75,6 +75,21 @@ $env:LIVE_QUIZ_LOCAL_ACTIVATION_CODE = pwsh infrastructure\local\new-activation-
 cargo test -p live-quiz-studio-runtime --test local_cloud -- --ignored
 ```
 
+## 5. Cài Studio bản chính thức
+
+Bản này mở từ Start menu và nối thẳng vào Cloud local, không cần đặt biến môi trường. Cần Node.js và Rust như bản debug, và Cloud local đã dựng ít nhất một lần.
+
+```powershell
+pwsh infrastructure\release\build-installer.ps1 -LocalCloud
+```
+
+Chạy installer mà script in ra ở cuối. Installer chưa ký số nên Windows có thể cảnh báo.
+
+- Muốn đọc chat YouTube thì đặt `LQS_YOUTUBE_CLIENT_ID` và `LQS_YOUTUBE_CLIENT_SECRET` trước khi build, vì bản chính thức không đọc hai biến này lúc chạy.
+- Địa chỉ, chứng chỉ và khóa của Cloud local nằm sẵn trong bản build. Đổi cổng, xóa `.env` hoặc xóa volume `caddy-data` thì phải build và cài lại.
+- Bản debug và bản chính thức dùng chung dữ liệu và thiết bị đã kích hoạt trên máy này.
+- Không gửi bản này cho người khác: Cloud của nó chỉ có trên máy bạn.
+
 ## Xem log
 
 ```powershell
@@ -90,8 +105,9 @@ Mỗi dòng là JSON. Lấy `request_id` trong body lỗi hoặc header `X-Reque
 
 ## Khi gặp lỗi
 
-- Studio không kết nối được Cloud: kiểm `LIVE_QUIZ_CLOUD_DEV_CA` trỏ tới file còn tồn tại và Studio là bản debug. Xóa volume `caddy-data` sẽ tạo CA mới, chạy lại `init.ps1` để xuất lại.
+- Studio không kết nối được Cloud: kiểm `LIVE_QUIZ_CLOUD_DEV_CA` trỏ tới file còn tồn tại (bản debug), hoặc bản chính thức được build với `-LocalCloud` sau lần tạo CA gần nhất. Xóa volume `caddy-data` sẽ tạo CA mới, chạy lại `init.ps1` để xuất lại.
 - `package_keys_unconfigured` hoặc `package_verification_failed`: `LIVE_QUIZ_PACKAGE_TRUSTED_KEYS` chưa đặt lúc build, hoặc `.env` đã tạo lại với khóa khác. Build lại Studio.
+- Studio báo cần cập nhật khi kích hoạt hoặc tải bộ câu hỏi: Cloud local dựng trước ngày 2026-12-22 đòi Studio từ 1.0.0, trong khi Studio hiện là 0.1.0. Chạy lại `init.ps1`, rồi phát hành lại từng bộ (`publish-sample-pack.ps1` hoặc `import-questions.ps1` với đúng file và tên cũ).
 - `init.ps1` báo còn volume nhưng thiếu `.env`: mật khẩu PostgreSQL nằm trong `.env` cũ. Khôi phục file đó, hoặc xóa volume nếu không cần dữ liệu.
 
 ## Tài liệu liên quan

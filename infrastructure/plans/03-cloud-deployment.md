@@ -11,11 +11,12 @@ Quyết định:
 - **TLS ở proxy phía trước.** Container chỉ nói HTTP. `TRUSTED_PROXIES` phải liệt kê IP/CIDR của proxy, nếu không rate limit đăng nhập và kích hoạt sẽ gộp mọi người dùng vào IP của proxy. Mặc định trống: `X-Forwarded-*` bị bỏ qua.
 - **Không chạy `config:cache` trong image** vì lệnh đó ghi secret từ biến môi trường ra đĩa.
 - **Không có queue worker**: Core API chưa có job nào. Vai trò nền duy nhất là `schedule:work` (retention). Chỉ chạy một scheduler.
-- **CA local chỉ có trong bản debug của Studio.** Studio dùng bộ CA công khai đóng sẵn (rustls), không đọc kho chứng chỉ Windows, nên CA cài vào Windows không có tác dụng. `LIVE_QUIZ_CLOUD_DEV_CA` thêm một CA khi `debug_assertions` bật; bản release không biên dịch đoạn này.
+- **Studio chỉ tin CA local khi Cloud ở localhost** ([ADR 0059](../../docs/decisions/0059-studio-built-in-local-cloud.md)). Studio dùng bộ CA công khai đóng sẵn (rustls), không đọc kho chứng chỉ Windows, nên CA cài vào Windows không có tác dụng. Bản debug đọc CA từ `LIVE_QUIZ_CLOUD_DEV_CA`; bản release chỉ có CA được đóng sẵn khi build với `-LocalCloud`.
 
 Kiểm ngày 2026-12-22:
 
 - Client Cloud thật của Studio kích hoạt, làm mới token, đồng bộ và cài bộ đã ký từ stack local. Thiếu CA thì kết nối bị từ chối.
+- Bản release build với `-LocalCloud`, mở không có biến môi trường, gọi được Cloud local. Lần thử này lộ ra rằng Cloud local từ chối Studio 0.1.0 (mặc định đòi 1.0.0); đã hạ mức tối thiểu trong `compose.yaml`.
 - Chạy trên PostgreSQL lộ ra lỗi: thêm câu hỏi hoặc đổi vị trí câu hỏi luôn trả 500 vì `count(*) … FOR UPDATE`. Đã đổi sang khóa dòng game pack, cùng khóa với Publisher. 120 test đạt trên cả SQLite và PostgreSQL 17.
 
 ## 16.03b — Sao lưu và khôi phục
