@@ -904,6 +904,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "live-quiz-dev-pack"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "fs2",
+ "live-quiz-persistence-sqlite",
+ "live-quiz-studio-runtime",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
 name = "live-quiz-domain"
 version = "0.1.0"
 dependencies = [

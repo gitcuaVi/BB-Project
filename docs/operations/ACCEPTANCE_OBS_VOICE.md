@@ -13,7 +13,7 @@ Làm theo thứ tự. **Phần A là cổng chặn:** nếu không có giọng `
 |---|---|
 | Bản Studio | `cargo build --manifest-path apps/studio/src-tauri/Cargo.toml` rồi chạy `apps\studio\src-tauri\target\debug\live-quiz-studio.exe --simulator`. Chế độ `--simulator` dùng dữ liệu riêng trong thư mục con `simulator`. |
 | Thư mục dữ liệu | `%LOCALAPPDATA%\com.livequizstudio.desktop\` (Simulator: thư mục con `simulator`). Nhật ký ở `logs\studio.log`. |
-| Bộ câu hỏi | Chọn một bộ đã cài trong hồ sơ Simulator (preflight cần). |
+| Bộ câu hỏi | Chọn một bộ đã cài trong hồ sơ Simulator (preflight cần). Không có Cloud thì cài bộ mẫu bằng `cargo run -p live-quiz-dev-pack` ([chạy local](./LOCAL_RUN.md)). |
 | OBS | Bản 28 trở lên (WebSocket v5 có sẵn). Đã kiểm Browser Source trên 31.1.2. |
 | Ghi kết quả | Điền bảng ở cuối tài liệu. Chụp ảnh hoặc ghi lại số đo ở các bước có chữ **[ghi]**. |
 
