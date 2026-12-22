@@ -38,12 +38,20 @@ Lệnh hỏi mật khẩu hai lần, không hiện ra màn hình; mật khẩu t
 
 Chưa có cách đổi hay đặt lại mật khẩu, nên hãy lưu mật khẩu trong trình quản lý mật khẩu.
 
+## Nhập câu hỏi từ CSV
+
+```powershell
+php artisan core:import-questions <file.csv> "Tên bộ" [--category="Nhóm"] [--delete-missing] [--dry-run]
+```
+
+Lệnh cập nhật bộ theo file rồi publish. Với Cloud trong Docker local, dùng script và xem cách soạn file ở [Chạy Cloud ở local](../../docs/operations/LOCAL_CLOUD.md#3-nhập-câu-hỏi-của-bạn).
+
 ## Bố cục
 
 | Thư mục | Vai trò |
 |---|---|
 | `app/Identity` | Role và scope, phát/xoay vòng/thu hồi token, activation code, device activation, audit log |
-| `app/Catalog` | Authoring bản nháp: quy tắc câu hỏi, display pattern, kiểm ảnh, position, preview trước publish |
+| `app/Catalog` | Authoring bản nháp: quy tắc câu hỏi, display pattern, kiểm ảnh, position, preview trước publish, nhập từ CSV |
 | `app/Publishing` | Version immutable, tính semver, JCS (RFC 8785), ký Ed25519, blob store theo SHA-256, rollback |
 | `app/Sync` | Change feed theo cursor, ack của device, deprecate/revoke chỉ tiến, Range cho resume download |
 | `app/Summaries` | Nhận session summary idempotent, quy tắc nhất quán số liệu, báo cáo admin, retention |

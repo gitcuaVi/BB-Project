@@ -39,7 +39,34 @@ Lấy mã kích hoạt (dùng một lần) rồi nhập trong Studio:
 pwsh infrastructure\local\new-activation-code.ps1
 ```
 
-## 3. Kiểm nhanh không cần mở Studio
+## 3. Nhập câu hỏi của bạn
+
+1. Chép `services\core-api\resources\question-import-template.csv` ra chỗ khác, mở bằng Excel, thay các câu mẫu bằng câu của bạn.
+2. Lưu bằng **CSV UTF-8 (Comma delimited)**. Loại "CSV" thường làm hỏng dấu tiếng Việt và sẽ bị từ chối.
+3. Nhập vào Cloud local:
+
+    ```powershell
+    pwsh infrastructure\local\import-questions.ps1 D:\cau-hoi.csv 'Tên bộ câu hỏi'
+    ```
+
+4. Trong Studio bấm **Đồng bộ catalog**, tải bộ rồi chọn bộ đó.
+
+| Cột | Cách điền | Bỏ trống |
+|---|---|---|
+| Câu hỏi | Tối đa 300 ký tự, không trùng nhau trong một file | Bắt buộc |
+| Đáp án | Chữ người xem phải gõ, số, hoặc A/B/C/D với câu trắc nghiệm | Bắt buộc |
+| Gợi ý | Chỉ cho đáp án chữ: mỗi ký tự một ô, ô ẩn là `_`, ví dụ `L_G____` | Không có gợi ý |
+| Loại | `chữ`, `trắc nghiệm`, `số` | `trắc nghiệm` nếu có lựa chọn, còn lại là `chữ` |
+| A, B, C, D | Các lựa chọn của câu trắc nghiệm, ít nhất hai | |
+| Giây | 3 đến 120 | 10 |
+| Điểm | 1 đến 10000 | 100 |
+| Độ khó | `dễ`, `thường`, `khó` | `thường` |
+| Chủ đề, Giải thích | Tối đa 80 và 300 ký tự | Không có |
+| Bật | `có`, `không` | `có` |
+
+Muốn sửa bộ, sửa file rồi chạy lại với cùng tên bộ. Script dừng nếu file thiếu câu đang có trong bộ; thêm `-DeleteMissing` để xóa các câu đó. `-DryRun` chỉ kiểm file, `-Category 'Tên nhóm'` đặt nhóm. File có lỗi thì script báo từng dòng và không đổi gì. Chưa nhập được câu hỏi có ảnh.
+
+## 4. Kiểm nhanh không cần mở Studio
 
 Test này dùng đúng client Cloud của Studio: kích hoạt, làm mới token, đồng bộ catalog, tải và kiểm chữ ký bộ câu hỏi.
 
