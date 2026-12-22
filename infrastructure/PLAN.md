@@ -29,14 +29,14 @@
 
 ### 16.03 — Cloud deployment
 
-- [ ] Container cho Laravel worker/web.
+- [x] Container cho Laravel worker/web. [16.03a](./plans/03-cloud-deployment.md)
 - [ ] PostgreSQL backup/restore.
 - [ ] S3 lifecycle và CDN.
 - [ ] TLS, secrets và environment separation.
 
 ### 16.04 — Observability/runbooks
 
-- [ ] Structured logs và correlation ID.
+- [x] Structured logs và correlation ID: Core API ghi JSON, `request_id` nối body lỗi, log ứng dụng và access log. Studio có `studio.log` riêng, chưa gắn `request_id` của Cloud.
 - [ ] Metrics/error tracking.
 - [ ] Runbook cloud, connector và OpenAI outage.
 - [ ] Support bundle parser.

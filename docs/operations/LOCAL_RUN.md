@@ -50,7 +50,7 @@ apps\studio\src-tauri\target\debug\live-quiz-studio.exe --simulator
 | Biến | Tác dụng |
 |---|---|
 | `LQS_TTS_VOICE` | Tên giọng Windows để đọc người thắng; `off` chỉ dùng chime. Không đặt thì Studio tự tìm giọng `vi-VN`. |
-| `LIVE_QUIZ_CLOUD_ORIGIN` | Địa chỉ Cloud (bắt buộc `https://`). Không cần cho chơi thử local. |
+| `LIVE_QUIZ_CLOUD_ORIGIN` | Địa chỉ Cloud (bắt buộc `https://`). Không cần cho chơi thử local; xem [Chạy Cloud ở local](./LOCAL_CLOUD.md). |
 | `LQS_YOUTUBE_CLIENT_ID`, `LQS_YOUTUBE_CLIENT_SECRET` | OAuth client YouTube, chỉ cần cho hồ sơ Live. |
 
 ## Khi gặp lỗi

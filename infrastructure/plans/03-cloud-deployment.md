@@ -1,0 +1,31 @@
+# 16.03 — Cloud deployment
+
+## 16.03a — Container và Cloud local
+
+- [x] Image Core API: một image cho web, scheduler và migrate; chạy bằng `www-data` ở cổng 8080, không chứa secret, dev dependency hay `.env` (target `production`).
+- [x] Stack local: PostgreSQL, Core API, scheduler, Caddy HTTPS. [Hướng dẫn](../../docs/operations/LOCAL_CLOUD.md)
+- [x] CI build image và chạy test Core API trên PostgreSQL.
+
+Quyết định:
+
+- **TLS ở proxy phía trước.** Container chỉ nói HTTP. `TRUSTED_PROXIES` phải liệt kê IP/CIDR của proxy, nếu không rate limit đăng nhập và kích hoạt sẽ gộp mọi người dùng vào IP của proxy. Mặc định trống: `X-Forwarded-*` bị bỏ qua.
+- **Không chạy `config:cache` trong image** vì lệnh đó ghi secret từ biến môi trường ra đĩa.
+- **Không có queue worker**: Core API chưa có job nào. Vai trò nền duy nhất là `schedule:work` (retention). Chỉ chạy một scheduler.
+- **CA local chỉ có trong bản debug của Studio.** Studio dùng bộ CA công khai đóng sẵn (rustls), không đọc kho chứng chỉ Windows, nên CA cài vào Windows không có tác dụng. `LIVE_QUIZ_CLOUD_DEV_CA` thêm một CA khi `debug_assertions` bật; bản release không biên dịch đoạn này.
+
+Kiểm ngày 2026-12-22:
+
+- Client Cloud thật của Studio kích hoạt, làm mới token, đồng bộ và cài bộ đã ký từ stack local. Thiếu CA thì kết nối bị từ chối.
+- Chạy trên PostgreSQL lộ ra lỗi: thêm câu hỏi hoặc đổi vị trí câu hỏi luôn trả 500 vì `count(*) … FOR UPDATE`. Đã đổi sang khóa dòng game pack, cùng khóa với Publisher. 120 test đạt trên cả SQLite và PostgreSQL 17.
+
+## Còn lại
+
+- [ ] S3 lifecycle và CDN: cần tài khoản cloud.
+- [ ] TLS, secret manager và tách môi trường production: cần chọn nơi triển khai.
+- [ ] Tạo tài khoản admin đầu tiên trên production: Core API chưa có lệnh hay endpoint cho việc này.
+
+## Tài liệu liên quan
+
+- [Kế hoạch hạ tầng](../PLAN.md)
+- [Core API](../../services/core-api/README.md)
+- [Chạy Cloud ở local](../../docs/operations/LOCAL_CLOUD.md)

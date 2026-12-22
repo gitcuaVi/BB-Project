@@ -23,3 +23,43 @@ jobs:
       - run: cp .env.example .env && php artisan key:generate
       # Pint, PHPStan level 8, feature test (response được kiểm bằng schema contract).
       - run: composer check
+
+  # Production dùng PostgreSQL; SQLite bỏ qua FOR UPDATE nên không thấy lỗi khóa.
+  core-api-postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U test" --health-interval 2s --health-timeout 3s --health-retries 30
+    defaults:
+      run:
+        working-directory: services/core-api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: pdo_pgsql, sodium
+          tools: composer:v2
+      - run: composer install --no-interaction --no-progress
+      - run: cp .env.example .env && php artisan key:generate
+      - run: php artisan test
+        env:
+          DB_CONNECTION: pgsql
+          DB_HOST: 127.0.0.1
+          DB_PORT: "5432"
+          DB_DATABASE: test
+          DB_USERNAME: test
+          DB_PASSWORD: test
+
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f services/core-api/Dockerfile --target production -t live-quiz-core-api .

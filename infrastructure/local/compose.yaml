@@ -1,0 +1,84 @@
+# Cloud chạy trên máy phát triển. Hướng dẫn: docs/operations/LOCAL_CLOUD.md
+# Chỉ mở cổng trên 127.0.0.1 vì tài khoản seed dùng mật khẩu công khai trong repo.
+name: live-quiz-cloud
+
+x-core-api: &core-api
+  image: live-quiz-core-api:local
+  environment: &core-api-env
+    APP_ENV: local
+    APP_DEBUG: "false"
+    APP_KEY: ${APP_KEY:?Chạy infrastructure/local/init.ps1 trước}
+    APP_URL: https://localhost:${CORE_HTTPS_PORT:-8443}
+    DB_CONNECTION: pgsql
+    DB_HOST: postgres
+    DB_DATABASE: live_quiz
+    DB_USERNAME: live_quiz
+    DB_PASSWORD: ${POSTGRES_PASSWORD:?Chạy infrastructure/local/init.ps1 trước}
+    SESSION_DRIVER: array
+    CACHE_STORE: database
+    LOG_LEVEL: info
+    # Chỉ Caddy gọi được vào mạng nội bộ này.
+    TRUSTED_PROXIES: REMOTE_ADDR
+    CORE_PACKAGE_SIGNING_KEY_ID: ${CORE_PACKAGE_SIGNING_KEY_ID:-}
+    CORE_PACKAGE_SIGNING_SEED: ${CORE_PACKAGE_SIGNING_SEED:-}
+  volumes:
+    - core-packages:/srv/services/core-api/storage/app/private
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: live_quiz
+      POSTGRES_USER: live_quiz
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Chạy infrastructure/local/init.ps1 trước}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U live_quiz -d live_quiz"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  migrate:
+    <<: *core-api
+    build:
+      context: ../..
+      dockerfile: services/core-api/Dockerfile
+      target: local
+    command: ["php", "artisan", "migrate", "--force"]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  core-api:
+    <<: *core-api
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8080/up') === false ? 1 : 0);"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  scheduler:
+    <<: *core-api
+    command: ["php", "artisan", "schedule:work"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "127.0.0.1:${CORE_HTTPS_PORT:-8443}:8443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on:
+      core-api: { condition: service_healthy }
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  core-packages:
+  caddy-data:

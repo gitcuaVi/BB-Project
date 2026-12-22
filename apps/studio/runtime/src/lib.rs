@@ -1,6 +1,7 @@
 //! Native Studio composition of the local Engine, SQLite, and loopback API.
 
 pub mod browser_source;
+mod cloud_http;
 pub mod device_activation;
 mod mode;
 pub mod obs_link;

@@ -9,6 +9,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -23,6 +24,17 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias(['auth.bearer' => AuthenticateBearer::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // Lỗi 4xx là câu trả lời bình thường cho client (token hết hạn, rate limit), không phải sự cố.
+        // Lỗi 5xx (ví dụ thiếu khóa ký) vẫn theo đường báo lỗi mặc định ở mức error.
+        $exceptions->report(function (CloudApiException $exception): bool {
+            if ($exception->errorCode->httpStatus() >= 500) {
+                return true;
+            }
+            Log::info($exception->errorCode->value);
+
+            return false;
+        });
+
         $isApi = fn (Request $request) => $request->is('v1/*');
 
         $exceptions->render(fn (CloudApiException $exception, Request $request) => $exception->toResponse($request));

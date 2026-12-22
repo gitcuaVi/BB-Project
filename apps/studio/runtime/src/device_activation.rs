@@ -127,10 +127,7 @@ impl DeviceActivationClient {
 
     fn for_origin(mut origin: Url) -> Result<Self, ActivationError> {
         origin.set_path(ACTIVATION_PATH);
-        let http = Client::builder()
-            .no_proxy()
-            .redirect(reqwest::redirect::Policy::none())
-            .retry(reqwest::retry::never())
+        let http = crate::cloud_http::client_builder()
             .connect_timeout(Duration::from_secs(5))
             .timeout(Duration::from_secs(15))
             .build()

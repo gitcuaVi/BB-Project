@@ -22,6 +22,10 @@ Test dùng SQLite in-memory (`phpunit.xml`). Production dùng PostgreSQL (`.env.
 
 Production cần chạy scheduler (`php artisan schedule:work` hoặc cron gọi `schedule:run` mỗi phút) để áp dụng retention của session summary.
 
+## Container
+
+`Dockerfile` build từ thư mục gốc repo. Target `production` chạy HTTP ở cổng 8080, sau một TLS proxy; đặt `TRUSTED_PROXIES` thành IP/CIDR của proxy đó để rate limit thấy IP thật. Chạy `php artisan migrate --force` một lần trước khi đổi bản và đúng một tiến trình `php artisan schedule:work`. Chạy cả cụm trên máy: [Chạy Cloud ở local](../../docs/operations/LOCAL_CLOUD.md).
+
 ## Bố cục
 
 | Thư mục | Vai trò |

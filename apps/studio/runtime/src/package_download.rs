@@ -108,10 +108,7 @@ impl PackageDownloadClient {
     }
 
     fn for_origin(origin: Url) -> Result<Self, DownloadError> {
-        let http = Client::builder()
-            .no_proxy()
-            .redirect(reqwest::redirect::Policy::none())
-            .retry(reqwest::retry::never())
+        let http = crate::cloud_http::client_builder()
             .connect_timeout(Duration::from_secs(5))
             .read_timeout(Duration::from_secs(15))
             .timeout(Duration::from_secs(300))

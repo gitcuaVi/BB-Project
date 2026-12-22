@@ -1,0 +1,13 @@
+# Chỉ gửi đúng phần image cần; mọi thứ khác (kể cả .env) không vào build context.
+*
+!contracts/json-schema
+!services/core-api
+services/core-api/.env*
+services/core-api/.phpunit.result.cache
+services/core-api/vendor
+services/core-api/tests
+services/core-api/bootstrap/cache/*.php
+services/core-api/storage/logs/*.log
+services/core-api/storage/app/private/*
+services/core-api/storage/framework/cache/data/*
+services/core-api/database/*.sqlite*

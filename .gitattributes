@@ -1,3 +1,8 @@
 # Migration journal compares embedded SQL byte-for-byte on every platform.
 /crates/persistence-sqlite/migrations/*.sql text eol=lf
 /crates/persistence-sqlite/tests/fixtures/*.sql text eol=lf
+
+# Mounted into or executed inside Linux containers.
+*.sh text eol=lf
+/services/core-api/docker/* text eol=lf
+/infrastructure/local/Caddyfile text eol=lf
