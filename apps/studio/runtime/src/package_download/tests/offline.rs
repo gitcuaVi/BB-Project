@@ -160,3 +160,158 @@ async fn submit(client: &Client, runtime: &StudioRuntime, command: &Value) -> Te
         .error_for_status()?;
     Ok(serde_json::from_str(&response.text().await?)?)
 }
+
+/// 15.02e on the Studio side: a newer version of the same game pack fails to download halfway.
+/// The older cached version, the selection and a session already pinned to it all stay usable,
+/// during the failure and after a restart.
+#[tokio::test]
+async fn a_failed_download_of_a_newer_version_keeps_the_pinned_older_one_playable() -> TestResult {
+    let fixture = Fixture::load()?;
+    let old = fixture.published.clone();
+    // A newer version that only exists in the catalog: its manifest never arrives whole.
+    let newer_manifest = b"{\"newer\":\"manifest that the Cloud stops sending halfway\"}".to_vec();
+    let newer = PublishedPackage {
+        package_id: "pkg-household-objects-1.5.0".to_owned(),
+        game_pack_version: "1.5.0".to_owned(),
+        manifest_sha256: crate::package_verification::sha256_hex(&newer_manifest),
+        manifest_size_bytes: u64::try_from(newer_manifest.len())?,
+        ..old.clone()
+    };
+    let old_manifest = fixture.manifest.clone();
+    let (old_id, old_tag) = (old.package_id.clone(), etag(&old.manifest_sha256));
+    let newer_tag = etag(&newer.manifest_sha256);
+    let half = newer_manifest[..newer_manifest.len() / 2].to_vec();
+    let files: BTreeMap<_, _> = fixture
+        .files
+        .values()
+        .map(|bytes| {
+            (
+                crate::package_verification::sha256_hex(bytes),
+                bytes.clone(),
+            )
+        })
+        .collect();
+    let router = Router::new()
+        .route(
+            "/v1/packages/{id}/manifest",
+            get(move |RoutePath(id): RoutePath<String>| async move {
+                if id == old_id {
+                    ([(header::ETAG, old_tag)], old_manifest)
+                } else {
+                    ([(header::ETAG, newer_tag)], half)
+                }
+            }),
+        )
+        .route(
+            "/v1/packages/{id}/files/{sha}",
+            get(
+                move |RoutePath((_id, sha)): RoutePath<(String, String)>| async move {
+                    let bytes = files.get(&sha).cloned().unwrap_or_default();
+                    (StatusCode::OK, [(header::ETAG, etag(&sha))], bytes)
+                },
+            ),
+        );
+    let cloud = serve(router).await?;
+    let origin = cloud.origin.origin().ascii_serialization();
+    let client = PackageDownloadClient::for_origin(cloud.origin.clone())?;
+    let directory = tempfile::tempdir()?;
+    let database_path = directory.path().join("local.sqlite");
+    for package in [&old, &newer] {
+        let cursor = format!("published-{}", package.game_pack_version);
+        let previous = (package.package_id == newer.package_id)
+            .then(|| format!("published-{}", old.game_pack_version));
+        LocalDatabase::open(&database_path)?.commit_catalog_page(CatalogCommit {
+            source: CatalogSource {
+                origin: &origin,
+                device_id: credentials()?.device_id(),
+            },
+            expected_cursor: previous.as_deref(),
+            next_cursor: &cursor,
+            changes: &[CatalogChange {
+                package_id: &package.package_id,
+                game_pack_id: &package.game_pack_id,
+                game_pack_version: &package.game_pack_version,
+                action: CatalogAction::Published {
+                    sha256: &package.manifest_sha256,
+                    size_bytes: package.manifest_size_bytes,
+                    minimum_studio_version: &package.minimum_studio_version,
+                },
+            }],
+        })?;
+    }
+    let installed = client
+        .install_catalog_package(credentials()?, fixture.install_request(directory.path())?)
+        .await?;
+    assert_eq!(installed.cache, CachePackageOutcome::Cached);
+
+    let overlay_dist = directory.path().join("overlay");
+    std::fs::create_dir(&overlay_dist)?;
+    std::fs::write(
+        overlay_dist.join("index.html"),
+        live_quiz_local_api::OVERLAY_CSP,
+    )?;
+    let config = || RuntimeConfig {
+        data_dir: directory.path().to_owned(),
+        overlay_dist: overlay_dist.clone(),
+        preferred_port: None,
+        voice: crate::VoiceSelection::ClipsOnly,
+    };
+    let mut runtime = StudioRuntime::start(config()).await?;
+    let selection = runtime.select_pack(&old.package_id)?;
+    runtime.update_preflight(PreflightReport {
+        connector: CheckStatus::Passed,
+        voice: VoiceAvailability::FallbackOnly,
+        ..runtime.preflight()
+    });
+    let local = Client::builder()
+        .no_proxy()
+        .timeout(Duration::from_secs(5))
+        .build()?;
+    let start = command(
+        "pinned-session",
+        "start_session",
+        json!({"game_pack_id": selection.game_pack_id, "game_pack_version": selection.version}),
+    );
+    assert_eq!(
+        submit(&local, &runtime, &start).await?["outcome"],
+        "accepted"
+    );
+
+    // The newer version is fetched while the session runs, and its manifest is cut short.
+    let mut newer_request = fixture.install_request(directory.path())?;
+    newer_request.package_id = newer.package_id.clone();
+    assert!(matches!(
+        client
+            .install_catalog_package(credentials()?, newer_request)
+            .await,
+        Err(InstallError::Download(_))
+    ));
+
+    // Nothing about the older version moved: still listed, still selected, still playable.
+    let picker = runtime.pack_picker_page(None)?;
+    assert_eq!(picker.selected.as_ref(), Some(&selection));
+    assert!(
+        picker
+            .packs
+            .iter()
+            .all(|pack| pack.package_id != newer.package_id)
+    );
+    assert_eq!(runtime.preflight().game_pack, CheckStatus::Passed);
+    let mut prepare = command("pinned-round", "prepare_round", json!({}));
+    prepare["session_id"] = json!("pinned-session");
+    assert_eq!(
+        submit(&local, &runtime, &prepare).await?["outcome"],
+        "accepted"
+    );
+    runtime.shutdown().await?;
+    drop(cloud);
+
+    let (engine, _) = SessionEngine::restore(LocalDatabase::open(&database_path)?)?;
+    let session = engine
+        .session_view()
+        .ok_or("pinned session missing after restart")?;
+    assert_eq!(session.game_pack.package_id().as_str(), old.package_id);
+    assert_eq!(session.game_pack.version().as_str(), old.game_pack_version);
+    assert_eq!(session.round_sequence.get(), 1);
+    Ok(())
+}
