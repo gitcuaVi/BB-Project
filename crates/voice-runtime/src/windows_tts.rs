@@ -45,6 +45,7 @@ pub struct InstalledVoice {
     pub name: String,
 }
 
+#[cfg(windows)]
 const MAX_VOICE_LIST_BYTES: usize = 64 * 1024;
 const VIETNAMESE_CULTURE: &str = "vi-VN";
 
@@ -81,6 +82,7 @@ impl WindowsTts {
     }
 }
 
+#[cfg(any(windows, test))]
 fn parse_voices(output: &str) -> Result<Vec<InstalledVoice>, SynthesisError> {
     output
         .lines()
