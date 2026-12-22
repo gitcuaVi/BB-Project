@@ -185,7 +185,7 @@ async fn overlay_follows_a_full_round_and_reconnect_replays_missing_deltas() -> 
     harness
         .command(command("close-1", "close_round", Some("session-1"), target))
         .await?;
-    harness.clock.advance(16_000);
+    harness.expire_announcement().await?;
     harness
         .until_accepted("complete", |id| {
             command(id, "complete_session", Some("session-1"), json!({}))

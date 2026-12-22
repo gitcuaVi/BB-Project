@@ -124,7 +124,7 @@ async fn comments_are_deduplicated_windowed_and_scored_by_the_engine() -> TestRe
     let late = comment("late", "viewer-3", "LIGHTER");
     let (status, _) = outcome(&harness, &late).await?;
     assert_eq!(status, "rejected");
-    harness.clock.advance(16_000);
+    harness.expire_announcement().await?;
     harness
         .until_accepted("complete", |id| {
             command(id, "complete_session", Some("session-1"), json!({}))

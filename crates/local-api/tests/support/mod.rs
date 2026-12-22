@@ -24,6 +24,8 @@ use tokio::{
 pub type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
 
 const START_UTC: u64 = 1_794_657_600_000;
+/// Dài hơn voice timeout 15 giây của `RoundTiming::standard`.
+const ANNOUNCEMENT_EXPIRY_MS: u64 = 16_000;
 
 #[derive(Default)]
 pub struct ManualClock {
@@ -257,6 +259,21 @@ impl Harness {
             tokio::time::sleep(Duration::from_millis(5)).await;
         }
         Err(format!("{prefix} never accepted").into())
+    }
+
+    /// Để giai đoạn công bố của vòng hết hạn. Hạn tính từ lượt poll đưa vòng vào announcing,
+    /// nên phải thấy state đó trước khi tua clock; tua sớm thì hạn dời theo và không bao giờ tới.
+    pub async fn expire_announcement(&self) -> TestResult {
+        let controls = NativeRoundControl::new(self.runtime.handle());
+        for _ in 0..400 {
+            let status = controls.status().await?.ok_or("no session")?;
+            if serde_json::to_value(status.round_state)? == "announcing" {
+                self.clock.advance(ANNOUNCEMENT_EXPIRY_MS);
+                return Ok(());
+            }
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+        Err("the round never reached announcing".into())
     }
 
     pub async fn shutdown(self) -> TestResult<SessionEngine<LocalDatabase>> {

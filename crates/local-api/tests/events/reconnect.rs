@@ -103,7 +103,7 @@ async fn connector_resume_replays_uncommitted_page_without_double_scoring() -> T
     harness
         .command(command("close-1", "close_round", Some("session-1"), target))
         .await?;
-    harness.clock.advance(16_000);
+    harness.expire_announcement().await?;
     harness
         .until_accepted("complete", |id| {
             command(id, "complete_session", Some("session-1"), json!({}))

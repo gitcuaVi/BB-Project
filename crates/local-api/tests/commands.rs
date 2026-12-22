@@ -150,7 +150,7 @@ async fn session_and_round_commands_follow_contract_with_duplicates_and_error_co
     assert_eq!(replay["error"]["code"], "voice_unavailable");
     assert_eq!(replay["error"]["category"], "unavailable");
     // Scoring → announcing → voice timeout (15 giây) → showing_result, rồi mới complete được.
-    harness.clock.advance(16_000);
+    harness.expire_announcement().await?;
     let completed = harness
         .until_accepted("complete", |id| {
             command(id, "complete_session", Some("session-1"), json!({}))

@@ -44,7 +44,7 @@ async fn finish_session(harness: Harness) -> TestResult<SessionEngine<LocalDatab
             json!({"round_id": "round-1"}),
         ))
         .await?;
-    harness.clock.advance(16_000);
+    harness.expire_announcement().await?;
     harness
         .until_accepted("complete", |id| {
             command(id, "complete_session", Some("session-1"), json!({}))
