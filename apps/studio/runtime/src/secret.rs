@@ -12,10 +12,13 @@ const OPENAI_MAX_LEN: usize = 256;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SecretKind {
+    // snake_case would split brand names (`open_ai_api_key`); the shell sends `storage_name`.
+    #[serde(rename = "openai_api_key")]
     OpenAiApiKey,
     /// Written only by the native YouTube connection flow (09.01b), never typed in the UI.
     YoutubeRefreshToken,
     /// Password of the OBS WebSocket server (11.05). Typed once, never shown again.
+    #[serde(rename = "obs_websocket_password")]
     ObsWebSocketPassword,
 }
 
@@ -164,6 +167,18 @@ mod tests {
     type TestResult = Result<(), Box<dyn Error>>;
     const KEY: &str = "sk-proj-abcdefghijklmnopqrstuvwxyz0123456789";
     const KIND: SecretKind = SecretKind::OpenAiApiKey;
+
+    #[test]
+    fn the_shell_and_the_store_use_the_same_name_for_each_secret() -> TestResult {
+        for kind in SecretKind::ALL {
+            let wire = serde_json::to_value(kind)?;
+            assert_eq!(wire, kind.storage_name());
+            assert_eq!(serde_json::from_value::<SecretKind>(wire)?, kind);
+        }
+        let shell = include_str!("../../shell/secrets.js");
+        assert!(shell.contains(&format!("const KIND = \"{}\";", KIND.storage_name())));
+        Ok(())
+    }
 
     #[derive(Default)]
     struct MemoryStore {
