@@ -44,7 +44,8 @@ npm --prefix $overlay ci
 npm --prefix $overlay run build
 npm --prefix $studio ci
 Push-Location $studio
-try { npx tauri build -- --locked } finally { Pop-Location }
+# Không gọi qua npx: npx.ps1 do npm tự sinh làm mất dấu "--", nên --locked không tới được Cargo.
+try { node node_modules/@tauri-apps/cli/tauri.js build -- --locked } finally { Pop-Location }
 
 if ((git -C $repoRoot rev-parse HEAD) -ne $commit) { throw 'HEAD đã đổi trong lúc build; build lại từ một commit cố định.' }
 $installer = Get-ChildItem $bundle -Filter '*-setup.exe' | Select-Object -First 1

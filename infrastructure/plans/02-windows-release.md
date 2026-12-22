@@ -20,6 +20,7 @@ Kết quả nằm ở `apps/studio/src-tauri/target/release/bundle/nsis/`: insta
 Quyết định:
 
 - **Tauri CLI ghim trong `apps/studio/package.json`.** Shell vẫn là HTML/JS thuần; package này chỉ để bản build lặp lại được.
+- **Script gọi Tauri CLI bằng `node`**, không qua `npx`. Sau `npm install -g npm`, bản `npx.ps1` tự sinh làm mất dấu `--` và `--locked` không tới được Cargo (gặp với npm 11.21.3).
 - **Script từ chối build** khi working tree có thay đổi, khi thiếu khóa tin cậy, hoặc khi HEAD đổi giữa chừng. `-AllowDirty` chỉ để thử script.
 - **Cài theo người dùng** (`currentUser`) nên không cần admin. Dữ liệu ở `%LOCALAPPDATA%\com.livequizstudio.desktop` nằm ngoài thư mục cài.
 - **WebView2** tải lúc cài nếu máy chưa có (`downloadBootstrapper`), nên lần cài đầu trên máy đó cần mạng.
