@@ -18,7 +18,16 @@ Kiểm ngày 2026-12-22:
 - Client Cloud thật của Studio kích hoạt, làm mới token, đồng bộ và cài bộ đã ký từ stack local. Thiếu CA thì kết nối bị từ chối.
 - Chạy trên PostgreSQL lộ ra lỗi: thêm câu hỏi hoặc đổi vị trí câu hỏi luôn trả 500 vì `count(*) … FOR UPDATE`. Đã đổi sang khóa dòng game pack, cùng khóa với Publisher. 120 test đạt trên cả SQLite và PostgreSQL 17.
 
+## 16.03b — Sao lưu và khôi phục
+
+- [x] `backup.sh`, `restore.sh`, `verify.sh`, `drill.sh` trong `infrastructure/backup/`. [Hướng dẫn](../../docs/operations/CLOUD_BACKUP.md)
+- [x] Test script trên PostgreSQL dùng một lần (`test.sh`), chạy trong CI.
+
+Quyết định: khôi phục chỉ ghi vào chỗ trống để không thể ghi đè hệ thống đang chạy; database được dump trước file vì file chỉ được thêm; secret không nằm trong bản sao lưu. Đã diễn tập ngày 2026-12-22 trên stack local: 2 user, 1 version và 2 file khôi phục đủ.
+
 ## Còn lại
+
+- [ ] Lịch sao lưu, thời hạn giữ và nơi lưu mã hóa: cần chọn nơi triển khai.
 
 - [ ] S3 lifecycle và CDN: cần tài khoản cloud.
 - [ ] TLS, secret manager và tách môi trường production: cần chọn nơi triển khai.

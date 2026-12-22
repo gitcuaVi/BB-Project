@@ -1,0 +1,19 @@
+name: infrastructure
+
+on:
+  push:
+    paths: ["infrastructure/backup/**", ".github/workflows/infrastructure.yml"]
+  pull_request:
+    paths: ["infrastructure/backup/**", ".github/workflows/infrastructure.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  backup-scripts:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: docker run --rm -v "$PWD/infrastructure/backup:/scripts:ro" postgres:17-alpine sh /scripts/test.sh

@@ -78,6 +78,25 @@ services:
       core-api: { condition: service_healthy }
     restart: unless-stopped
 
+  # docker compose run --rm backup /scripts/backup.sh
+  backup:
+    image: postgres:17-alpine
+    profiles: [tools]
+    entrypoint: ["sh"]
+    environment:
+      PGHOST: postgres
+      PGUSER: live_quiz
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Chạy infrastructure/local/init.ps1 trước}
+      PGDATABASE: live_quiz
+      BACKUP_DIR: /backups
+      PACKAGE_DIR: /packages
+    volumes:
+      - ../backup:/scripts:ro
+      - ./backups:/backups
+      - core-packages:/packages:ro
+    depends_on:
+      postgres: { condition: service_healthy }
+
 volumes:
   postgres-data:
   core-packages:

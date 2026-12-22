@@ -30,7 +30,7 @@
 ### 16.03 — Cloud deployment
 
 - [x] Container cho Laravel worker/web. [16.03a](./plans/03-cloud-deployment.md)
-- [ ] PostgreSQL backup/restore.
+- [x] PostgreSQL backup/restore. [16.03b](./plans/03-cloud-deployment.md)
 - [ ] S3 lifecycle và CDN.
 - [ ] TLS, secrets và environment separation.
 
