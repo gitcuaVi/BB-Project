@@ -5,7 +5,7 @@ import { parseStreamMessage } from "../src/contract/validate.ts";
 import { OverlayRoot } from "../src/components/OverlayRoot.tsx";
 import { patternCells } from "../src/components/DisplayPattern.tsx";
 import type { FrameClock } from "../src/components/TimerBar.tsx";
-import { STAGE_HEIGHT, STAGE_WIDTH, stageScale } from "../src/layout/stage.ts";
+import { SAFE_AREA_PRESETS, STAGE_HEIGHT, STAGE_WIDTH, resolveSafeArea, stageScale } from "../src/layout/stage.ts";
 import { type GameView, applyStreamMessage, initialOverlayState } from "../src/sync/overlayState.ts";
 import { snapshotFixtures, validSnapshot } from "./fixtures.ts";
 
@@ -135,6 +135,24 @@ describe("layout helpers", () => {
     expect(stageScale(STAGE_WIDTH, STAGE_HEIGHT)).toBe(1);
     expect(stageScale(720, 1280)).toBeCloseTo(2 / 3);
     expect(stageScale(1920, 1080)).toBeCloseTo(1080 / 1920);
+  });
+
+  it("keeps the single-platform safe area presets", () => {
+    expect(resolveSafeArea(null)).toEqual(SAFE_AREA_PRESETS.tiktok);
+    expect(resolveSafeArea("youtube")).toEqual(SAFE_AREA_PRESETS.youtube);
+    expect(resolveSafeArea("none")).toEqual(SAFE_AREA_PRESETS.none);
+  });
+
+  it("takes the largest edge of every platform that is live at once", () => {
+    expect(resolveSafeArea("youtube,tiktok")).toEqual({ top: 240, bottom: 420, side: 48 });
+    expect(resolveSafeArea(" youtube , none ")).toEqual(SAFE_AREA_PRESETS.youtube);
+    expect(resolveSafeArea("youtube,youtube")).toEqual(SAFE_AREA_PRESETS.youtube);
+  });
+
+  it("falls back to the default preset instead of shrinking on a typo", () => {
+    for (const bad of ["", "youtub", "youtube,", "youtube,facebook", "__proto__", "constructor"]) {
+      expect(resolveSafeArea(bad), bad).toEqual(SAFE_AREA_PRESETS.tiktok);
+    }
   });
 
   it("splits display patterns into grapheme cells", () => {

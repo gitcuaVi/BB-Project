@@ -14,8 +14,35 @@ export const SAFE_AREA_PRESETS = {
 
 export type SafeAreaPreset = keyof typeof SAFE_AREA_PRESETS;
 
-export function parseSafeAreaPreset(value: string | null): SafeAreaPreset {
-  return value === "youtube" || value === "none" || value === "tiktok" ? value : "tiktok";
+export interface SafeArea {
+  readonly top: number;
+  readonly bottom: number;
+  readonly side: number;
+}
+
+const DEFAULT_PRESET: SafeAreaPreset = "tiktok";
+
+function isPreset(value: string): value is SafeAreaPreset {
+  return Object.hasOwn(SAFE_AREA_PRESETS, value);
+}
+
+/**
+ * Vùng an toàn hợp nhất khi live đồng thời nhiều nền tảng (ADR 0055): `?safe_area=youtube,tiktok`
+ * lấy cạnh lớn nhất của từng nền tảng, nên nội dung không bị UI của nền tảng nào che. Một tên
+ * không hợp lệ làm cả giá trị rơi về preset mặc định, để lỗi gõ không lặng lẽ thu nhỏ vùng an toàn.
+ */
+export function resolveSafeArea(value: string | null): SafeArea {
+  const names = value === null ? [] : value.split(",").map((name) => name.trim());
+  if (names.length === 0 || names.length > 8 || !names.every(isPreset)) {
+    return SAFE_AREA_PRESETS[DEFAULT_PRESET];
+  }
+  return names
+    .map((name): SafeArea => SAFE_AREA_PRESETS[name])
+    .reduce((combined, next): SafeArea => ({
+      top: Math.max(combined.top, next.top),
+      bottom: Math.max(combined.bottom, next.bottom),
+      side: Math.max(combined.side, next.side),
+    }));
 }
 
 /** Hệ số scale giữ tỉ lệ để canvas vừa khít viewport. */

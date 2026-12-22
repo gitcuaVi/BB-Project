@@ -50,7 +50,7 @@ Test tích hợp `crates/local-api/tests/multi_source.rs` chạy Engine và SQLi
 
 ## Chưa làm sau 08.05
 
-- Safe area hợp nhất cho Overlay khi live nhiều nền tảng.
+- [x] Safe area hợp nhất cho Overlay khi live nhiều nền tảng (2026-12-22): `?safe_area=youtube,tiktok` lấy cạnh lớn nhất ([07.01](../../../apps/overlay/plans/01-layout.md)).
 
 ## Tài liệu liên quan
 

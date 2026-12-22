@@ -19,6 +19,7 @@
     - `youtube`: 120 / 240 / 48 px.
     - `none`: 48 px mọi phía.
     - Toàn bộ nội dung nằm trong padding của safe area.
+    - **Nhiều nền tảng cùng lúc** (2026-12-22, [ADR 0055](../../../docs/decisions/0055-multi-platform-sessions.md)): liệt kê cách nhau bởi dấu phẩy, ví dụ `?safe_area=youtube,tiktok`. Mỗi cạnh lấy giá trị lớn nhất của các nền tảng đã liệt kê (`youtube,tiktok` → 240 / 420 / 48 px). Một tên sai làm cả giá trị rơi về `tiktok`, để lỗi gõ không lặng lẽ thu nhỏ vùng an toàn. Hàm `resolveSafeArea` trong `src/layout/stage.ts`.
 - Grid 6 vùng theo kế hoạch tổng mục 6.5: header, question, timer, chat, leaderboard, gifts. Chat và leaderboard được điền ở 07.04, effect ở 07.05.
 - Theme token trong `src/styles/theme.css` (màu, bo góc, thời lượng animation). Component không hard-code màu. Có `prefers-reduced-motion`.
 - Font stack Segoe UI → Noto Sans → Helvetica Neue → Arial, đều có đủ glyph tiếng Việt.

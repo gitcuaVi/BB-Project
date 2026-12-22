@@ -6,7 +6,7 @@ import { type PlaybackCommand, type PlaybackState, initialPlaybackState, observe
 import { OverlayRoot } from "./components/OverlayRoot.tsx";
 import type { EffectView } from "./contract/types.ts";
 import { type EffectSchedule, admitEffects, emptySchedule, nextExpiryMs, pruneEffects } from "./effects/effectScheduler.ts";
-import { SAFE_AREA_PRESETS, STAGE_HEIGHT, STAGE_WIDTH, parseSafeAreaPreset, stageScale } from "./layout/stage.ts";
+import { STAGE_HEIGHT, STAGE_WIDTH, resolveSafeArea, stageScale } from "./layout/stage.ts";
 import { type ConnectionStatus, OverlayConnection, browserSocket, overlayPreviewToken, overlaySocketUrl } from "./sync/connection.ts";
 import type { GameView, VoiceObservation } from "./sync/overlayState.ts";
 
@@ -122,7 +122,7 @@ export function App() {
   });
 
   const url = overlaySocketUrl(window.location);
-  const safeArea = SAFE_AREA_PRESETS[parseSafeAreaPreset(new URLSearchParams(window.location.search).get("safe_area"))];
+  const safeArea = resolveSafeArea(new URLSearchParams(window.location.search).get("safe_area"));
 
   useEffect(() => {
     if (url === null) return;
