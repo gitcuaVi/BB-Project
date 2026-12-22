@@ -23,7 +23,7 @@ Laravel control plane quản lý tài khoản, thiết bị, kho nội dung, pub
 
 ## Kiểm chứng
 
-- `composer check`: 170 test, Pint và PHPStan level 8 đạt.
+- `composer check`: 178 test, Pint và PHPStan level 8 đạt.
 - Test database dùng SQLite in-memory, gồm rollback/reapply migration entitlement; CI chạy lại cả bộ trên PostgreSQL 17. Client Cloud của Studio đã chạy với Core API thật ở [Cloud local](../../infrastructure/plans/03-cloud-deployment.md). Kiểm thử nhiều request đồng thời trên PostgreSQL còn thuộc kiểm thử hệ thống.
 - Contracts: 856 test, validator PHP khớp 305 fixture trên 39 schema. SDK TypeScript: 83 test, generated types đồng bộ; không có breaking change.
 

@@ -90,6 +90,14 @@ Chạy installer mà script in ra ở cuối. Installer chưa ký số nên Wind
 - Bản debug và bản chính thức dùng chung dữ liệu và thiết bị đã kích hoạt trên máy này.
 - Không gửi bản này cho người khác: Cloud của nó chỉ có trên máy bạn.
 
+## Quên mật khẩu tài khoản
+
+```powershell
+docker compose -f infrastructure\local\compose.yaml exec core-api php artisan core:reset-password ten@example.com
+```
+
+Dùng cho tài khoản bạn tự tạo. Đừng đổi mật khẩu của `admin@example.test` và `streamer@example.test`: `publish-sample-pack.ps1` và `new-activation-code.ps1` đăng nhập bằng mật khẩu mẫu của hai tài khoản này.
+
 ## Xem log
 
 ```powershell

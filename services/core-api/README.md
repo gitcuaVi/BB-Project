@@ -36,7 +36,15 @@ docker compose exec core-api php artisan core:create-admin ten@example.com --nam
 
 Lệnh hỏi mật khẩu hai lần, không hiện ra màn hình; mật khẩu từ 12 ký tự, tối đa 72 byte (giới hạn của bcrypt). Không truyền mật khẩu bằng đối số vì nó sẽ nằm lại trong lịch sử shell. Email đã có tài khoản thì lệnh dừng, không đổi quyền hay mật khẩu. Mỗi lần tạo ghi audit `admin_created`.
 
-Chưa có cách đổi hay đặt lại mật khẩu, nên hãy lưu mật khẩu trong trình quản lý mật khẩu.
+## Đặt lại mật khẩu
+
+Khi quên mật khẩu, chạy trong container web:
+
+```powershell
+docker compose exec core-api php artisan core:reset-password ten@example.com
+```
+
+Lệnh hỏi mật khẩu mới hai lần, theo cùng quy tắc như lúc tạo admin. Đặt lại xong, mọi phiên đăng nhập cũ của tài khoản hết hiệu lực; vai trò giữ nguyên. Thiết bị Studio đã kích hoạt vẫn hoạt động vì không dùng mật khẩu: nếu nghi tài khoản bị lộ, hãy thu hồi các thiết bị lạ. Mỗi lần đặt lại ghi audit `password_reset`. API chưa có đường để người dùng tự đổi mật khẩu.
 
 ## Nhập câu hỏi từ CSV
 

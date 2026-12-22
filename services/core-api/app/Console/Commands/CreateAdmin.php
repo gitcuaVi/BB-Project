@@ -14,15 +14,11 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Tạo tài khoản admin từ máy chủ, dùng cho admin đầu tiên vì API không có đường tự đăng ký.
- * Mật khẩu chỉ nhập qua prompt ẩn: đối số dòng lệnh sẽ nằm lại trong shell history và danh sách
- * tiến trình. Không nâng quyền hay đổi mật khẩu tài khoản đã có.
+ * Không nâng quyền hay đổi mật khẩu tài khoản đã có; đặt lại mật khẩu bằng core:reset-password.
  */
 final class CreateAdmin extends Command
 {
-    private const MIN_PASSWORD_CHARACTERS = 12;
-
-    /** bcrypt chỉ dùng 72 byte đầu; dài hơn sẽ bị cắt âm thầm. */
-    private const MAX_PASSWORD_BYTES = 72;
+    use AsksForNewPassword;
 
     private const MAX_NAME_CHARACTERS = 255;
 
@@ -34,13 +30,10 @@ final class CreateAdmin extends Command
 
     public function handle(ContractValidator $contracts, AuditLogger $audit): int
     {
-        if (! $this->input->isInteractive()) {
-            $this->error('Lệnh cần hỏi mật khẩu, không dùng được với --no-interaction.');
-
+        if (! $this->canAskForPassword()) {
             return self::INVALID;
         }
-        // Cùng cách chuẩn hóa với đăng nhập, nếu không tài khoản tạo xong sẽ không đăng nhập được.
-        $email = mb_strtolower(trim((string) $this->argument('email')));
+        $email = $this->normalizedEmail();
         $name = trim((string) $this->option('name'));
         if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
             $this->error('Email không hợp lệ.');
@@ -56,22 +49,8 @@ final class CreateAdmin extends Command
             return $this->emailTaken();
         }
 
-        $password = (string) $this->secret('Mật khẩu', false);
-        $problem = $this->passwordProblem($password);
-        if ($problem !== null) {
-            $this->error($problem);
-
-            return self::INVALID;
-        }
-        if (! hash_equals($password, (string) $this->secret('Nhập lại mật khẩu', false))) {
-            $this->error('Hai lần nhập mật khẩu không khớp.');
-
-            return self::INVALID;
-        }
-        $login = (object) ['schema_version' => 1, 'email' => $email, 'password' => $password];
-        if ($contracts->errorFor('user-login-request', $login) !== null) {
-            $this->error('Email hoặc mật khẩu không dùng được với API đăng nhập.');
-
+        $password = $this->askForNewPassword($contracts, $email);
+        if ($password === null) {
             return self::INVALID;
         }
 
@@ -88,16 +67,6 @@ final class CreateAdmin extends Command
         $this->info("Đã tạo admin {$user->id}.");
 
         return self::SUCCESS;
-    }
-
-    private function passwordProblem(string $password): ?string
-    {
-        return match (true) {
-            ! mb_check_encoding($password, 'UTF-8') => 'Mật khẩu không phải UTF-8 hợp lệ.',
-            mb_strlen($password) < self::MIN_PASSWORD_CHARACTERS => 'Mật khẩu phải có ít nhất '.self::MIN_PASSWORD_CHARACTERS.' ký tự.',
-            strlen($password) > self::MAX_PASSWORD_BYTES => 'Mật khẩu không được dài quá '.self::MAX_PASSWORD_BYTES.' byte.',
-            default => null,
-        };
     }
 
     private function emailTaken(): int

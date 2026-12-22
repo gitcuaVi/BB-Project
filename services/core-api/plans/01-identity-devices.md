@@ -43,6 +43,7 @@
     - "Device revoked không sync mới được": route giả lập sync trả `device_revoked`/`invalid_token`, refresh trả `device_revoked`.
     - "Least privilege": editor bị `insufficient_scope` khi quản lý thiết bị; device token không gọi được API tài khoản.
 - **Admin đầu tiên:** `php artisan core:create-admin` (bổ sung cho 16.03). Chỉ người có quyền chạy lệnh trên máy chủ mới tạo được; mật khẩu nhập qua prompt ẩn, tài khoản và audit ghi cùng transaction, không nâng quyền tài khoản đã có.
+- **Đặt lại mật khẩu:** `php artisan core:reset-password`, cùng cách hỏi mật khẩu với lệnh tạo admin. Đổi mật khẩu, thu hồi mọi token người dùng và audit nằm trong một transaction. Thiết bị Studio không bị thu hồi; lệnh báo số thiết bị còn hoạt động.
 - **Lưu ý môi trường:** PHP trên máy chưa bật `pdo_sqlite`/`pdo_pgsql`. Có thể bật theo từng lệnh bằng `PHP_INI_SCAN_DIR=dev` (`dev/php-extensions.ini`), không sửa `php.ini`.
 
 ## Tài liệu liên quan
