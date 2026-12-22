@@ -57,6 +57,8 @@ services:
       interval: 2s
       timeout: 3s
       retries: 30
+    # Docker khởi động lại thì Core API tự bật; thiếu dòng này nó bật mà không có database.
+    restart: unless-stopped
 
   migrate:
     <<: *core-api

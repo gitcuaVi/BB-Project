@@ -14,7 +14,7 @@ pwsh infrastructure\local\init.ps1
 pwsh infrastructure\local\publish-sample-pack.ps1
 ```
 
-`init.ps1` build image, tạo secret ngẫu nhiên trong `infrastructure/local/.env` (không commit), chạy PostgreSQL, Core API, scheduler, Caddy (HTTPS) và [sao lưu mỗi ngày](./CLOUD_BACKUP.md#sao-lưu-tự-động-mỗi-ngày), rồi nạp hai tài khoản mẫu `admin@example.test` và `streamer@example.test`. Chạy lại không làm mất dữ liệu hay đổi secret.
+`init.ps1` build image, tạo secret ngẫu nhiên trong `infrastructure/local/.env` (không commit), chạy PostgreSQL, Core API, scheduler, Caddy (HTTPS) và [sao lưu mỗi ngày](./CLOUD_BACKUP.md#sao-lưu-tự-động-mỗi-ngày), rồi nạp hai tài khoản mẫu `admin@example.test` và `streamer@example.test`. Chạy lại không làm mất dữ liệu hay đổi secret. Sau khi khởi động lại máy hoặc Docker Desktop, Cloud tự chạy lại (trừ khi bạn đã `down`); bản dựng trước ngày 2026-12-22 cần chạy lại `init.ps1` một lần để PostgreSQL cũng tự bật.
 
 Cuối cùng script in ba biến môi trường cho Studio. Cổng chỉ mở ở `127.0.0.1` vì tài khoản mẫu dùng mật khẩu công khai trong repo; không đưa stack này ra mạng.
 
@@ -88,6 +88,8 @@ Chạy installer mà script in ra ở cuối. Installer chưa ký số nên Wind
 - Muốn đọc chat YouTube thì đặt `LQS_YOUTUBE_CLIENT_ID` và `LQS_YOUTUBE_CLIENT_SECRET` trước khi build, vì bản chính thức không đọc hai biến này lúc chạy.
 - Địa chỉ, chứng chỉ và khóa của Cloud local nằm sẵn trong bản build. Đổi cổng, xóa `.env` hoặc xóa volume `caddy-data` thì phải build và cài lại.
 - Bản debug và bản chính thức dùng chung dữ liệu và thiết bị đã kích hoạt trên máy này.
+- Đóng cửa sổ không thoát Studio. Windows thường giấu biểu tượng của nó sau mũi tên **^** cạnh đồng hồ; bấm chuột phải vào đó để chọn **Thoát Studio**.
+- Chơi thử không cần YouTube: thoát Studio rồi chạy `& "$env:LOCALAPPDATA\Live Quiz Studio\live-quiz-studio.exe" --simulator`. Hồ sơ Simulator dùng chung kích hoạt nhưng phải tải và chọn bộ câu hỏi riêng. Khi không có OBS phát tiếng, mỗi vòng chờ giọng đọc tối đa 15 giây; bấm **Hủy giọng đọc** để đi tiếp ngay.
 - Không gửi bản này cho người khác: Cloud của nó chỉ có trên máy bạn.
 
 ## Quên mật khẩu tài khoản
