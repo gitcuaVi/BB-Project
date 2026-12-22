@@ -29,7 +29,7 @@ async function runWindow(invoke) {
   const windowListeners = new Map();
   const window = {
     __TAURI__: { core: { invoke } },
-    confirm: () => true,
+    confirm: async () => true,
     addEventListener: (event, callback) => windowListeners.set(event, callback),
   };
   globalThis.window = window;
@@ -122,11 +122,11 @@ test("disconnect needs confirmation and tells whether Google confirmed the revoc
     calls.push(command);
     return command === "disconnect_youtube" ? reports.shift() : status(true);
   });
-  window.confirm = () => false;
+  window.confirm = async () => false;
   await click("disconnect");
   assert.deepEqual(calls, ["youtube_status"]);
 
-  window.confirm = () => true;
+  window.confirm = async () => true;
   await click("disconnect");
   assert.match(element("feedback").textContent, /chưa xác nhận được với Google/);
   assert.equal(element("status").textContent, "Chưa kết nối kênh YouTube.");

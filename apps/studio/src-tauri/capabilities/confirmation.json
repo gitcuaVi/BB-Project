@@ -1,0 +1,6 @@
+{
+  "identifier": "confirmation",
+  "description": "Ask the user to confirm an action that cannot be undone, from the main Studio window. window.confirm runs through this command.",
+  "windows": ["main"],
+  "permissions": ["dialog:allow-message"]
+}

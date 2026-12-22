@@ -55,7 +55,7 @@ async function submit(event) {
 
 async function revokeKey() {
   if (busy || configured !== true) return;
-  if (!window.confirm("Thu hồi khóa OpenAI đã lưu trên máy này?")) return;
+  if ((await window.confirm("Thu hồi khóa OpenAI đã lưu trên máy này?")) !== true || busy) return;
   await perform(() => invoke("revoke_secret", { kind: KIND }));
 }
 

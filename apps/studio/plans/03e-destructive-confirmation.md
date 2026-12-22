@@ -5,7 +5,9 @@
 
 Hai hành động làm mất dữ liệu phiên là **Bỏ qua vòng** (loại các câu trả lời chưa chấm) và **Kết thúc phiên thử** (đóng phiên Simulator đang mở). Cả hai hỏi bằng hộp xác nhận trước khi gửi lệnh và không đổi trạng thái khi người dùng từ chối. Phiên live không có thao tác kết thúc trong Studio ở thời điểm này; khi thêm, thao tác đó phải theo cùng quy tắc.
 
-Các thao tác không phá hủy không hỏi lại: chuẩn bị, bắt đầu, đóng nhận đáp án, đọc lại, hủy giọng và dừng giọng khẩn cấp. Dừng khẩn cấp phải tác động ngay và có thể bật lại bằng revision guard của 05.05. Hộp xác nhận chặn luồng giao diện nên không thể có click thứ hai trong lúc chờ; sau khi đồng ý, cờ `busy` của 08.03b chặn click lặp.
+Các thao tác không phá hủy không hỏi lại: chuẩn bị, bắt đầu, đóng nhận đáp án, đọc lại, hủy giọng và dừng giọng khẩn cấp. Dừng khẩn cấp phải tác động ngay và có thể bật lại bằng revision guard của 05.05. Hộp thoại thuộc cửa sổ Studio nên cửa sổ không nhận click hay phím tắt trong lúc chờ. Sau khi đồng ý, cờ `busy` của 08.03b chặn click lặp, và lệnh dùng cursor lấy trước khi hỏi nên Engine từ chối nếu vòng đã đổi trong lúc đó.
+
+**Sửa ngày 2026-12-22:** trong app thật, `tauri-plugin-dialog` thay `window.confirm` bằng hàm bất đồng bộ gọi lệnh `message`. Shell không `await` và cửa sổ chưa có quyền gọi lệnh này, nên cả năm nút cần xác nhận (kể cả thu hồi khóa OpenAI, ngắt YouTube và khôi phục cài đặt) chạy ngay mà không hỏi. Giờ mọi chỗ đều `await` và chỉ chạy khi kết quả đúng là `true`; capability `confirmation` cấp riêng `dialog:allow-message` cho cửa sổ chính. [confirmation.test.mjs](../tests/confirmation.test.mjs) giữ hai điều kiện đó, và các test cũ giả lập `confirm` bất đồng bộ như app thật.
 
 Bài kiểm [round-control.test.mjs](../tests/round-control.test.mjs) xác nhận từ chối bỏ qua vòng không gửi lệnh. Bài kiểm [simulator-session.test.mjs](../tests/simulator-session.test.mjs) xác nhận từ chối không đóng phiên thử, còn đồng ý đóng đúng một lần.
 

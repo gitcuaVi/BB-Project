@@ -13,7 +13,7 @@ async function runWindow(invoke) {
   }]));
   const window = new EventTarget();
   window.__TAURI__ = { core: { invoke } };
-  window.confirm = () => true;
+  window.confirm = async () => true;
   globalThis.window = window;
   globalThis.document = { querySelector: (selector) => elements.get(selector.slice("#simulator-".length)) };
   await import(`data:text/javascript;base64,${script.toString("base64")}#${sequence++}`);
@@ -45,10 +45,10 @@ test("starts the selected pack and confirms ending the exact open test session",
   assert.equal(element("start").hidden, true);
   assert.equal(element("abort").hidden, false);
   assert.equal(element("round").hidden, false);
-  window.confirm = () => false;
+  window.confirm = async () => false;
   await element("abort").listeners.get("click")();
   assert.deepEqual(calls, ["simulator_session_status", "start_simulator_session"]);
-  window.confirm = () => true;
+  window.confirm = async () => true;
   await element("abort").listeners.get("click")();
   assert.equal(element("start").hidden, false);
   assert.equal(element("abort").hidden, true);

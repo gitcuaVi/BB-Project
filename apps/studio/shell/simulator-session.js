@@ -90,9 +90,11 @@ function refresh() {
 }
 
 start.addEventListener("click", () => handle("start_simulator_session"));
-abort.addEventListener("click", () => {
-  if (busy || sessionId === null || !window.confirm("Kết thúc phiên thử đang mở?")) return;
-  return handle("abort_simulator_session", { sessionId });
+abort.addEventListener("click", async () => {
+  if (busy || sessionId === null) return;
+  const openSession = sessionId;
+  if ((await window.confirm("Kết thúc phiên thử đang mở?")) !== true) return;
+  await handle("abort_simulator_session", { sessionId: openSession });
 });
 round.addEventListener("submit", (event) => {
   event.preventDefault();

@@ -44,7 +44,7 @@ async function run(call, onDone) {
   }
 }
 
-function perform(call, message = "Cài đặt đã được lưu trên máy này.") {
+function perform(call, message) {
   return run(call, (view) => {
     render(view);
     status.textContent = message;
@@ -60,7 +60,7 @@ exportButton.addEventListener("click", async () => {
 
 reset.addEventListener("click", async () => {
   if (busy) return;
-  if (!window.confirm("Khôi phục âm lượng và thời gian lưu giữ về mặc định? Khóa API, kích hoạt thiết bị và bộ câu hỏi đã chọn được giữ nguyên.")) return;
+  if ((await window.confirm("Khôi phục âm lượng và thời gian lưu giữ về mặc định? Khóa API, kích hoạt thiết bị và bộ câu hỏi đã chọn được giữ nguyên.")) !== true || busy) return;
   await perform(() => invoke("reset_public_settings"), "Đã khôi phục cài đặt mặc định.");
 });
 
@@ -77,7 +77,7 @@ form.addEventListener("submit", async (event) => {
     audioVolumePercent: values.audio_volume_percent,
     rawCommentRetentionHours: values.raw_comment_retention_hours,
     completedSessionRetentionHours: values.completed_session_retention_hours,
-  }));
+  }), "Đã lưu cài đặt.");
 });
 
-await perform(() => invoke("public_settings"));
+await perform(() => invoke("public_settings"), "Đang dùng cài đặt lưu trên máy này.");

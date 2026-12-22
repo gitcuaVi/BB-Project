@@ -20,7 +20,7 @@ async function runWindow(invoke) {
     "#secret-openai-value": "value", "#secret-openai-save": "save",
     "#secret-openai-revoke": "revoke", "#secret-feedback": "feedback" };
   globalThis.document = { querySelector: (selector) => elements.get(selectors[selector]) };
-  const window = { __TAURI__: { core: { invoke } }, confirm: () => true };
+  const window = { __TAURI__: { core: { invoke } }, confirm: async () => true };
   globalThis.window = window;
   await import(`data:text/javascript;base64,${script.toString("base64")}#${sequence++}`);
   const element = (id) => elements.get(id);
@@ -71,10 +71,10 @@ test("revoke needs confirmation and runs once", async () => {
     return command === "revoke_secret" ? state(false) : state(true);
   });
   assert.equal(element("revoke").disabled, false);
-  window.confirm = () => false;
+  window.confirm = async () => false;
   await element("revoke").listeners.get("click")();
   assert.deepEqual(calls, ["secret_status"]);
-  window.confirm = () => true;
+  window.confirm = async () => true;
   await element("revoke").listeners.get("click")();
   assert.deepEqual(calls, ["secret_status", "revoke_secret"]);
   assert.equal(element("status").textContent, "Chưa cấu hình khóa OpenAI.");

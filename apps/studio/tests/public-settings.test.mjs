@@ -15,7 +15,7 @@ async function runWindow(invoke) {
     addEventListener(event, callback) { this.listeners.set(event, callback); },
   }]));
   globalThis.document = { querySelector: (selector) => elements.get(ids[selector]) };
-  const window = { __TAURI__: { core: { invoke } }, confirm: () => true };
+  const window = { __TAURI__: { core: { invoke } }, confirm: async () => true };
   globalThis.window = window;
   await import(`data:text/javascript;base64,${script.toString("base64")}#${sequence++}`);
   const element = (id) => elements.get(id);
@@ -33,6 +33,7 @@ test("shows stored values and saves camelCase numbers once", async () => {
   });
   assert.equal(element("volume").value, "100");
   assert.equal(element("session").value, "720");
+  assert.equal(element("status").textContent, "Đang dùng cài đặt lưu trên máy này.");
   element("volume").value = "35";
   const pending = submit();
   await submit();
@@ -44,7 +45,7 @@ test("shows stored values and saves camelCase numbers once", async () => {
   await pending;
   assert.equal(element("volume").value, "35");
   assert.equal(element("save").disabled, false);
-  assert.match(element("status").textContent, /đã được lưu/);
+  assert.equal(element("status").textContent, "Đã lưu cài đặt.");
 });
 
 test("rejects non-integer input locally and reports a native rejection safely", async () => {
@@ -93,10 +94,10 @@ test("reset needs confirmation and renders the defaults Engine returns", async (
     calls.push(command);
     return command === "public_settings" ? { ...stored, audio_volume_percent: 10 } : stored;
   });
-  window.confirm = () => false;
+  window.confirm = async () => false;
   await click("reset");
   assert.deepEqual(calls, ["public_settings"]);
-  window.confirm = () => true;
+  window.confirm = async () => true;
   await click("reset");
   assert.deepEqual(calls, ["public_settings", "reset_public_settings"]);
   assert.equal(element("volume").value, "100");
