@@ -37,6 +37,8 @@ tokio = { workspace = true, features = ["io-util", "test-util"] }
 [target.'cfg(windows)'.dev-dependencies]
 # Test OBS 15.02b/15.03a đo RAM và tắt tiến trình trình duyệt của OBS; không vào runtime.
 sysinfo.workspace = true
+# Soak OBS 15.03a đo tải GPU và VRAM; không vào runtime.
+wmi.workspace = true
 
 [lints]
 workspace = true

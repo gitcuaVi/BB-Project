@@ -6,6 +6,7 @@
 - [x] Nghiệm thu với lượt chạy đủ bốn giờ.
 - [x] Ghi bộ nhớ riêng của `obs64.exe` và các tiến trình `obs-browser-page.exe` ở mỗi lần kiểm.
 - [x] Tắt OBS và xóa bản sao tạm sau mỗi lượt, kể cả khi test thất bại.
+- [x] Đo tải GPU và VRAM liên tục giữa hai lần kiểm, tách phần của OBS và chương trình khác dùng nhiều nhất.
 
 Build Overlay production trước khi chạy. Trên Windows desktop, lệnh mặc định chạy tối thiểu 14.400 giây với một lần kiểm mỗi 60 giây.
 
@@ -14,7 +15,7 @@ $env:LQS_TEST_OBS_ROOT = 'C:/Program Files/obs-studio'
 cargo test -p live-quiz-local-api --test obs_voice obs_browser_source_soak --locked -- --ignored --nocapture
 ```
 
-Đặt `LQS_TEST_OBS_SOAK_SECONDS` và `LQS_TEST_OBS_SOAK_INTERVAL_SECONDS` để chạy kiểm tra ngắn. Mỗi dòng `OBS soak probe=` xác nhận một phiên đã hoàn tất. Kết quả bốn giờ cần dòng `OBS soak complete` ghi ít nhất 14.400 giây và kết quả test đạt. Thống kê RAM và khung hình là dữ liệu quan sát, tách khỏi điều kiện kiểm hình, mixer và ACK.
+Đặt `LQS_TEST_OBS_SOAK_SECONDS` và `LQS_TEST_OBS_SOAK_INTERVAL_SECONDS` để chạy kiểm tra ngắn. Mỗi dòng `OBS soak probe=` xác nhận một phiên đã hoàn tất. Kết quả bốn giờ cần dòng `OBS soak complete` ghi ít nhất 14.400 giây và kết quả test đạt. Thống kê RAM, GPU và khung hình là dữ liệu quan sát, tách khỏi điều kiện kiểm hình, mixer và ACK.
 
 Các số RAM trên mỗi dòng, tính bằng MB:
 
@@ -28,6 +29,19 @@ Các số RAM trên mỗi dòng, tính bằng MB:
 | `browser_processes` | Số tiến trình `obs-browser-page.exe`. |
 
 Để tìm rò rỉ, theo dõi các số bộ nhớ riêng. Test chỉ đo OBS do chính nó mở và báo lỗi nếu không đọc được số nào.
+
+Tải GPU được lấy mẫu mỗi giây từ bộ đếm của Windows. Mỗi dòng tóm tắt các mẫu kể từ lần kiểm trước. "Tải" là phần trăm thời gian bận của engine bận nhất trong từng mẫu, giống cách Task Manager hiển thị.
+
+| Trường | Ý nghĩa |
+|---|---|
+| `gpu_avg_percent` | Tải trung bình của mọi chương trình cộng lại. |
+| `gpu_avg_obs_percent` | Phần trung bình của `obs64.exe` và các tiến trình `obs-browser-page.exe` của nó. |
+| `gpu_peak_percent` | Mẫu cao nhất. |
+| `gpu_peak_obs_percent` | Phần của OBS trong mẫu cao nhất. |
+| `gpu_peak_other`, `gpu_peak_other_percent` | Chương trình ngoài OBS dùng nhiều nhất trong mẫu cao nhất, và phần của nó. |
+| `gpu_memory_mb` | VRAM đang dùng của cả card, mức cao nhất. |
+
+Khi `render_skipped_frames` tăng, xem các số `gpu_peak_*` cùng dòng: `gpu_peak_percent` gần 100 mà phần của OBS nhỏ nghĩa là chương trình khác đang chiếm GPU. Một mẫu đọc lỗi chỉ được in ra rồi đo tiếp; test chỉ báo lỗi khi từ lần kiểm trước không có mẫu nào và chờ thêm 20 giây vẫn không có. Log có tên chương trình đang chạy trên máy, nên xem lại trước khi gửi cho người khác. Trong lượt 40 giây chạy song song hai bản, phần đo GPU tốn thêm khoảng 0,3% CPU của máy 24 luồng và không làm đổi RAM của OBS.
 
 Khi xong, kể cả lúc thất bại, test tắt OBS cùng các tiến trình `obs-browser-page.exe` của nó rồi xóa bản sao OBS trong `%TEMP%\lqs-obs-*`. Renderer có thể sống thêm khoảng 5 giây sau khi OBS bị tắt và khóa các file đó, nên phải tắt riêng. Nếu vẫn không xóa được, test báo lỗi kèm đường dẫn.
 
@@ -59,7 +73,7 @@ Lượt 4 giờ ngày 23/12/2026 là lượt đầu tiên dùng phần đo mới
 | Tất cả `obs-browser-page.exe` | 132,6 | 136,5 | 140,3 | 140,7 |
 | `obs64.exe` | 122,6 | 123,8 | 123,8 | 123,8 |
 
-OBS bỏ qua 492 khung hình, so với 5 ở hai lượt trước. Toàn bộ rơi vào 22 phút đầu, gần như tất cả từ phút 13 đến 22; từ đó đến hết lượt không tăng thêm. Máy đang được dùng cho việc khác trong lúc chạy. Nguyên nhân chưa xác minh: tải CPU đo mỗi phút chỉ khớp với lần tăng cuối (100% ở phút 21), còn tải GPU không được ghi.
+OBS bỏ qua 492 khung hình, so với 5 ở hai lượt trước. Toàn bộ rơi vào 22 phút đầu, gần như tất cả từ phút 13 đến 22; từ đó đến hết lượt không tăng thêm. Máy đang được dùng cho việc khác trong lúc chạy. Nguyên nhân chưa xác minh: tải CPU đo mỗi phút chỉ khớp với lần tăng cuối (100% ở phút 21), còn tải GPU khi đó chưa được ghi. Harness đo GPU từ sau lượt này; lượt 4 giờ chưa được chạy lại với phần đo đó.
 
 ## Tài liệu liên quan
 

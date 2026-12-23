@@ -38,6 +38,8 @@ ring = { version = "0.17", default-features = false }
 getrandom = { version = "0.3", features = ["std"] }
 # Đo RAM của OBS và tắt tiến trình Chromium còn sót trong test 15.02b/15.03a; chỉ là dev-dependency trên Windows vì workspace cấm unsafe.
 sysinfo = { version = "0.38.4", default-features = false, features = ["system"] }
+# Đọc bộ đếm GPU của Windows trong soak OBS 15.03a; chỉ là dev-dependency trên Windows vì workspace cấm unsafe.
+wmi = { version = "0.18.4", default-features = false }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

@@ -88,6 +88,7 @@ async fn probe_until_done(
         harness,
     } = run;
     let database = rusqlite::Connection::open(directory.join("local.sqlite"))?;
+    let mut gpu = gpu::GpuMonitor::start(process.id())?;
     let started = Instant::now();
     let deadline = started + duration;
     let mut checked = 0;
@@ -97,8 +98,9 @@ async fn probe_until_done(
         check_session(harness, obs, &database, checked).await?;
         let stats = obs.request("GetStats", json!({})).await?;
         let memory = memory::ObsMemory::measure(process.id())?;
+        let gpu = gpu.usage().await?;
         println!(
-            "OBS soak probe={checked} elapsed_s={} obs_memory_mb={} render_skipped_frames={} {memory}",
+            "OBS soak probe={checked} elapsed_s={} obs_memory_mb={} render_skipped_frames={} {memory} {gpu}",
             started.elapsed().as_secs(),
             stats["memoryUsage"],
             stats["renderSkippedFrames"],

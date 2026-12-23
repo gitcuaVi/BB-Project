@@ -2,6 +2,8 @@
 #![cfg(windows)]
 #[path = "obs_voice/diagnostics.rs"]
 mod diagnostics;
+#[path = "obs_voice/gpu.rs"]
+mod gpu;
 #[path = "obs_voice/memory.rs"]
 mod memory;
 #[path = "obs_voice/portable.rs"]
