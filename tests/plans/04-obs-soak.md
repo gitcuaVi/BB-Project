@@ -48,7 +48,18 @@ Lượt tăng tốc 20 phút cùng ngày chạy 1.190 phiên liên tiếp, bỏ 
 | Tất cả `obs-browser-page.exe` | 149,1 MB | 151,8 MB |
 | `obs64.exe` | 122,0 MB | 121,8 MB |
 
-Số của lượt này do script ngoài lấy mỗi 5 giây, trước khi harness có phần đo. Một lượt 45 giây sau đó cho thấy hai cách đo lệch nhau không quá 0,2 MB. Lượt 4 giờ chưa được chạy lại với phần đo mới.
+Số của lượt này do script ngoài lấy mỗi 5 giây, trước khi harness có phần đo. Một lượt 45 giây sau đó cho thấy hai cách đo lệch nhau không quá 0,2 MB.
+
+Lượt 4 giờ ngày 23/12/2026 là lượt đầu tiên dùng phần đo mới, với OBS Studio 31.1.2 và Browser Source 1080×1920. Cả 241 lần kiểm đều đạt và không để lại thư mục tạm nào. Bộ nhớ riêng tăng trong khoảng hai giờ đầu rồi đi ngang (trung bình theo giờ, MB):
+
+| Tiến trình | Giờ 1 | Giờ 2 | Giờ 3 | Giờ 4 |
+|---|---|---|---|---|
+| Trang Overlay (renderer) | 42,0 | 45,0 | 46,3 | 46,4 |
+| GPU | 68,7 | 69,5 | 71,2 | 71,3 |
+| Tất cả `obs-browser-page.exe` | 132,6 | 136,5 | 140,3 | 140,7 |
+| `obs64.exe` | 122,6 | 123,8 | 123,8 | 123,8 |
+
+OBS bỏ qua 492 khung hình, so với 5 ở hai lượt trước. Toàn bộ rơi vào 22 phút đầu, gần như tất cả từ phút 13 đến 22; từ đó đến hết lượt không tăng thêm. Máy đang được dùng cho việc khác trong lúc chạy. Nguyên nhân chưa xác minh: tải CPU đo mỗi phút chỉ khớp với lần tăng cuối (100% ở phút 21), còn tải GPU không được ghi.
 
 ## Tài liệu liên quan
 
