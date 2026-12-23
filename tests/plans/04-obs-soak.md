@@ -73,7 +73,22 @@ Lượt 4 giờ ngày 23/12/2026 là lượt đầu tiên dùng phần đo mới
 | Tất cả `obs-browser-page.exe` | 132,6 | 136,5 | 140,3 | 140,7 |
 | `obs64.exe` | 122,6 | 123,8 | 123,8 | 123,8 |
 
-OBS bỏ qua 492 khung hình, so với 5 ở hai lượt trước. Toàn bộ rơi vào 22 phút đầu, gần như tất cả từ phút 13 đến 22; từ đó đến hết lượt không tăng thêm. Máy đang được dùng cho việc khác trong lúc chạy. Nguyên nhân chưa xác minh: tải CPU đo mỗi phút chỉ khớp với lần tăng cuối (100% ở phút 21), còn tải GPU khi đó chưa được ghi. Harness đo GPU từ sau lượt này; lượt 4 giờ chưa được chạy lại với phần đo đó.
+OBS bỏ qua 492 khung hình, so với 5 ở hai lượt trước. Toàn bộ rơi vào 22 phút đầu, gần như tất cả từ phút 13 đến 22; từ đó đến hết lượt không tăng thêm. Máy đang được dùng cho việc khác trong lúc chạy. Nguyên nhân chưa xác minh: tải CPU đo mỗi phút chỉ khớp với lần tăng cuối (100% ở phút 21), còn tải GPU khi đó chưa được ghi. Harness đo GPU từ sau lượt này.
+
+Lượt 4 giờ từ tối 23/12 đến rạng sáng 24/12/2026 là lượt đầu tiên có đo GPU, cùng phiên bản OBS và kích thước Browser Source, trên card Quadro K600. Cả 241 lần kiểm đều đạt, OBS không bỏ qua khung hình nào và không để lại thư mục tạm. Trung bình theo giờ:
+
+| Số đo | Giờ 1 | Giờ 2 | Giờ 3 | Giờ 4 |
+|---|---|---|---|---|
+| Trang Overlay (renderer), MB | 42,4 | 46,0 | 46,1 | 46,1 |
+| Tất cả `obs-browser-page.exe`, MB | 141,1 | 137,2 | 139,9 | 140,4 |
+| `obs64.exe`, MB | 120,7 | 121,6 | 121,2 | 121,2 |
+| Tải GPU của mọi chương trình, % | 20,8 | 20,9 | 25,9 | 18,4 |
+| Tải GPU của OBS, % | 4,5 | 5,6 | 7,4 | 9,1 |
+| VRAM của cả card, MB | 807 | 881 | 872 | 896 |
+
+Bộ nhớ riêng đi ngang từ giờ thứ hai. Tải GPU của OBS tăng theo giờ nhưng không phải tăng dần: số này nhảy qua lại giữa mức khoảng 4–5% và khoảng 9%, tải của chương trình khác thường đổi cùng lúc, và 80 phút cuối đứng ở khoảng 9%. Có thể do card đổi xung nhịp; harness không đo xung nhịp nên chưa xác minh.
+
+Mẫu GPU cao nhất là 72,4%, trong đó 60,4 điểm thuộc một chương trình khác và 3,2 điểm thuộc OBS; lúc đó không mất khung hình. VRAM cao nhất là 954 MB. Lượt này không lặp lại hiện tượng bỏ qua 492 khung hình, nên nguyên nhân vẫn chưa xác minh.
 
 ## Tài liệu liên quan
 
