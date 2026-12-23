@@ -35,7 +35,7 @@ jsonschema.workspace = true
 tokio = { workspace = true, features = ["io-util", "test-util"] }
 
 [target.'cfg(windows)'.dev-dependencies]
-# Soak test 15.03a đo RAM của OBS và Browser Source; không vào runtime.
+# Test OBS 15.02b/15.03a đo RAM và tắt tiến trình trình duyệt của OBS; không vào runtime.
 sysinfo.workspace = true
 
 [lints]

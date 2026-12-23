@@ -4,22 +4,24 @@
 mod diagnostics;
 #[path = "obs_voice/memory.rs"]
 mod memory;
+#[path = "obs_voice/portable.rs"]
+mod portable;
 #[path = "obs_voice/soak.rs"]
 mod soak;
 mod support;
 
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use futures_util::{SinkExt, StreamExt};
+use live_quiz_game_engine::SessionEngine;
 use live_quiz_local_api::OverlayAssets;
+use live_quiz_persistence_sqlite::LocalDatabase;
 use live_quiz_voice_runtime::{BreakerPolicy, ClipLibrary, FallbackSynthesizer};
+use portable::{PortableObs, copy_directory};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{
-    fs,
     net::TcpListener,
-    os::windows::process::CommandExt,
     path::{Path, PathBuf},
-    process::{Child, Command, Stdio},
     sync::Arc,
     time::Duration,
 };
@@ -32,84 +34,6 @@ use tokio_tungstenite::{MaybeTlsStream, WebSocketStream, connect_async, tungsten
 
 const INPUT: &str = "LQS Overlay Smoke";
 const AUDIBLE_PEAK: f64 = 0.01;
-
-struct PortableObs(Child);
-impl Drop for PortableObs {
-    fn drop(&mut self) {
-        if matches!(self.0.try_wait(), Ok(None)) {
-            let _ = self.0.kill();
-            let _ = self.0.wait();
-        }
-    }
-}
-
-fn copy_directory(source: &Path, destination: &Path) -> std::io::Result<()> {
-    fs::create_dir_all(destination)?;
-    for entry in fs::read_dir(source)? {
-        let entry = entry?;
-        let target = destination.join(entry.file_name());
-        let kind = entry.file_type()?;
-        if kind.is_dir() {
-            copy_directory(&entry.path(), &target)?;
-        } else if kind.is_file() {
-            fs::copy(entry.path(), target)?;
-        }
-    }
-    Ok(())
-}
-
-fn launch(
-    installation: &Path,
-    portable: &Path,
-    port: u16,
-    password: &str,
-) -> TestResult<PortableObs> {
-    for directory in ["bin", "data", "obs-plugins"] {
-        copy_directory(&installation.join(directory), &portable.join(directory))?;
-    }
-    let config = portable.join("config/obs-studio");
-    let websocket = config.join("plugin_config/obs-websocket");
-    fs::create_dir_all(&websocket)?;
-    fs::write(
-        websocket.join("config.json"),
-        serde_json::to_vec(&json!({
-            "first_load":false,"server_enabled":true,"server_port":port,"alerts_enabled":false,
-            "auth_required":true,"server_password":password
-        }))?,
-    )?;
-    for ini in ["global.ini", "user.ini"] {
-        fs::write(config.join(ini), "[General]\nFirstRun=false\n")?;
-    }
-    let scenes = config.join("basic/scenes");
-    fs::create_dir_all(&scenes)?;
-    fs::write(
-        scenes.join("Smoke.json"),
-        serde_json::to_vec(&json!({
-            "name":"Smoke","current_scene":"Scene","current_program_scene":"Scene",
-            "scene_order":[{"name":"Scene"}],
-            "sources":[{"name":"Scene","id":"scene","versioned_id":"scene","settings":{"items":[]}}]
-        }))?,
-    )?;
-    let bin = portable.join("bin/64bit");
-    Ok(PortableObs(
-        Command::new(bin.join("obs64.exe"))
-            .current_dir(&bin)
-            .args([
-                "--portable",
-                "--multi",
-                "--disable-updater",
-                "--only-bundled-plugins",
-                "--disable-missing-files-check",
-                "--minimize-to-tray",
-                "--collection",
-                "Smoke",
-            ])
-            .creation_flags(0x08000000)
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn()?,
-    ))
-}
 
 struct ObsClient {
     socket: WebSocketStream<MaybeTlsStream<TcpStream>>,
@@ -141,7 +65,7 @@ impl ObsClient {
         let endpoint = format!("ws://127.0.0.1:{port}");
         let socket = timeout(Duration::from_secs(30), async {
             loop {
-                if process.0.try_wait()?.is_some() {
+                if process.has_exited()? {
                     return Err(Box::<dyn std::error::Error>::from(
                         "Portable OBS exited during startup",
                     ));
@@ -369,10 +293,42 @@ impl ObsClient {
     }
 }
 
-async fn start_obs(
-    directory: &Path,
-    (width, height): (u32, u32),
-) -> TestResult<(PortableObs, ObsClient, Harness)> {
+/// Everything one OBS test runs on.
+struct ObsRun {
+    process: PortableObs,
+    obs: ObsClient,
+    harness: Harness,
+}
+
+impl ObsRun {
+    async fn add_overlay(&mut self, (width, height): (u32, u32)) -> TestResult {
+        let scene = self.obs.wait_for_program_scene().await?;
+        self.obs.request("CreateInput", json!({
+            "sceneName":scene,"inputName":INPUT,"inputKind":"browser_source","sceneItemEnabled":true,
+            "inputSettings":{"url":format!("http://{}/overlay/?token={}&client=overlay-1",self.harness.address,self.harness.overlay),
+            "width":width,"height":height,"reroute_audio":true}
+        })).await?;
+        Ok(())
+    }
+
+    /// Stops everything in order, also when the checks failed, so that the test folder can be
+    /// deleted. The returned engine still holds the database in it open.
+    async fn stop(self, checks: TestResult) -> TestResult<SessionEngine<LocalDatabase>> {
+        let Self {
+            process,
+            obs,
+            harness,
+        } = self;
+        drop(obs);
+        let stopped = process.stop();
+        let engine = harness.shutdown().await;
+        checks?;
+        stopped?;
+        engine
+    }
+}
+
+async fn start_obs(directory: &Path) -> TestResult<ObsRun> {
     let installation = PathBuf::from(
         std::env::var_os("LQS_TEST_OBS_ROOT")
             .ok_or("Set LQS_TEST_OBS_ROOT to the OBS installation directory")?,
@@ -381,8 +337,8 @@ async fn start_obs(
     getrandom::fill(&mut random).map_err(|_| "Could not generate temporary OBS credentials")?;
     let password = STANDARD.encode(random);
     let port = TcpListener::bind("127.0.0.1:0")?.local_addr()?.port();
-    let mut process = launch(&installation, &directory.join("obs"), port, &password)?;
-    let mut obs = ObsClient::connect(&mut process, port, &password).await?;
+    let mut process = PortableObs::launch(&installation, port, &password)?;
+    let obs = ObsClient::connect(&mut process, port, &password).await?;
     let bundle = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../apps/overlay/dist");
     let isolated_bundle = directory.join("overlay-dist");
     copy_directory(&bundle, &isolated_bundle)?;
@@ -398,13 +354,11 @@ async fn start_obs(
         OverlayAssets::load(&isolated_bundle)?,
     )
     .await?;
-    let scene = obs.wait_for_program_scene().await?;
-    obs.request("CreateInput", json!({
-        "sceneName":scene,"inputName":INPUT,"inputKind":"browser_source","sceneItemEnabled":true,
-        "inputSettings":{"url":format!("http://{}/overlay/?token={}&client=overlay-1",harness.address,harness.overlay),
-        "width":width,"height":height,"reroute_audio":true}
-    })).await?;
-    Ok((process, obs, harness))
+    Ok(ObsRun {
+        process,
+        obs,
+        harness,
+    })
 }
 
 #[tokio::test]
@@ -422,7 +376,19 @@ async fn obs_browser_source_outputs_audio_and_acknowledges_original_and_replay_a
 
 async fn check_browser_source(dimensions: (u32, u32)) -> TestResult {
     let directory = tempfile::tempdir()?;
-    let (process, mut obs, harness) = start_obs(directory.path(), dimensions).await?;
+    let mut run = start_obs(directory.path()).await?;
+    let checks = play_original_and_replay(&mut run, directory.path(), dimensions).await;
+    drop(run.stop(checks).await?);
+    Ok(directory.close()?)
+}
+
+async fn play_original_and_replay(
+    run: &mut ObsRun,
+    directory: &Path,
+    dimensions: (u32, u32),
+) -> TestResult {
+    run.add_overlay(dimensions).await?;
+    let ObsRun { obs, harness, .. } = run;
     harness.command(start_session("session-1")).await?;
     harness
         .command(command(
@@ -444,7 +410,7 @@ async fn check_browser_source(dimensions: (u32, u32)) -> TestResult {
     assert_eq!(started["outcome"], "accepted");
     obs.wait_for_picture().await?;
     assert_eq!(obs.capture_picture(None).await?.dimensions(), dimensions);
-    let db = rusqlite::Connection::open(directory.path().join("local.sqlite"))?;
+    let db = rusqlite::Connection::open(directory.join("local.sqlite"))?;
     harness.clock.advance(3100);
     harness
         .until_accepted("close", |id| {
@@ -465,8 +431,5 @@ async fn check_browser_source(dimensions: (u32, u32)) -> TestResult {
     obs.wait_for_voice(&db, "replay-1").await?;
     obs.request("RemoveInput", json!({"inputName": INPUT}))
         .await?;
-    drop(obs);
-    drop(process);
-    harness.shutdown().await?;
     Ok(())
 }

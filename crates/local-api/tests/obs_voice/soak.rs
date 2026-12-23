@@ -69,17 +69,34 @@ async fn obs_browser_source_soak() -> TestResult {
     let duration = seconds("LQS_TEST_OBS_SOAK_SECONDS", 14_400, 86_400)?;
     let interval = seconds("LQS_TEST_OBS_SOAK_INTERVAL_SECONDS", 60, 600)?;
     let directory = tempfile::tempdir()?;
-    let (process, mut obs, harness) = start_obs(directory.path(), (1080, 1920)).await?;
-    let database = rusqlite::Connection::open(directory.path().join("local.sqlite"))?;
+    let mut run = start_obs(directory.path()).await?;
+    let checks = probe_until_done(&mut run, directory.path(), duration, interval).await;
+    drop(run.stop(checks).await?);
+    Ok(directory.close()?)
+}
+
+async fn probe_until_done(
+    run: &mut ObsRun,
+    directory: &Path,
+    duration: Duration,
+    interval: Duration,
+) -> TestResult {
+    run.add_overlay((1080, 1920)).await?;
+    let ObsRun {
+        process,
+        obs,
+        harness,
+    } = run;
+    let database = rusqlite::Connection::open(directory.join("local.sqlite"))?;
     let started = Instant::now();
     let deadline = started + duration;
     let mut checked = 0;
     loop {
         let probe_started = Instant::now();
         checked += 1;
-        check_session(&harness, &mut obs, &database, checked).await?;
+        check_session(harness, obs, &database, checked).await?;
         let stats = obs.request("GetStats", json!({})).await?;
-        let memory = memory::ObsMemory::measure(process.0.id())?;
+        let memory = memory::ObsMemory::measure(process.id())?;
         println!(
             "OBS soak probe={checked} elapsed_s={} obs_memory_mb={} render_skipped_frames={} {memory}",
             started.elapsed().as_secs(),
@@ -100,9 +117,6 @@ async fn obs_browser_source_soak() -> TestResult {
     }
     obs.request("RemoveInput", json!({"inputName": INPUT}))
         .await?;
-    drop(obs);
-    drop(process);
-    harness.shutdown().await?;
     println!(
         "OBS soak complete elapsed_s={} probes={checked}",
         started.elapsed().as_secs()

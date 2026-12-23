@@ -45,5 +45,7 @@ jobs:
       - run: cargo clippy -p live-quiz-voice-runtime --all-targets --locked -- -D warnings
       - run: cargo test -p live-quiz-voice-runtime --locked
       - run: cargo test -p live-quiz-studio-runtime --locked
-      # Compile and lint the smoke test on Windows. Execution needs OBS and a desktop session.
+      # The OBS runs themselves stay ignored: they need OBS and a desktop session.
+      # What runs here is the harness around them, such as stopping OBS and deleting its copy.
       - run: cargo clippy -p live-quiz-local-api --test obs_voice --locked -- -D warnings
+      - run: cargo test -p live-quiz-local-api --test obs_voice --locked

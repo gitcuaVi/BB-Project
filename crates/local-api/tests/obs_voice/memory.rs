@@ -1,9 +1,11 @@
 //! 15.03a memory of portable OBS and the Chromium processes behind its Browser Source.
-use super::*;
+use super::{
+    portable::{BROWSER_PROCESS, browser_processes, running_processes},
+    *,
+};
 use std::{ffi::OsString, fmt};
-use sysinfo::{Pid, Process, ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind};
+use sysinfo::{Pid, Process, ProcessRefreshKind, ProcessesToUpdate, UpdateKind};
 
-const BROWSER_PROCESS: &str = "obs-browser-page.exe";
 const BYTES_PER_MB: f64 = 1_048_576.0;
 
 /// Private bytes per process group. Unlike the working set that OBS reports, private bytes
@@ -17,25 +19,17 @@ pub(super) struct ObsMemory {
 }
 
 impl ObsMemory {
-    /// Measures the given OBS process and its own children. Another OBS on the same desktop
-    /// is left out, and command lines of unrelated processes are never read.
+    /// Measures the given OBS process and its own children. Command lines of unrelated
+    /// processes are never read.
     pub(super) fn measure(obs_process_id: u32) -> TestResult<Self> {
-        let obs_id = Pid::from_u32(obs_process_id);
-        let mut system = System::new();
-        system.refresh_processes_specifics(
-            ProcessesToUpdate::All,
-            true,
-            ProcessRefreshKind::nothing(),
-        );
-        let browser_ids: Vec<Pid> = system
-            .processes()
-            .values()
-            .filter(|process| process.parent() == Some(obs_id) && process.name() == BROWSER_PROCESS)
+        let mut system = running_processes();
+        let browser_ids: Vec<Pid> = browser_processes(&system, obs_process_id)
             .map(Process::pid)
             .collect();
         if browser_ids.is_empty() {
             return Err(format!("OBS process {obs_process_id} has no {BROWSER_PROCESS}").into());
         }
+        let obs_id = Pid::from_u32(obs_process_id);
         let measured_ids: Vec<Pid> = browser_ids.iter().copied().chain([obs_id]).collect();
         system.refresh_processes_specifics(
             ProcessesToUpdate::Some(&measured_ids),

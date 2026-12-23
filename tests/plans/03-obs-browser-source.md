@@ -14,7 +14,7 @@ $env:LQS_TEST_OBS_ROOT = 'C:/Program Files/obs-studio'
 cargo test -p live-quiz-local-api --test obs_voice obs_browser_source_outputs_audio_and_acknowledges_original_and_replay --locked -- --ignored --test-threads=1
 ```
 
-Bài test sao chép OBS sang thư mục tạm và chạy với `--portable`. WebSocket test có mật khẩu ngẫu nhiên và được truy cập từ loopback. Scene và Browser Source được tạo trong bản portable, chỉ phục vụ bài test. Bài test đo mixer qua `InputVolumeMeters`, kết thúc tiến trình portable và giải phóng thư mục tạm.
+Bài test sao chép OBS sang thư mục tạm và chạy với `--portable`. WebSocket test có mật khẩu ngẫu nhiên và được truy cập từ loopback. Scene và Browser Source được tạo trong bản portable, chỉ phục vụ bài test. Bài test đo mixer qua `InputVolumeMeters`. Khi xong, test tắt OBS cùng các tiến trình trình duyệt của nó rồi xóa thư mục tạm, và báo lỗi nếu không xóa được. Chi tiết ở [15.03a](./04-obs-soak.md).
 
 ## Tài liệu liên quan
 

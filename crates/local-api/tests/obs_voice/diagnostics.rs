@@ -4,7 +4,17 @@ use super::*;
 #[ignore = "Requires Windows OBS Studio, a desktop session and the built Overlay bundle"]
 async fn obs_diagnostics_draws_pattern_and_plays_tone_without_a_game_session() -> TestResult {
     let directory = tempfile::tempdir()?;
-    let (process, mut obs, harness) = start_obs(directory.path(), (1080, 1920)).await?;
+    let mut run = start_obs(directory.path()).await?;
+    let checks = show_pattern_and_play_tone(&mut run).await;
+    let engine = run.stop(checks).await?;
+    assert!(engine.session_view().is_none());
+    drop(engine);
+    Ok(directory.close()?)
+}
+
+async fn show_pattern_and_play_tone(run: &mut ObsRun) -> TestResult {
+    run.add_overlay((1080, 1920)).await?;
+    let ObsRun { obs, harness, .. } = run;
     obs.request("SetInputSettings", json!({
         "inputName": INPUT,
         "inputSettings": { "url": format!("http://{}/overlay/obs-diagnostics.html", harness.address) }
@@ -34,9 +44,5 @@ async fn obs_diagnostics_draws_pattern_and_plays_tone_without_a_game_session() -
     obs.reset_audio_measurement().await?;
     obs.request("RemoveInput", json!({"inputName": INPUT}))
         .await?;
-    drop(obs);
-    drop(process);
-    let engine = harness.shutdown().await?;
-    assert!(engine.session_view().is_none());
     Ok(())
 }

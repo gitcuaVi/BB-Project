@@ -5,6 +5,7 @@
 - [x] Ghi tiến độ, RAM của tiến trình OBS và số khung hình OBS bỏ qua. Lượt cuối bắt đầu sau thời lượng yêu cầu.
 - [x] Nghiệm thu với lượt chạy đủ bốn giờ.
 - [x] Ghi bộ nhớ riêng của `obs64.exe` và các tiến trình `obs-browser-page.exe` ở mỗi lần kiểm.
+- [x] Tắt OBS và xóa bản sao tạm sau mỗi lượt, kể cả khi test thất bại.
 
 Build Overlay production trước khi chạy. Trên Windows desktop, lệnh mặc định chạy tối thiểu 14.400 giây với một lần kiểm mỗi 60 giây.
 
@@ -27,6 +28,10 @@ Các số RAM trên mỗi dòng, tính bằng MB:
 | `browser_processes` | Số tiến trình `obs-browser-page.exe`. |
 
 Để tìm rò rỉ, theo dõi các số bộ nhớ riêng. Test chỉ đo OBS do chính nó mở và báo lỗi nếu không đọc được số nào.
+
+Khi xong, kể cả lúc thất bại, test tắt OBS cùng các tiến trình `obs-browser-page.exe` của nó rồi xóa bản sao OBS trong `%TEMP%\lqs-obs-*`. Renderer có thể sống thêm khoảng 5 giây sau khi OBS bị tắt và khóa các file đó, nên phải tắt riêng. Nếu vẫn không xóa được, test báo lỗi kèm đường dẫn.
+
+Dừng giữa chừng bằng Ctrl+C thì OBS tắt theo, nhưng test không kịp dọn. Khi đó tự xóa các thư mục `%TEMP%\lqs-obs-*`, mỗi thư mục khoảng 460 MB.
 
 Lượt 4 giờ đầu tiên ngày 2026-11-26 đạt 21 lần kiểm và dừng ở phút 21 vì thiếu tín hiệu mixer hoặc ACK. Harness hiện đọc SQLite theo chu kỳ độc lập với WebSocket, in riêng trạng thái SQLite và việc nhận peak khi hết hạn, đồng thời giữ bản sao bundle production trong thư mục tạm của lượt chạy. Smoke test và lượt tăng tốc đạt 180 phiên trong 181 giây, tổng số khung hình OBS bỏ qua bằng 0.
 
