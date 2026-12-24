@@ -8,12 +8,12 @@
   <body>
     <main>
       <h1>Kiểm thử OBS</h1>
-      <div class="pattern" aria-label="Ba dải màu dùng để kiểm hình">
+      <p>Hình đúng khi thấy đủ bốn góc vàng và ba dải màu.</p>
+      <div class="pattern" role="img" aria-label="Ba dải màu dùng để kiểm hình">
         <span></span><span></span><span></span>
       </div>
-      <p>Kiểm tra khung hình 9:16 và mức âm trên mixer OBS.</p>
-      <button type="button" id="play-tone">Phát lại âm thử</button>
       <p id="tone-status" role="status"></p>
+      <button type="button" id="play-tone">Phát lại âm thử</button>
       <audio id="test-tone" preload="auto"></audio>
     </main>
     <script type="module" src="/src/diagnostics/main.ts"></script>

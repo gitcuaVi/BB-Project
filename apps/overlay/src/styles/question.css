@@ -1,0 +1,349 @@
+/* Thẻ câu hỏi: chủ đề, câu hỏi, ảnh, ô chữ, lựa chọn; và nội dung thay thế khi không có vòng. */
+
+.question,
+.notice,
+.finale {
+  min-height: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: inset 0 2px 0 var(--color-shine), inset 0 -10px 0 var(--color-edge);
+  text-align: center;
+  animation: card-in var(--duration-normal) var(--ease-out);
+}
+
+.question {
+  padding: 28px 40px 40px;
+  gap: 20px;
+}
+
+.question > * {
+  flex-shrink: 0;
+}
+
+/* Bằng thẻ câu hỏi ngắn, để bố cục không nhảy khi câu hỏi hiện ra. */
+.question--preparing {
+  min-height: 330px;
+}
+
+.question__number {
+  margin: auto 0 0;
+  font-size: 120px;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--color-accent);
+}
+
+.question__status {
+  margin: 0 0 auto;
+  font-size: 44px;
+  font-weight: 700;
+  color: var(--color-text-muted);
+}
+
+.question__topic {
+  align-self: center;
+  box-sizing: border-box;
+  max-width: 100%;
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--color-success);
+}
+
+/* --prompt-size và --label-size do layout/questionFit.ts tính, để câu dài nhất vẫn hiện đủ. */
+.question__prompt {
+  margin: 0;
+  font-size: var(--prompt-size);
+  font-weight: 700;
+  line-height: 1.18;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.question__image {
+  flex-shrink: 1;
+  min-height: 0;
+  max-height: 380px;
+  max-width: 100%;
+  object-fit: contain;
+  align-self: center;
+  border-radius: var(--radius-md);
+}
+
+/* Khi đã có kết quả, câu hỏi thu gọn để thẻ kết quả không đẩy lựa chọn hoặc ảnh ra ngoài. */
+.question--answered {
+  padding-block: 22px 32px;
+  gap: 16px;
+}
+
+.question--answered .question__topic {
+  display: none;
+}
+
+.question--answered .question__prompt {
+  /* Dòng cuối căn giữa rồi mới thêm dấu …, nên dấu này có thể vượt mép phải nửa bề rộng của nó. */
+  margin-inline: -24px;
+  padding-inline: 24px;
+  font-size: min(var(--prompt-size), 46px);
+  line-height: 1.22;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+
+/* Ô chữ: chữ cho sẵn là ô kem, ô trống lõm xuống, đáp án lật ra màu mint. */
+
+.pattern {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--row-gap) var(--word-gap);
+}
+
+.pattern__word {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--row-gap) var(--cell-gap);
+}
+
+.pattern__cell {
+  box-sizing: border-box;
+  width: var(--cell-size);
+  height: calc(var(--cell-size) * 1.16);
+  display: grid;
+  place-items: center;
+  padding-top: calc(var(--cell-size) * 0.06); /* nét chữ Baloo 2 nằm hơi cao so với dòng */
+  border-radius: calc(var(--cell-size) * 0.2);
+  font-size: calc(var(--cell-size) * 0.74);
+  font-weight: 800;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.pattern__cell--given {
+  background: var(--color-tile);
+  box-shadow: inset 0 calc(var(--cell-size) * -0.09) 0 var(--color-tile-edge);
+  color: var(--color-ink);
+}
+
+.pattern__cell--blank {
+  background: var(--color-raised);
+  box-shadow: inset 0 calc(var(--cell-size) * 0.08) 0 var(--color-edge), inset 0 calc(var(--cell-size) * -0.07) 0 var(--color-accent);
+}
+
+.pattern__cell--revealed {
+  background: var(--color-success);
+  box-shadow: inset 0 calc(var(--cell-size) * -0.09) 0 var(--color-success-edge);
+  color: var(--color-ink);
+  animation: tile-flip var(--duration-normal) var(--ease-pop) backwards;
+  animation-delay: calc(var(--cell-index) * 70ms);
+}
+
+@keyframes tile-flip {
+  from {
+    opacity: 0;
+    transform: perspective(600px) rotateX(-90deg);
+  }
+}
+
+/* Lựa chọn */
+
+.choices {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.choices--grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.choices__item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-width: 0;
+  padding: 12px 24px 18px 14px;
+  border-radius: var(--radius-md);
+  background: var(--color-raised);
+  box-shadow: inset 0 2px 0 var(--color-shine), inset 0 -6px 0 var(--color-edge);
+  font-size: var(--label-size);
+  font-weight: 700;
+  line-height: 1.18;
+  text-align: left;
+}
+
+.choices__key {
+  flex: none;
+  width: 66px;
+  height: 66px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-sm);
+  background: var(--choice-color);
+  color: var(--color-ink);
+  font-size: 46px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.choices__label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+
+.choices__item--a {
+  --choice-color: var(--color-choice-a);
+}
+
+.choices__item--b {
+  --choice-color: var(--color-choice-b);
+}
+
+.choices__item--c {
+  --choice-color: var(--color-choice-c);
+}
+
+.choices__item--d {
+  --choice-color: var(--color-choice-d);
+}
+
+/* Có kết quả thì luôn hai cột, mỗi nhãn một dòng: thẻ kết quả bên dưới đã đọc đủ đáp án đúng. */
+.question--answered .choices {
+  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.question--answered .choices__item {
+  padding: 6px 20px 12px 8px;
+  font-size: min(var(--label-size), 36px);
+}
+
+.question--answered .choices__key {
+  width: 52px;
+  height: 52px;
+  font-size: 36px;
+}
+
+.question--answered .choices__label {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.choices__item--wrong {
+  opacity: 0.42;
+}
+
+.question--answered .choices__item--correct {
+  padding-right: 76px; /* chỗ cho dấu tích */
+  background: var(--color-success);
+  box-shadow: inset 0 -6px 0 var(--color-success-edge);
+  color: var(--color-ink);
+  animation: choice-correct var(--duration-normal) var(--ease-pop);
+}
+
+.choices__item--correct .choices__key {
+  background: var(--color-ink);
+  color: var(--color-success);
+}
+
+/* Dấu tích: đúng không chỉ được báo bằng màu. */
+.choices__item--correct::after {
+  content: "";
+  position: absolute;
+  right: 24px;
+  top: calc(50% - 20px);
+  width: 40px;
+  height: 34px;
+  background: var(--color-ink);
+  clip-path: polygon(0 52%, 14% 38%, 38% 62%, 86% 8%, 100% 22%, 38% 92%);
+}
+
+@keyframes choice-correct {
+  from {
+    transform: scale(0.94);
+  }
+}
+
+/* Chờ câu tiếp theo và tạm dừng */
+
+.notice {
+  gap: 2px;
+  padding: 26px 40px 38px;
+}
+
+.notice p,
+.finale p {
+  margin: 0;
+}
+
+.notice__title {
+  font-size: 64px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.notice__detail {
+  font-size: 36px;
+  color: var(--color-text-muted);
+}
+
+.notice--paused .notice__title {
+  font-size: 104px;
+  color: var(--color-accent);
+}
+
+/* Kết thúc phiên */
+
+.finale {
+  align-items: center;
+  padding: 26px 40px 44px;
+}
+
+.finale__title {
+  font-size: 104px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.finale .avatar {
+  margin: 14px 0 12px;
+  box-shadow: 0 0 0 8px var(--color-accent);
+}
+
+.finale__name {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 68px;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--color-accent);
+}
+
+.finale__score {
+  font-size: 38px;
+  font-weight: 700;
+}
+
+.finale__thanks {
+  font-size: 34px;
+  color: var(--color-text-muted);
+}

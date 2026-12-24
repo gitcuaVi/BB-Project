@@ -1,0 +1,266 @@
+/* Phần thay đổi theo pha của vòng: đồng hồ, đang chấm, kết quả. */
+
+.clock {
+  position: relative;
+  box-sizing: border-box;
+  padding: 14px 28px 20px 14px;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: inset 0 2px 0 var(--color-shine), inset 0 -8px 0 var(--color-edge);
+}
+
+.clock__caption {
+  position: absolute;
+  top: 14px;
+  left: 160px; /* bên phải khối số giây */
+  right: 28px;
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 24px;
+  white-space: nowrap;
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+/* Đã hết giờ mà chưa có state mới (đang mất kết nối): không còn giục người xem trả lời. */
+.timer--expired + .clock__caption .clock__hint {
+  visibility: hidden;
+}
+
+.clock__answers {
+  font-size: 32px;
+  color: var(--color-text-muted);
+}
+
+.timer {
+  --timer-color: var(--color-success);
+  --timer-edge: var(--color-success-edge);
+  display: flex;
+  align-items: flex-end;
+  gap: 24px;
+}
+
+.timer--countdown {
+  --timer-color: var(--color-accent);
+  --timer-edge: var(--color-accent-edge);
+}
+
+.timer--urgent,
+.timer--accepting_answers.timer--expired {
+  --timer-color: var(--color-danger);
+  --timer-edge: var(--color-danger-edge);
+}
+
+.timer__seconds {
+  flex: none;
+  box-sizing: border-box;
+  width: 122px;
+  height: 102px;
+  display: grid;
+  place-items: center;
+  padding-top: 6px;
+  border-radius: var(--radius-md);
+  background: var(--timer-color);
+  box-shadow: inset 0 -8px 0 var(--timer-edge);
+  color: var(--color-ink);
+  font-size: 84px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.timer__seconds--long {
+  font-size: 58px;
+}
+
+.timer--countdown .timer__seconds,
+.timer--urgent .timer__seconds {
+  animation: second-in 420ms var(--ease-pop);
+}
+
+.timer__track {
+  position: relative;
+  flex: 1;
+  height: 28px;
+  margin-bottom: 10px;
+  border-radius: 14px;
+  background: var(--color-raised);
+  overflow: hidden;
+}
+
+.timer__fill {
+  height: 100%;
+  border-radius: 14px;
+  background: var(--timer-color);
+}
+
+/* Vạch chia mỗi giây (timerTicks), để nhìn thanh vẫn ước lượng được thời gian còn lại. */
+.timer__track::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to right, transparent calc(100% - 4px), var(--color-surface-strong) 0) 2px 0 / calc(100% / var(--timer-ticks)) 100%;
+}
+
+@keyframes second-in {
+  from {
+    transform: scale(1.22);
+  }
+}
+
+/* Đang chấm: cùng chiều cao với đồng hồ để bố cục đứng yên. */
+
+.status {
+  height: 136px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-lg);
+  background: var(--color-danger);
+  box-shadow: inset 0 -8px 0 var(--color-danger-edge);
+  color: var(--color-ink);
+  font-size: 58px;
+  font-weight: 800;
+}
+
+/* Kết quả */
+
+.result {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-bottom: 28px;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-strong);
+  box-shadow: inset 0 -10px 0 var(--color-edge);
+  animation: card-in var(--duration-normal) var(--ease-out);
+}
+
+.result p {
+  margin: 0;
+}
+
+.result__headline {
+  padding: 8px 36px 18px;
+  background: var(--color-success);
+  box-shadow: inset 0 -6px 0 var(--color-success-edge);
+  color: var(--color-ink);
+  text-align: center;
+}
+
+.result__label {
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+/* Cỡ chữ do answerFontSize chọn theo độ dài đáp án. */
+.result__answer {
+  font-weight: 800;
+  line-height: 1.14;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.result__winner {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin: 0 36px;
+}
+
+.result__winner .avatar {
+  margin: 6px;
+  box-shadow: 0 0 0 6px var(--color-accent);
+}
+
+.result__winner-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.result__winner-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 50px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--color-accent);
+}
+
+.result__winner-detail {
+  font-size: 31px;
+  line-height: 1.25;
+}
+
+.result__winner-figures {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.result__winner-score {
+  padding: 0 22px;
+  border-radius: var(--radius-sm);
+  background: var(--color-accent);
+  box-shadow: inset 0 -5px 0 var(--color-accent-edge);
+  color: var(--color-ink);
+  font-size: 44px;
+  font-weight: 800;
+  line-height: 62px;
+}
+
+.result__winner-time {
+  font-size: 31px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.result__nobody {
+  font-size: 46px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.result__counts {
+  position: relative;
+  margin: 0 36px;
+  border-radius: var(--radius-sm);
+  background: var(--color-raised);
+  overflow: hidden;
+}
+
+/* Tỉ lệ người đúng, vẽ sau dòng chữ. */
+.result__counts::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--color-success-edge);
+  transform: scaleX(var(--correct-share));
+  transform-origin: left center;
+}
+
+.result__counts-text {
+  position: relative;
+  padding: 2px 24px 0;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 48px;
+}
+
+.result__explanation {
+  padding: 0 40px;
+  font-size: 31px;
+  line-height: 1.28;
+  text-align: center;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}

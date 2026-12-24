@@ -1,0 +1,219 @@
+/* Người chơi: ảnh đại diện, chat và bảng xếp hạng. */
+
+.avatar {
+  position: relative;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--avatar-color);
+  color: var(--color-ink);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.avatar--tone-0 {
+  --avatar-color: var(--color-choice-a);
+}
+
+.avatar--tone-1 {
+  --avatar-color: var(--color-choice-b);
+}
+
+.avatar--tone-2 {
+  --avatar-color: var(--color-choice-c);
+}
+
+.avatar--tone-3 {
+  --avatar-color: var(--color-choice-d);
+}
+
+.avatar--tone-4 {
+  --avatar-color: var(--color-tile);
+}
+
+.avatar__initial {
+  padding-top: 0.12em;
+}
+
+.avatar__image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+}
+
+.avatar__image--loaded {
+  opacity: 1;
+}
+
+/* Chat */
+
+/* Xếp từ dưới lên. Dòng cũ không còn đủ chỗ tràn sang cột bên phải, ngoài khung, nên không bị cắt ngang. */
+.chat {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: hidden;
+  display: flex;
+  flex-flow: column-reverse wrap;
+  align-content: flex-start;
+  gap: 10px 1080px;
+}
+
+/* Flexbox luôn giữ phần tử đầu tiên của cột. Phần tử rỗng này nhận chỗ đó, để vùng thấp hơn một dòng thì trống. */
+.chat::before {
+  content: "";
+  margin-top: -10px; /* bù khoảng cách tới dòng mới nhất */
+}
+
+.chat__line {
+  flex: none;
+  align-self: flex-start;
+  box-sizing: border-box;
+  max-width: 100%;
+  height: 66px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 28px 0 7px;
+  border-radius: 33px;
+  background: var(--color-surface);
+  font-size: 32px;
+  animation: line-in var(--duration-fast) var(--ease-out);
+}
+
+.chat__name {
+  flex: none;
+  max-width: 320px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 700;
+  color: var(--color-text-muted);
+}
+
+.chat__text {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.chat__text--masked,
+.chat__line--correct .chat__text {
+  font-weight: 700;
+  color: var(--color-success);
+}
+
+/* Bảng xếp hạng */
+
+.leaderboard {
+  margin: 0;
+  padding: 12px 14px 18px;
+  list-style: none;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: inset 0 2px 0 var(--color-shine), inset 0 -8px 0 var(--color-edge);
+  /* Hàng không đủ chỗ tràn sang cột bên phải và bị ẩn trọn vẹn, không bị cắt ngang. */
+  display: flex;
+  flex-flow: column wrap;
+  align-content: flex-start;
+  box-sizing: border-box;
+  gap: 4px 24px; /* cột tràn phải qua hết phần đệm bên phải */
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Bảng cao đúng bằng số hàng còn thấy: 26px đệm ngoài khoảng cách hàng, mỗi hàng 60 + 4px. */
+@supports (height: round(down, 1px, 1px)) {
+  .leaderboard {
+    max-height: calc(round(down, 100% - 26px, 64px) + 26px);
+  }
+}
+
+.leaderboard__row {
+  width: 100%;
+  height: 60px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 20px 0 10px;
+  border-radius: var(--radius-sm);
+  font-size: 37px;
+  transition: background-color var(--duration-normal);
+}
+
+.leaderboard__rank {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  padding-top: 3px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--color-text-muted);
+}
+
+.leaderboard__rank--gold,
+.leaderboard__rank--silver,
+.leaderboard__rank--bronze {
+  color: var(--color-ink);
+  box-shadow: inset 0 -4px 0 var(--color-edge);
+}
+
+.leaderboard__rank--gold {
+  background: var(--color-accent);
+}
+
+.leaderboard__rank--silver {
+  background: var(--color-silver);
+}
+
+.leaderboard__rank--bronze {
+  background: var(--color-bronze);
+}
+
+.leaderboard__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.leaderboard__trend {
+  color: var(--color-success);
+  font-size: 26px;
+}
+
+.leaderboard__score {
+  font-weight: 800;
+}
+
+.leaderboard__row--winner {
+  background: var(--color-accent-soft);
+}
+
+.leaderboard__row--winner .leaderboard__name {
+  font-weight: 800;
+  color: var(--color-accent);
+}
+
+.leaderboard__row--winner .leaderboard__score {
+  color: var(--color-accent);
+}
+
+.leaderboard__row--up {
+  animation: line-in var(--duration-normal) var(--ease-out);
+}

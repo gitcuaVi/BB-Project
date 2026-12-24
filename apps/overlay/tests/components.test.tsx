@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { GameSnapshot } from "../src/contract/types.ts";
 import { parseStreamMessage } from "../src/contract/validate.ts";
 import { OverlayRoot } from "../src/components/OverlayRoot.tsx";
-import { patternCells } from "../src/components/DisplayPattern.tsx";
 import type { FrameClock } from "../src/components/TimerBar.tsx";
 import { SAFE_AREA_PRESETS, STAGE_HEIGHT, STAGE_WIDTH, resolveSafeArea, stageScale } from "../src/layout/stage.ts";
 import { type GameView, applyStreamMessage, initialOverlayState } from "../src/sync/overlayState.ts";
@@ -164,11 +163,6 @@ describe("layout helpers", () => {
     for (const bad of ["", "youtub", "youtube,", "youtube,facebook", "__proto__", "constructor"]) {
       expect(resolveSafeArea(bad), bad).toEqual(SAFE_AREA_PRESETS.tiktok);
     }
-  });
-
-  it("splits display patterns into grapheme cells", () => {
-    expect(patternCells("L_G____")).toHaveLength(7);
-    expect(patternCells("bật")).toEqual(["b", "ậ", "t"]);
   });
 
   it("only renders snapshots that passed validation", () => {

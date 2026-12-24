@@ -1,4 +1,5 @@
 import { createTestTone } from "./tone";
+import "../styles/theme.css";
 import "./diagnostics.css";
 
 const audio = document.querySelector<HTMLAudioElement>("#test-tone");

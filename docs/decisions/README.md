@@ -67,6 +67,7 @@ ADR đã chấp nhận:
 - [0057 — Connector trong tiến trình đưa event vào Engine qua ingress native](./0057-native-platform-ingress.md)
 - [0058 — OBS WebSocket chỉ loopback và ducking có journal khôi phục](./0058-obs-websocket-and-ducking.md)
 - [0059 — Bản release của Studio đóng sẵn Cloud local](./0059-studio-built-in-local-cloud.md)
+- [0060 — Overlay và Studio mang theo font Baloo 2](./0060-bundled-font.md)
 
 ADR đang triển khai, một phần chưa được chủ sản phẩm xác nhận riêng:
 

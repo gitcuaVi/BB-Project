@@ -1,12 +1,112 @@
-:root { color-scheme: dark; font-family: system-ui, sans-serif; background: #141d2a; color: #edf6ff; }
-body { margin: 0; min-height: 100vh; display: grid; place-items: center; }
-main { box-sizing: border-box; width: min(92vw, 70vh); padding: 4%; border: 3px solid #edf6ff; }
-h1 { font-size: clamp(1.5rem, 7vw, 5rem); margin-block-start: 0; }
-p, button { font-size: clamp(1rem, 3vw, 2rem); }
-.pattern { display: grid; grid-template-columns: repeat(3, 1fr); height: 24vh; }
-.pattern span:nth-child(1) { background: #fd5464; }
-.pattern span:nth-child(2) { background: #29d8c4; }
-.pattern span:nth-child(3) { background: #edf6ff; }
-button { padding: 0.4em 0.9em; border: 0; border-radius: 0.3em; color: #141d2a; background: #29d8c4; cursor: pointer; }
-button:disabled { opacity: 0.7; cursor: wait; }
-#tone-status { min-height: 2em; }
+/*
+ * Trang kiểm thử trong OBS. Người vận hành nhìn qua khung xem trước thu nhỏ, nên chữ tính theo cạnh
+ * ngắn của khung hình. Bốn góc nằm sát mép: mất góc nào là Browser Source đang bị cắt phía đó.
+ */
+body {
+  --corner: var(--color-accent) 0 0;
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  background:
+    linear-gradient(var(--corner)) left top / 14vmin 1.6vmin,
+    linear-gradient(var(--corner)) left top / 1.6vmin 14vmin,
+    linear-gradient(var(--corner)) right top / 14vmin 1.6vmin,
+    linear-gradient(var(--corner)) right top / 1.6vmin 14vmin,
+    linear-gradient(var(--corner)) left bottom / 14vmin 1.6vmin,
+    linear-gradient(var(--corner)) left bottom / 1.6vmin 14vmin,
+    linear-gradient(var(--corner)) right bottom / 14vmin 1.6vmin,
+    linear-gradient(var(--corner)) right bottom / 1.6vmin 14vmin,
+    var(--color-ink);
+  background-repeat: no-repeat;
+  color: var(--color-text);
+  font-family: var(--font-family);
+  font-size: 5vmin;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+}
+
+main {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 150vmin;
+  margin: auto;
+  padding: 6vmin 9vmin;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4vmin;
+}
+
+h1,
+p {
+  margin: 0;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: 11vmin;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.pattern {
+  align-self: stretch;
+  height: 26vh;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-radius: 3.6vmin;
+  overflow: hidden;
+}
+
+/* Test OBS (obs_voice/diagnostics.rs) tìm dải thứ hai theo đúng màu này. */
+.pattern span:nth-child(1) {
+  background: #fd5464;
+}
+
+.pattern span:nth-child(2) {
+  background: #29d8c4;
+}
+
+.pattern span:nth-child(3) {
+  background: #edf6ff;
+}
+
+/* Giữ sẵn hai dòng để nút không nhảy khi thông báo dài ra. */
+#tone-status {
+  min-height: 2.6em;
+  display: grid;
+  place-items: center;
+  color: var(--color-text-muted);
+}
+
+button {
+  padding: 0.35em 1.1em 0.5em;
+  border: 0;
+  border-radius: 2.6vmin;
+  background: var(--color-success);
+  box-shadow: inset 0 -0.8vmin 0 var(--color-success-edge);
+  color: var(--color-ink);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+button:hover {
+  filter: brightness(1.08);
+}
+
+button:active {
+  box-shadow: none;
+  transform: translateY(0.4vmin);
+}
+
+button:focus-visible {
+  outline: 0.8vmin solid var(--color-accent);
+  outline-offset: 0.8vmin;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}

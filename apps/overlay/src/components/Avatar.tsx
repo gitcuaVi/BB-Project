@@ -1,7 +1,16 @@
 import { useEffect, useState } from "react";
 import type { Participant } from "../contract/types.ts";
+import { graphemes } from "../text/graphemes.ts";
+
+interface AvatarProps {
+  readonly participant: Participant;
+  readonly size: number;
+  readonly timeoutMs?: number;
+}
 
 export const AVATAR_TIMEOUT_MS = 3_000;
+/** Số màu nền trong theme cho người chơi không có ảnh (`.avatar--tone-0`…). */
+const AVATAR_TONES = 5;
 
 /**
  * Avatar chỉ tải qua proxy của Local API (`../avatar?src=`): Overlay không gửi request trực tiếp
@@ -12,19 +21,18 @@ export function avatarProxyUrl(avatarUrl: string): string {
   return `../avatar?src=${encodeURIComponent(avatarUrl)}`;
 }
 
-const segmenter = new Intl.Segmenter("vi", { granularity: "grapheme" });
-
 /** Chữ cái đầu (theo grapheme) làm fallback; tên rỗng → "?". */
 export function initialOf(displayName: string): string {
-  const first = segmenter.segment(displayName.trim())[Symbol.iterator]().next();
-  return first.done === true ? "?" : first.value.segment.toLocaleUpperCase("vi");
+  return graphemes(displayName.trim())[0]?.toLocaleUpperCase("vi") ?? "?";
 }
 
-export function Avatar({ participant, size, timeoutMs = AVATAR_TIMEOUT_MS }: {
-  readonly participant: Participant;
-  readonly size: number;
-  readonly timeoutMs?: number;
-}) {
+/** Mỗi người chơi giữ một màu nền trong cả phiên, để nhận ra họ giữa chat và bảng xếp hạng. */
+export function avatarTone(participant: Participant): number {
+  const key = `${participant.platform}:${participant.platform_user_id}`;
+  return Array.from(key).reduce((hash, character) => (hash * 31 + (character.codePointAt(0) ?? 0)) % 9_973, 7) % AVATAR_TONES;
+}
+
+export function Avatar({ participant, size, timeoutMs = AVATAR_TIMEOUT_MS }: AvatarProps) {
   const source = participant.avatar_url;
   const [failedSource, setFailedSource] = useState<string | null>(null);
   const [loadedSource, setLoadedSource] = useState<string | null>(null);
@@ -37,7 +45,7 @@ export function Avatar({ participant, size, timeoutMs = AVATAR_TIMEOUT_MS }: {
 
   const showImage = source !== undefined && failedSource !== source;
   return (
-    <span className="avatar" style={{ width: size, height: size, fontSize: size * 0.45 }} aria-hidden="true">
+    <span className={`avatar avatar--tone-${avatarTone(participant)}`} style={{ width: size, height: size, fontSize: size * 0.5 }} aria-hidden="true">
       {showImage ? (
         <img
           className={loadedSource === source ? "avatar__image avatar__image--loaded" : "avatar__image"}

@@ -4,7 +4,7 @@
 - [x] Trang hiển thị khung 9:16 và phát một âm ngắn khi mở. Người dùng có thể phát lại qua Interact.
 - [x] Kiểm bundle production qua Browser Source và mixer OBS khi Engine chưa có phiên chơi.
 
-Trang kiểm thử dùng asset route loopback và tự phát đoạn PCM 0,8 giây. Đặt Browser Source ở 1080 × 1920 và bật `Control audio via OBS` để quan sát dải màu và tín hiệu mixer. Nếu trình duyệt chặn autoplay, mở `Interact` và bấm **Phát lại âm thử**.
+Trang kiểm thử dùng asset route loopback và tự phát đoạn PCM 0,8 giây. Đặt Browser Source ở 1080 × 1920 và bật `Control audio via OBS` để quan sát bốn góc vàng, dải màu và tín hiệu mixer; thiếu góc nào là khung hình đang bị cắt phía đó. Nếu trình duyệt chặn autoplay, mở `Interact` và bấm **Phát lại âm thử**.
 
 Đã kiểm trên Windows với OBS 31.1.2 portable, bundle production và scene tạm. Test chụp ảnh nguồn ở kích thước gốc, đo peak trên mixer, chờ tín hiệu về im lặng rồi xác nhận Engine chưa có phiên. Tiêu chí xác nhận preflight cho nguồn của người dùng thuộc phần kiểm riêng.
 

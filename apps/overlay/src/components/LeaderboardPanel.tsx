@@ -1,7 +1,19 @@
 import type { LeaderboardEntry, LeaderboardView, Participant } from "../contract/types.ts";
+import { displayName } from "../text/displayName.ts";
 import { Avatar } from "./Avatar.tsx";
 
+interface LeaderboardPanelProps {
+  readonly leaderboard: LeaderboardView;
+  readonly roundWinner: Participant | null;
+}
+
 export const VISIBLE_LEADERBOARD_ENTRIES = 5;
+
+const MEDALS: Readonly<Partial<Record<number, string>>> = {
+  1: " leaderboard__rank--gold",
+  2: " leaderboard__rank--silver",
+  3: " leaderboard__rank--bronze",
+};
 
 function isSameParticipant(left: Participant, right: Participant): boolean {
   return left.platform === right.platform && left.platform_user_id === right.platform_user_id;
@@ -16,10 +28,7 @@ export function hasMovedUp(entry: LeaderboardEntry): boolean {
  * Top N theo đúng thứ tự Engine gửi (tie-break thuộc domain); Overlay không sắp xếp lại và
  * không tính điểm. Người thắng vòng vừa công bố và người vừa tăng hạng được làm nổi bật.
  */
-export function LeaderboardPanel({ leaderboard, roundWinner }: {
-  readonly leaderboard: LeaderboardView;
-  readonly roundWinner: Participant | null;
-}) {
+export function LeaderboardPanel({ leaderboard, roundWinner }: LeaderboardPanelProps) {
   const entries = leaderboard.entries.slice(0, VISIBLE_LEADERBOARD_ENTRIES);
   if (entries.length === 0) return null;
   return (
@@ -29,9 +38,9 @@ export function LeaderboardPanel({ leaderboard, roundWinner }: {
         const classes = ["leaderboard__row", isWinner ? "leaderboard__row--winner" : "", hasMovedUp(entry) ? "leaderboard__row--up" : ""];
         return (
           <li key={`${entry.participant.platform}:${entry.participant.platform_user_id}`} className={classes.filter(Boolean).join(" ")}>
-            <span className="leaderboard__rank">{entry.rank}</span>
-            <Avatar participant={entry.participant} size={52} />
-            <span className="leaderboard__name">{entry.participant.display_name}</span>
+            <span className={`leaderboard__rank${MEDALS[entry.rank] ?? ""}`}>{entry.rank}</span>
+            <Avatar participant={entry.participant} size={48} />
+            <span className="leaderboard__name">{displayName(entry.participant)}</span>
             {hasMovedUp(entry) && (
               <span className="leaderboard__trend" aria-label="tăng hạng">
                 ▲

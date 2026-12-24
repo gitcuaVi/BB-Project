@@ -32,12 +32,13 @@ function parse(message: unknown): StreamMessage {
 }
 
 describe("chat feed", () => {
-  it("renders only the newest comments", () => {
+  it("renders only the newest comments, newest first", () => {
     const comments = Array.from({ length: 20 }, (_, index) => comment(index));
     render(<ChatFeed comments={comments} />);
     const lines = screen.getAllByRole("listitem");
     expect(lines).toHaveLength(VISIBLE_COMMENTS);
-    expect(lines.at(-1)?.textContent).toContain("comment 19");
+    expect(lines[0]?.textContent).toContain("comment 19");
+    expect(lines.at(-1)?.textContent).toContain("comment 14");
   });
 
   it("masks answer text until the engine reveals it", () => {

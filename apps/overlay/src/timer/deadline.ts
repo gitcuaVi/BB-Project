@@ -21,6 +21,12 @@ export function remainingFraction(timer: TimerView, clock: ClockAnchor, localNow
   return Math.min(1, remainingMs(timer, clock, localNowMs) / total);
 }
 
+/** Số vạch chia trên thanh thời gian: một vạch mỗi giây, hoặc mỗi 5 giây khi vòng dài hơn 30 giây. */
+export function timerTicks(timer: TimerView): number {
+  const seconds = (timer.ends_at_monotonic_ms - timer.starts_at_monotonic_ms) / 1000;
+  return Math.max(1, Math.round(seconds <= 30 ? seconds : seconds / 5));
+}
+
 /** Số giây hiển thị, làm tròn lên để "1" còn hiện tới khi thật sự hết giờ. */
 export function displaySeconds(milliseconds: number): number {
   return Math.ceil(milliseconds / 1000);

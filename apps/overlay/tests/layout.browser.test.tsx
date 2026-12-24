@@ -12,7 +12,7 @@ import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeAll, describe, expect, it } from "vitest";
-import type { RoundResult } from "../src/contract/types.ts";
+import type { CommentView, RoundResult } from "../src/contract/types.ts";
 import { parseStreamMessage } from "../src/contract/validate.ts";
 import { OverlayRoot } from "../src/components/OverlayRoot.tsx";
 import { SAFE_AREA_PRESETS, STAGE_HEIGHT, STAGE_WIDTH } from "../src/layout/stage.ts";
@@ -30,10 +30,26 @@ const BROWSER_PATHS = [
 ];
 const browser = BROWSER_PATHS.find((path) => path !== undefined && existsSync(path));
 
+/** Baloo 2 chia hai tệp: Latin và tiếng Việt. Thiếu một tệp thì số đo là của font thay thế. */
+const PACKAGED_FONT_FILES = 2;
+/** Đệm dưới của bảng xếp hạng; nhiều hơn nghĩa là bảng chừa chỗ cho một hàng không hiện được. */
+const LEADERBOARD_PADDING = 18;
+
 const TWO_LINE_PROMPT = "Thành phố nào sau đây là thủ đô của nước Úc hiện nay?";
 const FOUR_LINE_PROMPT = "Thành phố nào sau đây là thủ đô của nước Úc hiện nay, biết rằng nó nằm giữa Sydney và Melbourne và không giáp biển?";
 const LONG_CHOICE = "Canberra, thuộc Lãnh thổ Thủ đô Úc nằm ở phía nam bang New South Wales";
 const LONG_EXPLANATION = "Canberra được chọn làm thủ đô năm 1908 để dung hòa hai thành phố lớn nhất. ".repeat(4).trim();
+/** Dài nhất contract cho phép: câu hỏi và giải thích 300 ký tự, nhãn 120 ký tự, gợi ý 64 ô. */
+const LONGEST_PROMPT = `${"Thành phố nào sau đây là thủ đô của nước Úc hiện nay, ".repeat(6).slice(0, 299)}?`;
+const LONGEST_LABEL = `${LONG_CHOICE}, giữa hai thành phố lớn Sydney và Melbourne`.padEnd(120, "!").slice(0, 120);
+const LONGEST_PATTERN = "____ ".repeat(13).slice(0, 64);
+/** Chữ rộng hơn văn bản thường: toàn chữ hoa, một từ không có chỗ ngắt, chữ Hán và emoji. */
+const WIDE_TEXTS: Readonly<Record<string, string>> = {
+  "capital letters": "THÀNH PHỐ NÀO SAU ĐÂY LÀ THỦ ĐÔ CỦA NƯỚC ÚC HIỆN NAY ",
+  "one unbroken word": "W",
+  "Chinese characters": "澳大利亚的首都是哪座城市",
+  "emoji": "🎉🔥😂👏",
+};
 const WIDE_IMAGE = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1600' height='900'/%3E";
 
 function viewOf(fixtureName: string): GameView {
@@ -74,8 +90,22 @@ function announced(view: GameView, change: Partial<RoundResult> = {}): GameView 
   return { ...view, round: { ...announcing, question: roundOf(view).question, result: { ...announcing.result, ...change } } };
 }
 
-const multipleChoice = withFullLeaderboard(viewOf("multiple-choice-accepting"));
-const exactWord = withFullLeaderboard(viewOf("round-accepting-answers"));
+/** Chat đông, để vùng chat luôn có nhiều dòng hơn chỗ chứa. */
+function withBusyChat(view: GameView): GameView {
+  const participant = roundOf(viewOf("round-announcing")).result?.winner?.participant;
+  if (participant === undefined) throw new Error("winner expected");
+  const recentComments: readonly CommentView[] = Array.from({ length: 12 }, (_unused, index) => ({
+    comment_id: `comment-${index}`,
+    participant: { ...participant, platform_user_id: `chatter-${index}`, display_name: `Người xem số ${index}` },
+    text: "một bình luận khá dài về câu hỏi đang chơi trong buổi live tối nay",
+    text_visibility: "visible",
+  }));
+  return { ...view, recentComments };
+}
+
+const crowded = (fixtureName: string): GameView => withBusyChat(withFullLeaderboard(viewOf(fixtureName)));
+const multipleChoice = crowded("multiple-choice-accepting");
+const exactWord = crowded("round-accepting-answers");
 const withImage = withQuestion(exactWord, { image_asset_id: "asset-1" });
 
 const fullChoices = withQuestion(multipleChoice, {
@@ -84,8 +114,33 @@ const fullChoices = withQuestion(multipleChoice, {
   choices: roundOf(multipleChoice).question.choices?.map((choice) => (choice.choice_key === "B" ? { ...choice, label: LONG_CHOICE } : choice)) ?? [],
 });
 const fullImage = withQuestion(withImage, { topic: "Địa lý", prompt: FOUR_LINE_PROMPT });
+const longestChoices = withQuestion(multipleChoice, {
+  topic: "Địa lý",
+  prompt: LONGEST_PROMPT,
+  choices: roundOf(multipleChoice).question.choices?.map((choice) => ({ ...choice, label: LONGEST_LABEL })) ?? [],
+});
+const longestImage = withQuestion(withImage, { topic: "Địa lý", prompt: LONGEST_PROMPT, display_pattern: LONGEST_PATTERN });
+const longestImageChoices = withQuestion(longestChoices, { image_asset_id: "asset-1" });
+
+/** Đúng số ký tự contract đếm (theo code point), để emoji không bị cắt đôi. */
+function fill(text: string, length: number): string {
+  return Array.from(text.repeat(length)).slice(0, length).join("");
+}
+
+const wideScenarios = Object.fromEntries(Object.entries(WIDE_TEXTS).map(([name, text]) => [
+  `longest prompt and choices in ${name}, accepting`,
+  withQuestion(longestChoices, {
+    prompt: fill(text, 300),
+    choices: roundOf(longestChoices).question.choices?.map((choice) => ({ ...choice, label: fill(text, 120) })) ?? [],
+  }),
+]));
+/** Hết giờ mà Overlay chưa nhận state mới, ví dụ khi đang mất kết nối. */
+const EXPIRED = "answers closed, no new state yet";
+const GIFTS = "two gifts at once";
 
 const scenarios: Record<string, GameView> = {
+  ...wideScenarios,
+  [EXPIRED]: exactWord,
   "exact word, accepting": exactWord,
   "exact word, result": announced(exactWord),
   "exact word, result with a long explanation": announced(exactWord, { explanation: LONG_EXPLANATION }),
@@ -93,15 +148,38 @@ const scenarios: Record<string, GameView> = {
   "image, accepting": withImage,
   "image, result": announced(withImage),
   "choices, accepting": withQuestion(multipleChoice, { prompt: TWO_LINE_PROMPT }),
+  "choices with an image, accepting": withQuestion(multipleChoice, { prompt: TWO_LINE_PROMPT, image_asset_id: "asset-1" }),
+  "longest prompt and choices with a picture": longestImageChoices,
   "choices, result": announced(withQuestion(multipleChoice, { prompt: TWO_LINE_PROMPT }), { answer: "B" }),
   "choices, result with a long explanation": announced(withQuestion(multipleChoice, { prompt: TWO_LINE_PROMPT }), { answer: "B", explanation: LONG_EXPLANATION }),
   "topic, long prompt and choices, accepting": fullChoices,
   "topic, long prompt and choices, result with a long answer and explanation": announced(fullChoices, { answer: "B", explanation: LONG_EXPLANATION }),
   "topic, long prompt and image, accepting": fullImage,
   "topic, long prompt and image, result with a long explanation": announced(fullImage, { explanation: LONG_EXPLANATION }),
+  "longest prompt and choices, accepting": longestChoices,
+  "longest prompt and choices, result with the longest explanation": announced(longestChoices, { answer: "B", explanation: LONG_EXPLANATION }),
+  "longest prompt and pattern with an image, accepting": longestImage,
+  "longest prompt and pattern with an image, result with the longest explanation": announced(longestImage, { explanation: LONG_EXPLANATION }),
+  [GIFTS]: exactWord,
+  "preparing": crowded("round-preparing"),
+  "countdown": crowded("round-countdown"),
+  "between questions": crowded("session-idle"),
+  "paused": crowded("session-paused"),
+  "finished": crowded("session-completed"),
 };
 
-/** Hết giờ và người thắng thường hiện cùng lúc; người thắng là effect mới nhất, nằm dưới cùng. */
+/** Người tặng quà cần đọc được tên mình và món quà, kể cả khi hai quà tới sát nhau. */
+const giftEffects: readonly ActiveEffect[] = [["Nguyễn Thị Ánh Tuyết", "Hoa hồng", 5], ["Đặng Quốc Việt", "Sư tử", 1]].map(([name, gift, count], index) => ({
+  effect: {
+    effect_id: `gift-${index}`,
+    effect_type: "gift_received",
+    participant: { platform: "simulator", platform_user_id: `giver-${index}`, display_name: String(name) },
+    gift: { gift_name: String(gift), gift_count: Number(count) },
+  },
+  startedAtMs: 0,
+  endsAtMs: 3_000,
+}) as ActiveEffect);
+/** Hết giờ và người thắng thường hiện cùng lúc, nên phải nằm chung một hàng dưới bảng xếp hạng. */
 const activeEffects: readonly ActiveEffect[] = [
   { effect: { effect_id: "time-up", effect_type: "time_up" }, startedAtMs: 0, endsAtMs: 1_500 },
   {
@@ -116,8 +194,20 @@ const activeEffects: readonly ActiveEffect[] = [
 ];
 
 /** Chạy trong trang: liệt kê phần bắt buộc bị cắt và số hàng xếp hạng nhìn thấy trọn vẹn. */
-function measureStages(): void {
-  const required = ".header__round, .question__prompt, .question__image, .pattern__cell, .choices__item, .timer, .result, .result > *";
+async function measureStages(): Promise<void> {
+  await document.fonts.ready;
+  const required = ".header__round, .question__number, .question__prompt, .question__image, .pattern__cell, .choices__item, .clock, .result, .result > *, .notice, .finale";
+  // Sau khi công bố, câu hỏi và nhãn được rút gọn; thẻ kết quả nhắc lại đủ đáp án.
+  const readable = ".question:not(.question--answered) :is(.question__prompt, .choices__label), .result__answer, .result__explanation, .clock__caption > *, .notice p, .finale p, .effect--gift_received > *";
+  const isTextWhole = (element: Element) => {
+    const box = element.getBoundingClientRect();
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    return Array.from(range.getClientRects()).every((line) => {
+      const middle = (line.top + line.bottom) / 2;
+      return middle > box.top && middle < box.bottom && line.left >= box.left - 1 && line.right <= box.right + 1;
+    });
+  };
   const report = Array.from(document.querySelectorAll<HTMLElement>(".stage"), (stage) => {
     const isInside = (element: Element, box: DOMRect) => {
       const rect = element.getBoundingClientRect();
@@ -136,17 +226,25 @@ function measureStages(): void {
       return rect.top < box.bottom - 1 && rect.bottom > box.top + 1 && rect.left < box.right - 1 && rect.right > box.left + 1;
     };
     const effects = Array.from(stage.querySelectorAll(".effect"));
-    const newestEffect = effects.at(-1)?.getBoundingClientRect();
-    const covered = Array.from(stage.querySelectorAll(".question, .timer, .result, .disclosure")).filter((element) => (
+    const fullRows = rows.filter((row) => board !== undefined && isInside(row, board));
+    const covered = Array.from(stage.querySelectorAll(".question, .notice, .finale, .clock, .result, .leaderboard, .disclosure")).filter((element) => (
       effects.some((effect) => overlaps(element, effect.getBoundingClientRect()))
     ));
-    const coveredRows = rows.filter((row) => board !== undefined && isInside(row, board) && newestEffect !== undefined && overlaps(row, newestEffect));
+    const panelBottom = stage.querySelector(".leaderboard")?.getBoundingClientRect().bottom ?? 0;
+    const chat = stage.querySelector(".chat")?.getBoundingClientRect();
+    const hint = stage.querySelector(".clock__hint");
     return {
+      isHintVisible: hint !== null && getComputedStyle(hint).visibility === "visible",
+      loadedFonts: Array.from(document.fonts).filter((face) => face.status === "loaded").length,
+      truncated: Array.from(stage.querySelectorAll(readable)).filter((element) => !isTextWhole(element)).map((element) => element.className),
+      imageHeight: Math.round(stage.querySelector(".question__image")?.getBoundingClientRect().height ?? 0),
+      cutChatLines: Array.from(stage.querySelectorAll(".chat__line")).filter((line) => chat !== undefined && overlaps(line, chat) && !isInside(line, chat)).length,
       effectsInside: effects.filter((effect) => isInside(effect, overlay)).length,
-      covered: [...covered, ...coveredRows].map((element) => element.className),
+      covered: covered.map((element) => element.className),
       name: stage.dataset["scenario"],
       clipped: clipped.map((element) => element.className),
-      fullRows: board === undefined ? 0 : rows.filter((row) => isInside(row, board)).length,
+      fullRows: fullRows.length,
+      emptyBand: Math.round(panelBottom - (fullRows.at(-1)?.getBoundingClientRect().bottom ?? 0)),
       cutRows: board === undefined ? 0 : rows.filter((row) => overlaps(row, board) && !isInside(row, board)).length,
     };
   });
@@ -159,7 +257,15 @@ function measureStages(): void {
 interface StageReport {
   readonly name: string;
   readonly clipped: readonly string[];
+  readonly loadedFonts: number;
+  /** Chữ người xem cần đọc nhưng bị rút gọn hoặc tràn. */
+  readonly truncated: readonly string[];
+  readonly imageHeight: number;
+  readonly isHintVisible: boolean;
+  readonly cutChatLines: number;
   readonly fullRows: number;
+  /** Khoảng trống dưới hàng cuối cùng còn thấy của bảng xếp hạng. */
+  readonly emptyBand: number;
   readonly cutRows: number;
   /** Số effect nằm trọn trong vùng an toàn. */
   readonly effectsInside: number;
@@ -167,8 +273,16 @@ interface StageReport {
   readonly covered: readonly string[];
 }
 
+/** Đúng các tệp CSS và font Overlay nạp; font nhúng thẳng vào trang vì trang mở từ `file:`. */
+function overlayStyles(): string {
+  const read = (path: string) => readFileSync(new URL(path, import.meta.url));
+  const imports = read("../src/main.tsx").toString("utf8").matchAll(/import "\.(\/styles\/\w+\.css)"/g);
+  return Array.from(imports, ([, path]) => read(`../src${path}`).toString("utf8"))
+    .join("\n")
+    .replace(/url\("(\/fonts\/[\w-]+\.woff2)"\)/g, (_match, path: string) => `url("data:font/woff2;base64,${read(`../public${path}`).toString("base64")}")`);
+}
+
 function pageHtml(): string {
-  const styles = ["theme", "overlay"].map((name) => readFileSync(new URL(`../src/styles/${name}.css`, import.meta.url), "utf8")).join("\n");
   const { top, bottom, side } = SAFE_AREA_PRESETS.tiktok;
   const stages = Object.entries(scenarios).map(([name, view]) => renderToStaticMarkup(
     <div
@@ -182,10 +296,10 @@ function pageHtml(): string {
         ["--safe-side" as string]: `${side}px`,
       }}
     >
-      <OverlayRoot view={{ ...view, voice: { ...view.voice, is_ai_voice_enabled: true } }} connection="connected" effects={activeEffects} frameClock={{ now: () => 0, requestFrame: () => 0, cancelFrame: () => {} }} />
+      <OverlayRoot view={{ ...view, voice: { ...view.voice, is_ai_voice_enabled: true } }} connection="connected" effects={name === GIFTS ? giftEffects : activeEffects} frameClock={{ now: () => (name === EXPIRED ? 3_600_000 : 0), requestFrame: () => 0, cancelFrame: () => {} }} />
     </div>,
   ).replaceAll("../assets/asset-1", WIDE_IMAGE));
-  return `<!doctype html><html lang="vi"><head><meta charset="utf-8"><style>${styles}
+  return `<!doctype html><html lang="vi"><head><meta charset="utf-8"><style>${overlayStyles()}
     * { animation: none !important; }</style></head><body>${stages.join("")}
     <script>window.addEventListener("load", ${measureStages.toString()});</script></body></html>`;
 }
@@ -197,7 +311,7 @@ async function measure(executable: string): Promise<readonly StageReport[]> {
     writeFileSync(page, pageHtml());
     const { stdout } = await promisify(execFile)(
       executable,
-      ["--headless", "--disable-gpu", "--no-first-run", `--user-data-dir=${join(directory, "profile")}`, "--window-size=1080,1920", "--dump-dom", pathToFileURL(page).href],
+      ["--headless", "--disable-gpu", "--no-first-run", `--user-data-dir=${join(directory, "profile")}`, "--window-size=1080,1920", "--virtual-time-budget=2000", "--dump-dom", pathToFileURL(page).href],
       { timeout: BROWSER_TIMEOUT_MS, maxBuffer: 16 * 1024 * 1024 },
     );
     const encoded = /REPORT([A-Za-z0-9+/=]+)END/.exec(stdout)?.[1];
@@ -219,15 +333,29 @@ describe.skipIf(browser === undefined && process.env["CI"] === undefined)("overl
 
   it.each(Object.keys(scenarios))("shows everything viewers need: %s", (name) => {
     const report = reports.find((candidate) => candidate.name === name);
+    expect(report?.loadedFonts).toBe(PACKAGED_FONT_FILES);
     expect(report?.clipped).toEqual([]);
+    expect(report?.truncated).toEqual([]);
     expect(report?.fullRows).toBeGreaterThanOrEqual(1);
     expect(report?.cutRows).toBe(0);
+    expect(report?.emptyBand).toBeLessThanOrEqual(LEADERBOARD_PADDING);
+    expect(report?.cutChatLines).toBe(0);
   });
 
-  it.each(Object.keys(scenarios))("keeps effects clear of the question, result and scores: %s", (name) => {
+  it.each(Object.keys(scenarios).filter((name) => name.includes("image") && name.endsWith("accepting")))("keeps the picture recognisable: %s", (name) => {
+    expect(reports.find((candidate) => candidate.name === name)?.imageHeight).toBeGreaterThanOrEqual(240);
+  });
+
+  // Hai nhãn cảm ơn không vừa một hàng, nên nhãn cũ được phép che bảng xếp hạng trong chốc lát.
+  it.each(Object.keys(scenarios).filter((name) => name !== GIFTS))("keeps effects clear of the question, result and scores: %s", (name) => {
     const report = reports.find((candidate) => candidate.name === name);
     expect(report?.effectsInside).toBe(activeEffects.length);
     expect(report?.covered).toEqual([]);
+  });
+
+  it("stops telling viewers to answer once the time is over", () => {
+    expect(reports.find((report) => report.name === "exact word, accepting")?.isHintVisible).toBe(true);
+    expect(reports.find((report) => report.name === EXPIRED)?.isHintVisible).toBe(false);
   });
 
   it("keeps the whole leaderboard next to a short question and its result", () => {

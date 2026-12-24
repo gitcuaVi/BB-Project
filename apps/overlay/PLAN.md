@@ -11,6 +11,7 @@ Render giao diện 9:16 trong OBS Browser Source, đồng bộ hoàn toàn từ 
 3. [Question và timer](./plans/03-question-timer.md)
 4. [Chat và leaderboard](./plans/04-chat-leaderboard.md)
 5. [Audio và effects](./plans/05-audio-effects.md)
+6. [Giao diện Overlay](./plans/06-visual-design.md)
 
 ## Tiêu chí hoàn thành module
 
