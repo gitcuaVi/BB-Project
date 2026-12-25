@@ -1,22 +1,23 @@
 import type { CSSProperties } from "react";
-import { PATTERN_CELL_GAP, PATTERN_ROW_GAP, PATTERN_WORD_GAP, patternWords, revealPattern } from "../layout/patternFit.ts";
+import { type PatternFit, patternWords, revealPattern } from "../layout/patternFit.ts";
 
 interface DisplayPatternProps {
   readonly pattern: string;
-  /** Cạnh ngang của một ô, do `fitQuestion` chọn. */
-  readonly cellSize: number;
+  /** Cỡ ô và khoảng cách do `fitQuestion` hoặc `fitRevealedPattern` chọn. */
+  readonly fit: PatternFit;
   /** Đáp án Engine đã công bố; null khi chưa có kết quả. */
   readonly answer: string | null;
 }
 
 /** Gợi ý ô chữ, ví dụ `L_G____`: `_` là ô trống, dấu cách ngăn các từ. Ô trống lật ra khi công bố. */
-export function DisplayPattern({ pattern, cellSize, answer }: DisplayPatternProps) {
+export function DisplayPattern({ pattern, fit, answer }: DisplayPatternProps) {
   const words = patternWords(pattern);
   const sizes = {
-    "--cell-size": `${cellSize}px`,
-    "--cell-gap": `${PATTERN_CELL_GAP}px`,
-    "--word-gap": `${PATTERN_WORD_GAP}px`,
-    "--row-gap": `${PATTERN_ROW_GAP}px`,
+    "--cell-size": `${fit.cellSize}px`,
+    "--cell-gap": `${fit.cellGap}px`,
+    "--word-gap": `${fit.wordGap}px`,
+    "--row-gap": `${fit.rowGap}px`,
+    "--pattern-width": `${fit.width}px`,
   } as CSSProperties;
   return (
     <div className="pattern" role="img" aria-label={`Gợi ý ${words.flat().length} ký tự`} style={sizes}>

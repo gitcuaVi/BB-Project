@@ -100,7 +100,7 @@ export type Question = {
   readonly question_type: "exact_word" | "multiple_choice" | "exact_number" | "image_word";
   readonly topic?: string;
   readonly prompt: string;
-  /** Gợi ý ô chữ, ví dụ 'L_G____'. '_' là ô trống. */
+  /** Gợi ý ô chữ, ví dụ 'L_G____'. '_' là ô trống. Bằng giới hạn của game-pack-content để gợi ý nào soạn được cũng hiện được. */
   readonly display_pattern?: string;
   readonly choices?: readonly {
     readonly choice_key: "A" | "B" | "C" | "D";

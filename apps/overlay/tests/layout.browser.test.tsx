@@ -39,10 +39,14 @@ const TWO_LINE_PROMPT = "Thành phố nào sau đây là thủ đô của nướ
 const FOUR_LINE_PROMPT = "Thành phố nào sau đây là thủ đô của nước Úc hiện nay, biết rằng nó nằm giữa Sydney và Melbourne và không giáp biển?";
 const LONG_CHOICE = "Canberra, thuộc Lãnh thổ Thủ đô Úc nằm ở phía nam bang New South Wales";
 const LONG_EXPLANATION = "Canberra được chọn làm thủ đô năm 1908 để dung hòa hai thành phố lớn nhất. ".repeat(4).trim();
-/** Dài nhất contract cho phép: câu hỏi và giải thích 300 ký tự, nhãn 120 ký tự, gợi ý 64 ô. */
+/** Dài nhất contract cho phép: câu hỏi và giải thích 300 ký tự, nhãn 120 ký tự, gợi ý và đáp án 100 ký tự. */
 const LONGEST_PROMPT = `${"Thành phố nào sau đây là thủ đô của nước Úc hiện nay, ".repeat(6).slice(0, 299)}?`;
 const LONGEST_LABEL = `${LONG_CHOICE}, giữa hai thành phố lớn Sydney và Melbourne`.padEnd(120, "!").slice(0, 120);
-const LONGEST_PATTERN = "____ ".repeat(13).slice(0, 64);
+const LONGEST_SAYING = "CÔNG CHA NHƯ NÚI THÁI SƠN NGHĨA MẸ NHƯ NƯỚC TRONG NGUỒN CHẢY RA MỘT LÒNG THỜ MẸ KÍNH CHA CHO TRÒN CHỮ".slice(0, 100);
+const LONGEST_PATTERN = LONGEST_SAYING.replace(/\S/gu, "_");
+const LONG_WORD = "CHRYSANTHEMUMS";
+/** Gợi ý ba hàng ở cỡ ô lớn: dài thường gặp, chiếm nhiều chỗ nhất. */
+const SAYING = "CÓ CÔNG MÀI SẮT CÓ NGÀY NÊN KIM";
 /** Chữ rộng hơn văn bản thường: toàn chữ hoa, một từ không có chỗ ngắt, chữ Hán và emoji. */
 const WIDE_TEXTS: Readonly<Record<string, string>> = {
   "capital letters": "THÀNH PHỐ NÀO SAU ĐÂY LÀ THỦ ĐÔ CỦA NƯỚC ÚC HIỆN NAY ",
@@ -120,6 +124,10 @@ const longestChoices = withQuestion(multipleChoice, {
   choices: roundOf(multipleChoice).question.choices?.map((choice) => ({ ...choice, label: LONGEST_LABEL })) ?? [],
 });
 const longestImage = withQuestion(withImage, { topic: "Địa lý", prompt: LONGEST_PROMPT, display_pattern: LONGEST_PATTERN });
+const longestHint = withQuestion(exactWord, { topic: "Ca dao", prompt: "Điền câu ca dao nói về công ơn cha mẹ", display_pattern: LONGEST_PATTERN });
+const longestHintWithImage = withQuestion(longestHint, { image_asset_id: "asset-1" });
+/** Ô chữ chỉ lật ra khi đáp án khớp gợi ý, nên kết quả phải mang đúng câu đã che. */
+const longestResult: Partial<RoundResult> = { answer: LONGEST_SAYING, explanation: LONG_EXPLANATION };
 const longestImageChoices = withQuestion(longestChoices, { image_asset_id: "asset-1" });
 
 /** Đúng số ký tự contract đếm (theo code point), để emoji không bị cắt đôi. */
@@ -137,6 +145,9 @@ const wideScenarios = Object.fromEntries(Object.entries(WIDE_TEXTS).map(([name, 
 /** Hết giờ mà Overlay chưa nhận state mới, ví dụ khi đang mất kết nối. */
 const EXPIRED = "answers closed, no new state yet";
 const GIFTS = "two gifts at once";
+const HINT = "longest hint, accepting";
+const HINT_WITH_IMAGE = "longest hint with an image, accepting";
+const WORD = "one long word, accepting";
 
 const scenarios: Record<string, GameView> = {
   ...wideScenarios,
@@ -159,7 +170,15 @@ const scenarios: Record<string, GameView> = {
   "longest prompt and choices, accepting": longestChoices,
   "longest prompt and choices, result with the longest explanation": announced(longestChoices, { answer: "B", explanation: LONG_EXPLANATION }),
   "longest prompt and pattern with an image, accepting": longestImage,
-  "longest prompt and pattern with an image, result with the longest explanation": announced(longestImage, { explanation: LONG_EXPLANATION }),
+  "longest prompt and pattern with an image, result with the longest explanation": announced(longestImage, longestResult),
+  "saying, result": announced(withQuestion(exactWord, { display_pattern: SAYING.replace(/\S/gu, "_") }), { answer: SAYING }),
+  "saying, result with a long explanation": announced(withQuestion(exactWord, { display_pattern: SAYING.replace(/\S/gu, "_") }), { answer: SAYING, explanation: LONG_EXPLANATION }),
+  [HINT]: longestHint,
+  "longest hint, result with the longest explanation": announced(longestHint, longestResult),
+  [HINT_WITH_IMAGE]: longestHintWithImage,
+  "longest hint with an image, result with the longest explanation": announced(longestHintWithImage, longestResult),
+  [WORD]: withQuestion(exactWord, { display_pattern: "_".repeat(LONG_WORD.length) }),
+  "longest hint without a space, accepting": withQuestion(longestHint, { display_pattern: "_".repeat(100) }),
   [GIFTS]: exactWord,
   "preparing": crowded("round-preparing"),
   "countdown": crowded("round-countdown"),
@@ -233,7 +252,12 @@ async function measureStages(): Promise<void> {
     const panelBottom = stage.querySelector(".leaderboard")?.getBoundingClientRect().bottom ?? 0;
     const chat = stage.querySelector(".chat")?.getBoundingClientRect();
     const hint = stage.querySelector(".clock__hint");
+    const tileRows = new Map<number, DOMRect[]>();
+    for (const box of Array.from(stage.querySelectorAll(".pattern__cell"), (tile) => tile.getBoundingClientRect())) {
+      tileRows.set(Math.round(box.top), [...(tileRows.get(Math.round(box.top)) ?? []), box]);
+    }
     return {
+      tileRowWidths: Array.from(tileRows.values(), (row) => Math.round((row.at(-1)?.right ?? 0) - (row[0]?.left ?? 0))),
       isHintVisible: hint !== null && getComputedStyle(hint).visibility === "visible",
       loadedFonts: Array.from(document.fonts).filter((face) => face.status === "loaded").length,
       truncated: Array.from(stage.querySelectorAll(readable)).filter((element) => !isTextWhole(element)).map((element) => element.className),
@@ -262,6 +286,8 @@ interface StageReport {
   readonly truncated: readonly string[];
   readonly imageHeight: number;
   readonly isHintVisible: boolean;
+  /** Bề rộng từng hàng ô chữ, từ trên xuống. */
+  readonly tileRowWidths: readonly number[];
   readonly cutChatLines: number;
   readonly fullRows: number;
   /** Khoảng trống dưới hàng cuối cùng còn thấy của bảng xếp hạng. */
@@ -356,6 +382,16 @@ describe.skipIf(browser === undefined && process.env["CI"] === undefined)("overl
   it("stops telling viewers to answer once the time is over", () => {
     expect(reports.find((report) => report.name === "exact word, accepting")?.isHintVisible).toBe(true);
     expect(reports.find((report) => report.name === EXPIRED)?.isHintVisible).toBe(false);
+  });
+
+  it("keeps a long word in one piece", () => {
+    expect(reports.find((report) => report.name === WORD)?.tileRowWidths).toHaveLength(1);
+  });
+
+  it.each([HINT, HINT_WITH_IMAGE])("shares the letter tiles evenly between the rows: %s", (name) => {
+    const widths = reports.find((report) => report.name === name)?.tileRowWidths ?? [];
+    expect(widths.length).toBeGreaterThan(1);
+    expect(Math.min(...widths) / Math.max(...widths)).toBeGreaterThanOrEqual(0.7);
   });
 
   it("keeps the whole leaderboard next to a short question and its result", () => {

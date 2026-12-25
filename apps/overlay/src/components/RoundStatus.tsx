@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import type { QuestionView, RoundResult, RoundState, RoundWinner } from "../contract/types.ts";
-import { answerFontSize } from "../layout/questionFit.ts";
+import { answerFontSize } from "../layout/resultFit.ts";
 import { displayName } from "../text/displayName.ts";
 import { Avatar } from "./Avatar.tsx";
 

@@ -1,18 +1,21 @@
 /**
  * Chọn cỡ chữ lớn nhất mà cả thẻ câu hỏi vẫn vừa chỗ còn lại của canvas. Contract cho phép câu hỏi
- * 300 ký tự, bốn nhãn 120 ký tự và gợi ý 64 ô; người xem phải đọc được trọn vẹn, nên chữ nhỏ dần
+ * 300 ký tự, bốn nhãn 120 ký tự và gợi ý 100 ô; người xem phải đọc được trọn vẹn, nên chữ nhỏ dần
  * thay vì bị cắt. Các số dưới đây khớp với question.css; layout.browser.test.tsx đo lại trên Chromium.
  */
 import type { QuestionView } from "../contract/types.ts";
-import { PATTERN_ROW_GAP, patternCellSize, patternRows, patternWords } from "./patternFit.ts";
+import { type PatternFit, fitPattern, patternWords } from "./patternFit.ts";
 import { estimateLines } from "./textMetrics.ts";
 
-export interface QuestionFit {
+interface TextFit {
   readonly promptSize: number;
   readonly labelSize: number;
   readonly choiceColumns: 1 | 2;
-  /** Cạnh ngang của một ô chữ gợi ý. */
-  readonly cellSize: number;
+}
+
+export interface QuestionFit extends TextFit {
+  /** Ô chữ gợi ý; null khi câu hỏi không có gợi ý. */
+  readonly pattern: PatternFit | null;
 }
 
 interface FitLevel {
@@ -30,6 +33,11 @@ export const QUESTION_TEXT_WIDTH = 904;
  * một hàng xếp hạng, nhãn giọng AI và khoảng cách giữa các vùng.
  */
 const QUESTION_MAX_HEIGHT = 820;
+/** Gợi ý dài được thêm hàng thay vì ô tí hon, nhưng không lấn hết chỗ của bảng xếp hạng. */
+const PATTERN_MAX_HEIGHT = 330;
+/** Ô chữ là phần người xem phải giải, nên câu hỏi nhường cỡ chữ trước khi ô nhỏ hơn tỉ lệ này. */
+const MIN_CELL_TO_PROMPT = 0.7;
+const SMALLEST_CELL_SIZE = 24;
 
 const READABLE_LEVELS: readonly FitLevel[] = [
   { promptSize: 100, maxPromptLines: 1, labelSize: 44, maxCellSize: 96 },
@@ -69,8 +77,6 @@ const CARD_GAP = 20;
 const TOPIC_HEIGHT = 44;
 const TEXT_LINE_HEIGHT = 1.18;
 
-const CELL_ASPECT = 1.16;
-
 const CHOICE_GAP = 14;
 const CHOICE_KEY_SIZE = 66;
 const CHOICE_PADDING_BLOCK = 12 + 18;
@@ -78,10 +84,6 @@ const CHOICE_PADDING_BLOCK = 12 + 18;
 const CHOICE_CHROME_WIDTH = 14 + CHOICE_KEY_SIZE + 20 + 24;
 /** Nhãn dài hơn mức này ở hai cột thì chữ quá nhỏ, nên chuyển sang một cột. */
 const GRID_LABEL_SIZES = [44, 40, 36] as const;
-
-const ANSWER_WIDTH = 912;
-const ANSWER_SIZES = [76, 60, 48] as const;
-const SMALLEST_ANSWER_SIZE = 40;
 
 function gridLabelSize(labels: readonly string[]): number | undefined {
   const width = (QUESTION_TEXT_WIDTH - CHOICE_GAP) / 2 - CHOICE_CHROME_WIDTH;
@@ -96,37 +98,44 @@ function choicesHeight(labels: readonly string[], labelSize: number, columns: 1 
   return content + (rows - 1) * CHOICE_GAP;
 }
 
-function cardHeight(question: QuestionView, fit: QuestionFit, imageHeight: number): number {
-  const parts = [estimateLines(question.prompt, fit.promptSize, QUESTION_TEXT_WIDTH) * fit.promptSize * TEXT_LINE_HEIGHT];
+/** Chiều cao thẻ khi chưa kể ô chữ gợi ý. */
+function heightWithoutPattern(question: QuestionView, text: TextFit, imageHeight: number): number {
+  const parts = [estimateLines(question.prompt, text.promptSize, QUESTION_TEXT_WIDTH) * text.promptSize * TEXT_LINE_HEIGHT];
   if (question.topic !== undefined) parts.push(TOPIC_HEIGHT);
   if (question.image_asset_id !== undefined) parts.push(imageHeight);
-  if (question.display_pattern !== undefined) {
-    const rows = patternRows(patternWords(question.display_pattern), fit.cellSize, QUESTION_TEXT_WIDTH);
-    parts.push(rows * fit.cellSize * CELL_ASPECT + (rows - 1) * PATTERN_ROW_GAP);
-  }
-  if (question.choices !== undefined) parts.push(choicesHeight(question.choices.map((choice) => choice.label), fit.labelSize, fit.choiceColumns));
+  if (question.choices !== undefined) parts.push(choicesHeight(question.choices.map((choice) => choice.label), text.labelSize, text.choiceColumns));
   return CARD_PADDING + parts.reduce((sum, height) => sum + height, 0) + (parts.length - 1) * CARD_GAP;
 }
 
-function fitAtLevel(question: QuestionView, level: FitLevel): QuestionFit {
+function fitText(question: QuestionView, level: FitLevel): TextFit {
   const gridSize = gridLabelSize((question.choices ?? []).map((choice) => choice.label));
   return {
     promptSize: level.promptSize,
     labelSize: Math.min(level.labelSize, gridSize ?? level.labelSize),
     choiceColumns: gridSize === undefined ? 1 : 2,
-    cellSize: patternCellSize(patternWords(question.display_pattern ?? ""), QUESTION_TEXT_WIDTH, level.maxCellSize),
   };
 }
 
-export function fitQuestion(question: QuestionView): QuestionFit {
-  const attempt = ATTEMPTS.find(({ level, imageHeight }) => (
-    estimateLines(question.prompt, level.promptSize, QUESTION_TEXT_WIDTH) <= level.maxPromptLines
-    && cardHeight(question, fitAtLevel(question, level), imageHeight) <= QUESTION_MAX_HEIGHT
-  ));
-  return fitAtLevel(question, attempt?.level ?? SMALLEST_LEVEL);
+function fitHint(pattern: string, level: FitLevel, height: number): PatternFit | null {
+  const minCellSize = Math.max(SMALLEST_CELL_SIZE, level.promptSize * MIN_CELL_TO_PROMPT);
+  return fitPattern(patternWords(pattern), { width: QUESTION_TEXT_WIDTH, height, minCellSize, maxCellSize: level.maxCellSize });
 }
 
-/** Đáp án công bố: chữ lớn nhất mà vẫn gọn trong hai dòng. */
-export function answerFontSize(answer: string): number {
-  return ANSWER_SIZES.find((size) => estimateLines(answer, size, ANSWER_WIDTH) <= 2) ?? SMALLEST_ANSWER_SIZE;
+/** Cỡ chữ và ô chữ ở một mức; null khi thẻ sẽ cao quá chỗ còn lại. */
+function fitAttempt(question: QuestionView, { level, imageHeight }: FitAttempt): QuestionFit | null {
+  if (estimateLines(question.prompt, level.promptSize, QUESTION_TEXT_WIDTH) > level.maxPromptLines) return null;
+  const text = fitText(question, level);
+  const heightLeft = QUESTION_MAX_HEIGHT - heightWithoutPattern(question, text, imageHeight);
+  if (question.display_pattern === undefined) return heightLeft < 0 ? null : { ...text, pattern: null };
+  const pattern = fitHint(question.display_pattern, level, Math.min(PATTERN_MAX_HEIGHT, heightLeft - CARD_GAP));
+  return pattern === null ? null : { ...text, pattern };
+}
+
+export function fitQuestion(question: QuestionView): QuestionFit {
+  for (const attempt of ATTEMPTS) {
+    const fit = fitAttempt(question, attempt);
+    if (fit !== null) return fit;
+  }
+  const pattern = question.display_pattern === undefined ? null : fitHint(question.display_pattern, SMALLEST_LEVEL, Infinity);
+  return { ...fitText(question, SMALLEST_LEVEL), pattern };
 }

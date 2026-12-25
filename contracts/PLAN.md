@@ -28,7 +28,7 @@ contracts/
 
 - [x] Tất cả schema có `schema_version`.
 - [x] Có fixture hợp lệ và không hợp lệ.
-- [x] Rust/TypeScript/PHP validate cùng kết quả: 364 fixture trên 44 schema top-level khớp `expected_valid`.
+- [x] Rust/TypeScript/PHP validate cùng kết quả: 366 fixture trên 44 schema top-level khớp `expected_valid`.
 - [x] CI phát hiện breaking change không tăng major version: `npm run check:compat` + [compat/released-schemas.json](./compat/released-schemas.json).
 
 Generated types thuộc work package [13.01 contracts-ts](../packages/PLAN.md), không thuộc điều kiện đóng module này.

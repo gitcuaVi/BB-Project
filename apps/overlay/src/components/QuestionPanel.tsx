@@ -1,6 +1,7 @@
 import { type CSSProperties, memo } from "react";
-import type { QuestionView, RoundView } from "../contract/types.ts";
+import type { QuestionView, RoundResult, RoundView } from "../contract/types.ts";
 import { fitQuestion } from "../layout/questionFit.ts";
+import { fitRevealedPattern } from "../layout/resultFit.ts";
 import { ChoiceList } from "./ChoiceList.tsx";
 import { DisplayPattern } from "./DisplayPattern.tsx";
 
@@ -11,13 +12,15 @@ export function assetUrl(assetId: string): string {
 
 interface QuestionCardProps {
   readonly question: QuestionView;
-  /** Đáp án Engine đã công bố; null khi chưa có kết quả. */
-  readonly answer: string | null;
+  /** Kết quả Engine đã công bố; null khi vòng chưa có kết quả. */
+  readonly result: RoundResult | null;
 }
 
 /** memo: bình luận và số câu trả lời đổi liên tục, còn câu hỏi thì không, nên không tính lại cỡ chữ. */
-const QuestionCard = memo(function QuestionCard({ question, answer }: QuestionCardProps) {
+const QuestionCard = memo(function QuestionCard({ question, result }: QuestionCardProps) {
   const fit = fitQuestion(question);
+  const pattern = result === null ? fit.pattern : fitRevealedPattern(question, result, fit);
+  const answer = result?.answer ?? null;
   const sizes = { "--prompt-size": `${fit.promptSize}px`, "--label-size": `${fit.labelSize}px` } as CSSProperties;
   return (
     <section className={`question question--${question.question_type}${answer === null ? "" : " question--answered"}`} style={sizes} aria-live="polite">
@@ -26,7 +29,9 @@ const QuestionCard = memo(function QuestionCard({ question, answer }: QuestionCa
       {question.image_asset_id !== undefined && (
         <img className="question__image" src={assetUrl(question.image_asset_id)} alt="" draggable={false} />
       )}
-      {question.display_pattern !== undefined && <DisplayPattern pattern={question.display_pattern} cellSize={fit.cellSize} answer={answer} />}
+      {question.display_pattern !== undefined && pattern !== null && (
+        <DisplayPattern pattern={question.display_pattern} fit={pattern} answer={answer} />
+      )}
       {question.choices !== undefined && <ChoiceList choices={question.choices} columns={fit.choiceColumns} answer={answer} />}
     </section>
   );
@@ -45,5 +50,5 @@ export function QuestionPanel({ round }: { readonly round: RoundView }) {
       </section>
     );
   }
-  return <QuestionCard question={round.question} answer={round.result?.answer ?? null} />;
+  return <QuestionCard question={round.question} result={round.result ?? null} />;
 }

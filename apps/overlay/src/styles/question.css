@@ -103,6 +103,8 @@
 /* Ô chữ: chữ cho sẵn là ô kem, ô trống lõm xuống, đáp án lật ra màu mint. */
 
 .pattern {
+  align-self: center;
+  width: var(--pattern-width); /* layout/patternFit.ts tính, để các hàng dài gần bằng nhau */
   display: flex;
   flex-wrap: wrap;
   justify-content: center;

@@ -7,6 +7,7 @@ mod voice_mute;
 mod voice_replay;
 use futures_util::{SinkExt, StreamExt};
 use jsonschema::{Draft, Registry, Validator};
+use live_quiz_domain::question::MAX_DISPLAY_PATTERN_CHARS;
 use serde_json::{Value, json};
 use std::{path::PathBuf, time::Duration};
 use support::*;
@@ -235,6 +236,37 @@ async fn overlay_follows_a_full_round_and_reconnect_replays_missing_deltas() -> 
     assert_eq!(resync["round"], Value::Null);
     assert_eq!(resync["session"]["session_state"], "completed");
     drop(resumed);
+    harness.shutdown().await?;
+    Ok(())
+}
+
+/// Overlay bỏ cả message sai schema, nên gợi ý dài nhất mà bộ câu hỏi được phép có phải tới nơi
+/// nguyên văn và vẫn hợp lệ.
+#[tokio::test]
+async fn overlay_receives_the_longest_hint_a_pack_may_carry() -> TestResult {
+    let schemas = Schemas::load()?;
+    let directory = tempfile::tempdir()?;
+    drop(seeded_database(directory.path())?);
+    let pattern = "_".repeat(MAX_DISPLAY_PATTERN_CHARS);
+    rusqlite::Connection::open(directory.path().join("local.sqlite"))?.execute(
+        "UPDATE questions SET question_json=json_set(question_json,'$.display_pattern',?1)
+         WHERE position=1",
+        [&pattern],
+    )?;
+    let harness = Harness::start(directory.path()).await?;
+    let mut socket = connect(&harness, "/ws/overlay", &harness.overlay).await?;
+    hello(&mut socket, None).await?;
+    let snapshot = next(&mut socket, &schemas).await?;
+    let mut last = snapshot["sequence_number"].as_u64().ok_or("sequence")?;
+
+    harness.command(start_session("session-1")).await?;
+    let prepare = command("round-1", "prepare_round", Some("session-1"), json!({}));
+    harness.command(prepare).await?;
+    let prepared = until_round_state(&mut socket, &schemas, &mut last, "preparing").await?;
+
+    let question = &prepared[prepared.len() - 1]["payload"]["round"]["question"];
+    assert_eq!(question["display_pattern"], pattern);
+    drop(socket);
     harness.shutdown().await?;
     Ok(())
 }

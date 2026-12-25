@@ -112,10 +112,10 @@
         "topic": { "type": "string", "minLength": 1, "maxLength": 80 },
         "prompt": { "type": "string", "minLength": 1, "maxLength": 300 },
         "display_pattern": {
-          "description": "Gợi ý ô chữ, ví dụ 'L_G____'. '_' là ô trống.",
+          "description": "Gợi ý ô chữ, ví dụ 'L_G____'. '_' là ô trống. Bằng giới hạn của game-pack-content để gợi ý nào soạn được cũng hiện được.",
           "type": "string",
           "minLength": 1,
-          "maxLength": 64
+          "maxLength": 100
         },
         "choices": {
           "type": "array",

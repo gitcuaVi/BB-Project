@@ -140,6 +140,7 @@ Reference implementation: [state-sync-rules.ts](./tests/state-sync-rules.ts); k�
 - `round` là `null` khi idle, khi chưa có session, hoặc session đã `completed`/`aborted`.
 - `timer` là object ở `countdown`/`accepting_answers`, `null` ở state khác. Client tính thời gian còn lại bằng `ends_at_monotonic_ms - server_monotonic_ms` rồi neo vào đồng hồ local.
 - Effect chỉ có trong delta, có `effect_id`; snapshot không chứa effect nên reconnect không phát lại.
+- Chữ lấy từ bộ câu hỏi hoặc nền tảng có giới hạn độ dài không nhỏ hơn schema nguồn; nới nguồn thì nới cả `game-view`.
 - Danh sách có giới hạn: leaderboard ≤ 50, recent_comments ≤ 50, connectors ≤ 8.
 - Định danh người chơi là (`platform`, `platform_user_id`); mọi `display_name`/`text` là untrusted và chỉ render dạng text.
 
@@ -245,8 +246,8 @@ Cloud không nhận entitlement do client khai: snapshot ký Ed25519 trên JCS (
 | Ngôn ngữ | Công cụ | Chạy | Trạng thái |
 |---|---|---|---|
 | TypeScript | Ajv 2020 strict | `npm run check` | Có, mọi schema và fixture |
-| PHP | `opis/json-schema` 2.6 | `cd validators/php && composer install && composer check` | Có, 305 fixture của 39 schema khớp `expected_valid` |
-| Rust | `jsonschema` 0.61.2, Draft 2020-12 + format validation | Từ repository root: `cargo run -p live-quiz-contract-validator --locked` | Có, cùng 305 fixture của 39 schema khớp `expected_valid` |
+| PHP | `opis/json-schema` 2.6 | `cd validators/php && composer install && composer check` | Có, 366 fixture của 44 schema khớp `expected_valid` |
+| Rust | `jsonschema` 0.61.2, Draft 2020-12 + format validation | Từ repository root: `cargo run -p live-quiz-contract-validator --locked` | Có, cùng 366 fixture của 44 schema khớp `expected_valid` |
 
 Ba validator đều so mỗi fixture với `expected_valid`, nên khớp `expected_valid` nghĩa là các ngôn ngữ cho cùng kết quả. Rust không tải `$ref` bên ngoài registry local. Xem [cách chạy Rust trên Windows GNU](./validators/rust/README.md#windows-gnu) nếu thiếu assembler/linker.
 

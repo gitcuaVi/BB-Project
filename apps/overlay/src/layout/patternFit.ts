@@ -6,16 +6,13 @@ import { graphemes } from "../text/graphemes.ts";
 
 const BLANK = "_";
 
-/** Khoảng cách giữa hai ô, hai từ và hai hàng (px trên canvas 1080), truyền sang CSS. */
-export const PATTERN_CELL_GAP = 10;
-export const PATTERN_WORD_GAP = 44;
-export const PATTERN_ROW_GAP = 14;
-
-const MIN_CELL_SIZE = 24;
+/** Chiều cao của ô so với bề rộng; khớp với question.css. */
+const CELL_ASPECT = 1.16;
 const CELL_SIZE_STEP = 2;
-const MAX_ROWS = 3;
 /** Từ hai hàng trở lên, ô lớn làm thẻ câu hỏi quá cao; ô nhỏ hơn vẫn đọc rõ. */
 const MAX_CELL_SIZE_WHEN_WRAPPED = 72;
+/** Một từ nằm trên hai hàng trông như hai từ, nên chỉ ngắt khi muốn liền thì ô phải nhỏ hơn mức này. */
+const MIN_WHOLE_WORD_CELL_SIZE = 40;
 
 export type PatternWord = readonly string[];
 
@@ -24,24 +21,55 @@ export interface PatternCell {
   readonly kind: "given" | "blank" | "revealed";
 }
 
-/** Dấu cách ngăn các từ; một từ không bao giờ bị ngắt giữa chừng nếu còn vừa một hàng. */
+/** Chỗ dành cho cả khối ô chữ (px trên canvas 1080) và khoảng cỡ ô được chọn. */
+export interface PatternRoom {
+  readonly width: number;
+  readonly height: number;
+  readonly minCellSize: number;
+  readonly maxCellSize: number;
+}
+
+/** Cỡ ô và khoảng cách đã chọn (px trên canvas 1080), truyền sang CSS. */
+export interface PatternFit extends TileSizes {
+  /** Hẹp vừa đủ cho số hàng đã chọn, nên các hàng dài gần bằng nhau như `text-wrap: balance`. */
+  readonly width: number;
+}
+
+interface TileSizes {
+  readonly cellSize: number;
+  readonly cellGap: number;
+  readonly wordGap: number;
+  readonly rowGap: number;
+}
+
+/** Dấu cách ngăn các từ. */
 export function patternWords(pattern: string): readonly PatternWord[] {
   return pattern.split(/\s+/u).filter((word) => word.length > 0).map(graphemes);
 }
 
-function wordWidth(cellCount: number, size: number): number {
-  return cellCount * size + (cellCount - 1) * PATTERN_CELL_GAP;
+/** Ô nhỏ đứng gần nhau hơn, nên câu dài được ô lớn hơn mà các từ vẫn tách rõ. */
+function tileSizes(cellSize: number): TileSizes {
+  return {
+    cellSize,
+    cellGap: Math.max(4, Math.round(cellSize * 0.1)),
+    wordGap: Math.round(cellSize * 0.46),
+    rowGap: Math.max(8, Math.round(cellSize * 0.15)),
+  };
+}
+
+function wordWidth(cellCount: number, { cellSize, cellGap }: TileSizes): number {
+  return cellCount * cellSize + (cellCount - 1) * cellGap;
 }
 
 /** Số hàng khi xếp các từ lần lượt từ trái sang phải; từ dài hơn một hàng được ngắt theo ô. */
-export function patternRows(words: readonly PatternWord[], size: number, width: number): number {
-  const cellsPerRow = Math.max(1, Math.floor((width + PATTERN_CELL_GAP) / (size + PATTERN_CELL_GAP)));
+function countRows(words: readonly PatternWord[], tiles: TileSizes, width: number): number {
+  const cellsPerRow = Math.max(1, Math.floor((width + tiles.cellGap) / (tiles.cellSize + tiles.cellGap)));
   let rows = 0;
   let used = width;
   for (const word of words) {
-    const needed = wordWidth(word.length, size);
-    if (used + PATTERN_WORD_GAP + needed <= width) {
-      used += PATTERN_WORD_GAP + needed;
+    const needed = wordWidth(word.length, tiles);
+    if (used + tiles.wordGap + needed <= width) {
+      used += tiles.wordGap + needed;
       continue;
     }
     rows += Math.ceil(word.length / cellsPerRow);
@@ -50,13 +78,33 @@ export function patternRows(words: readonly PatternWord[], size: number, width: 
   return rows;
 }
 
-/** Cỡ ô lớn nhất (không quá `maxSize`) mà cả câu gợi ý vẫn vừa bề rộng thẻ và không quá ba hàng. */
-export function patternCellSize(words: readonly PatternWord[], width: number, maxSize: number): number {
-  for (let size = maxSize; size > MIN_CELL_SIZE; size -= CELL_SIZE_STEP) {
-    const rows = patternRows(words, size, width);
-    if (rows <= 1 || (rows <= MAX_ROWS && size <= MAX_CELL_SIZE_WHEN_WRAPPED)) return size;
-  }
-  return MIN_CELL_SIZE;
+function balancedWidth(words: readonly PatternWord[], tiles: TileSizes, width: number): number {
+  const rows = countRows(words, tiles, width);
+  let balanced = width;
+  while (balanced > tiles.cellSize && countRows(words, tiles, balanced - 1) === rows) balanced -= 1;
+  return balanced;
+}
+
+/** Các cỡ ô từ lớn tới nhỏ. */
+function tilesBetween(largest: number, smallest: number): readonly TileSizes[] {
+  const count = Math.max(0, Math.floor((largest - smallest) / CELL_SIZE_STEP) + 1);
+  return Array.from({ length: count }, (_unused, step) => tileSizes(largest - step * CELL_SIZE_STEP));
+}
+
+/** Ô lớn nhất mà cả gợi ý vẫn vừa chỗ; null khi ô nhỏ nhất cũng không vừa. */
+export function fitPattern(words: readonly PatternWord[], room: PatternRoom): PatternFit | null {
+  const fitsRoom = (tiles: TileSizes) => {
+    const rows = countRows(words, tiles, room.width);
+    const height = rows * tiles.cellSize * CELL_ASPECT + (rows - 1) * tiles.rowGap;
+    return height <= room.height && (rows <= 1 || tiles.cellSize <= MAX_CELL_SIZE_WHEN_WRAPPED);
+  };
+  const keepsWordsWhole = (tiles: TileSizes) => words.every((word) => wordWidth(word.length, tiles) <= room.width);
+  const whole = tilesBetween(room.maxCellSize, MIN_WHOLE_WORD_CELL_SIZE).filter(keepsWordsWhole);
+  const wholeAndLarge = whole.filter(({ cellSize }) => cellSize >= room.minCellSize);
+  // Từ dài được nhỏ hơn mức tối thiểu của chỗ này nếu nhờ vậy mà còn liền một hàng.
+  const preferred = wholeAndLarge.length > 0 ? wholeAndLarge : whole;
+  const tiles = [...preferred, ...tilesBetween(room.maxCellSize, room.minCellSize)].find(fitsRoom);
+  return tiles === undefined ? null : { ...tiles, width: balancedWidth(words, tiles, room.width) };
 }
 
 function isSameLetter(left: string, right: string): boolean {
