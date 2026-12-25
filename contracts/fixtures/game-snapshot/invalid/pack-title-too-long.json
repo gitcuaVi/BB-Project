@@ -1,0 +1,58 @@
+{
+  "fixture_version": 1,
+  "description": "Tên bộ câu hỏi dài hơn 200 ký tự (giới hạn của content-package-manifest).",
+  "expected_valid": false,
+  "message": {
+    "schema_version": 1,
+    "message_type": "snapshot",
+    "stream_id": "stream-run-0001",
+    "sequence_number": 61,
+    "snapshot_version": 7,
+    "generated_at": "2026-11-14T12:10:00.000Z",
+    "server_monotonic_ms": 5000000,
+    "session": {
+      "session_id": "session-0001",
+      "session_state": "active",
+      "game_pack": {
+        "game_pack_id": "pack-folk-verses",
+        "game_pack_version": "1.0.0",
+        "title": "Ca dao tục ngữ Việt Nam Ca dao tục ngữ Việt Nam Ca dao tục ngữ Việt Nam Ca dao tục ngữ Việt Nam Ca dao tục ngữ Việt Nam Ca dao tục ngữ Việt Nam Ca dao tục ngữ Việt Nam Ca dao tục ngữ Việt Nam Ca dao t!"
+      },
+      "completed_rounds_count": 0,
+      "total_questions_count": 20
+    },
+    "round": {
+      "round_id": "round-0001",
+      "round_number": 1,
+      "round_state": "preparing",
+      "question": {
+        "question_id": "question-folk-verse",
+        "question_type": "exact_word",
+        "topic": "Ca dao",
+        "prompt": "Điền câu ca dao nói về công ơn cha mẹ.",
+        "display_pattern": "____ ____"
+      },
+      "timer": null,
+      "answer_stats": {
+        "unique_participants_count": 0,
+        "accepted_comment_count": 0,
+        "correct_users_count": 0
+      }
+    },
+    "leaderboard": {
+      "ranked_participants_count": 0,
+      "entries": []
+    },
+    "recent_comments": [],
+    "voice": {
+      "is_ai_voice_enabled": true,
+      "current_job": null
+    },
+    "connectors": [
+      {
+        "platform": "youtube",
+        "status": "connected"
+      }
+    ]
+  }
+}

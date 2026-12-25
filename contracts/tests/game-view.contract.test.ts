@@ -19,6 +19,7 @@ function maxLengthAt(schemaName: string, pointer: string): number {
  * còn Overlay bỏ cả message sai schema, nên view phải nhận được mọi độ dài mà nguồn cho phép.
  */
 const SHOWN_TEXTS = [
+  ["content-package-manifest", "properties/title", "$defs/session/properties/game_pack/properties/title"],
   ["game-pack-content", "$defs/question/properties/topic", "$defs/question/properties/topic"],
   ["game-pack-content", "$defs/question/properties/prompt", "$defs/question/properties/prompt"],
   ["game-pack-content", "$defs/question/properties/display_pattern", "$defs/question/properties/display_pattern"],

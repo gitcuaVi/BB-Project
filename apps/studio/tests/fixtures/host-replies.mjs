@@ -43,7 +43,9 @@ const firstRun = {
   obs_browser_source_health: { link: "awaiting_url", reconnects: 0, offline_for_ms: null },
 };
 
-const longTitle = { package_id: "pack-1", version: "10.12.3", title: "Thành ngữ, tục ngữ Việt Nam và những câu đố dân gian dành cho cả gia đình", is_deprecated: true };
+/** Tên bộ câu hỏi dài hết mức contract cho phép (200 ký tự). */
+const LONGEST_PACK_TITLE = "Thành ngữ, tục ngữ Việt Nam và những câu đố dân gian dành cho cả gia đình. ".repeat(3).slice(0, 199).padEnd(200, "!");
+const longTitle = { package_id: "pack-1", version: "10.12.3", title: LONGEST_PACK_TITLE, is_deprecated: true };
 const onAir = {
   ...firstRun,
   activation_state: "activated",

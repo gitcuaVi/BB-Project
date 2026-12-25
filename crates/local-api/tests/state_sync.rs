@@ -8,6 +8,7 @@ mod voice_replay;
 use futures_util::{SinkExt, StreamExt};
 use jsonschema::{Draft, Registry, Validator};
 use live_quiz_domain::question::MAX_DISPLAY_PATTERN_CHARS;
+use live_quiz_game_engine::MAX_PACK_TITLE_CHARS;
 use serde_json::{Value, json};
 use std::{path::PathBuf, time::Duration};
 use support::*;
@@ -240,19 +241,23 @@ async fn overlay_follows_a_full_round_and_reconnect_replays_missing_deltas() -> 
     Ok(())
 }
 
-/// Overlay bỏ cả message sai schema, nên gợi ý dài nhất mà bộ câu hỏi được phép có phải tới nơi
-/// nguyên văn và vẫn hợp lệ.
+/// Overlay bỏ cả message sai schema, nên tên và gợi ý dài nhất mà bộ câu hỏi được phép có phải tới
+/// nơi nguyên văn và vẫn hợp lệ.
 #[tokio::test]
-async fn overlay_receives_the_longest_hint_a_pack_may_carry() -> TestResult {
+async fn overlay_receives_the_longest_title_and_hint_a_pack_may_carry() -> TestResult {
     let schemas = Schemas::load()?;
     let directory = tempfile::tempdir()?;
     drop(seeded_database(directory.path())?);
     let pattern = "_".repeat(MAX_DISPLAY_PATTERN_CHARS);
-    rusqlite::Connection::open(directory.path().join("local.sqlite"))?.execute(
+    let title = "đ".repeat(MAX_PACK_TITLE_CHARS);
+    let database = rusqlite::Connection::open(directory.path().join("local.sqlite"))?;
+    database.execute(
         "UPDATE questions SET question_json=json_set(question_json,'$.display_pattern',?1)
          WHERE position=1",
         [&pattern],
     )?;
+    database.execute("UPDATE game_packs SET title=?1", [&title])?;
+    drop(database);
     let harness = Harness::start(directory.path()).await?;
     let mut socket = connect(&harness, "/ws/overlay", &harness.overlay).await?;
     hello(&mut socket, None).await?;
@@ -266,6 +271,11 @@ async fn overlay_receives_the_longest_hint_a_pack_may_carry() -> TestResult {
 
     let question = &prepared[prepared.len() - 1]["payload"]["round"]["question"];
     assert_eq!(question["display_pattern"], pattern);
+    let mut late_socket = connect(&harness, "/ws/overlay", &harness.overlay).await?;
+    hello(&mut late_socket, None).await?;
+    let current = next(&mut late_socket, &schemas).await?;
+    assert_eq!(current["session"]["game_pack"]["title"], title);
+    drop(late_socket);
     drop(socket);
     harness.shutdown().await?;
     Ok(())

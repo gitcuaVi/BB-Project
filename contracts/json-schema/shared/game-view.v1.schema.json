@@ -47,7 +47,7 @@
           "properties": {
             "game_pack_id": { "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/opaque_id" },
             "game_pack_version": { "$ref": "urn:live-quiz-studio:contracts:shared:game-vocabulary:v1#/$defs/semantic_version" },
-            "title": { "type": "string", "minLength": 1, "maxLength": 120 }
+            "title": { "type": "string", "minLength": 1, "maxLength": 200 }
           }
         },
         "completed_rounds_count": { "$ref": "#/$defs/count" },

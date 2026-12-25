@@ -17,6 +17,6 @@ pub use event::{
 };
 pub use snapshot::{SessionSnapshot, SessionView};
 pub use types::{
-    AbortReason, CommandId, GamePackId, PackVersion, PackageId, PinnedGamePack,
-    PinnedGamePackRecord, SessionState, SessionTime,
+    AbortReason, CommandId, GamePackId, MAX_PACK_TITLE_CHARS, PackVersion, PackageId,
+    PinnedGamePack, PinnedGamePackRecord, SessionState, SessionTime,
 };

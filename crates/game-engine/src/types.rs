@@ -128,6 +128,9 @@ impl From<SessionTime> for u64 {
     }
 }
 
+/// Bằng giới hạn của `content-package-manifest`, để bộ câu hỏi nào cài được cũng chọn chơi được.
+pub const MAX_PACK_TITLE_CHARS: usize = 200;
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(try_from = "PinnedGamePackRecord")]
 pub struct PinnedGamePack {
@@ -149,7 +152,7 @@ pub struct PinnedGamePackRecord {
 impl TryFrom<PinnedGamePackRecord> for PinnedGamePack {
     type Error = ValidationError;
     fn try_from(value: PinnedGamePackRecord) -> Result<Self, Self::Error> {
-        if !(1..=120).contains(&value.title.chars().count()) {
+        if !(1..=MAX_PACK_TITLE_CHARS).contains(&value.title.chars().count()) {
             return Err(ValidationError::InvalidFormat { field: "title" });
         }
         if !(1..=500).contains(&value.total_questions_count) {
