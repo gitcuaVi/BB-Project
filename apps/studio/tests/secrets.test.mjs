@@ -13,6 +13,7 @@ async function runWindow(invoke) {
     disabled: false,
     value: "",
     textContent: "",
+    dataset: {},
     listeners: new Map(),
     addEventListener(event, callback) { this.listeners.set(event, callback); },
   }]));
@@ -37,7 +38,8 @@ test("saves once, clears the input immediately and never shows the key again", a
     return new Promise((resolve) => { finish = resolve; });
   });
   assert.equal(element("status").textContent, "Chưa cấu hình khóa OpenAI.");
-  assert.equal(element("revoke").disabled, true);
+  assert.equal(element("status").dataset.tone, "idle");
+  assert.deepEqual([element("revoke").disabled, element("revoke").hidden], [true, true]);
   element("value").value = KEY;
   const pending = submit();
   assert.equal(element("value").value, "");
@@ -46,8 +48,9 @@ test("saves once, clears the input immediately and never shows the key again", a
   finish(state(true));
   await pending;
   assert.equal(element("status").textContent, "Đã cấu hình khóa OpenAI.");
+  assert.equal(element("status").dataset.tone, "good");
   assert.equal(element("save").textContent, "Thay khóa");
-  assert.equal(element("revoke").disabled, false);
+  assert.deepEqual([element("revoke").disabled, element("revoke").hidden], [false, false]);
   assert.ok(!JSON.stringify([...Object.values(element("status")), element("feedback").textContent]).includes(KEY));
 });
 
@@ -78,7 +81,7 @@ test("revoke needs confirmation and runs once", async () => {
   await element("revoke").listeners.get("click")();
   assert.deepEqual(calls, ["secret_status", "revoke_secret"]);
   assert.equal(element("status").textContent, "Chưa cấu hình khóa OpenAI.");
-  assert.equal(element("revoke").disabled, true);
+  assert.deepEqual([element("revoke").disabled, element("revoke").hidden], [true, true]);
 });
 
 test("a malformed status leaves revoke disabled and shows a safe error", async () => {

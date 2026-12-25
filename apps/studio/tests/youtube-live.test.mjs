@@ -21,6 +21,7 @@ async function runWindow(handler) {
     hidden: false,
     disabled: false,
     textContent: "",
+    dataset: {},
     listeners: new Map(),
     addEventListener(event, callback) { this.listeners.set(event, callback); },
   }]));
@@ -76,6 +77,7 @@ test("starts reading, then shows the counts and offers Stop", async () => {
   assert.match(element("live-counts").textContent, /Đã nhận 3 bình luận · 1 lặp/);
   assert.equal(element("live-stop").hidden, false);
   assert.equal(element("live-start").disabled, true);
+  assert.equal(element("live-start").hidden, true);
 });
 
 test("explains why starting was refused without echoing anything unknown", async () => {
@@ -96,18 +98,20 @@ test("explains why starting was refused without echoing anything unknown", async
 
 test("tells the person what to do for each way the reader can stop", async () => {
   const cases = [
-    [live({ phase: "ended" }), /Buổi live đã kết thúc/],
-    [live({ phase: "stopped" }), /Đã dừng đọc chat/],
-    [live({ phase: "failed", error_code: "unauthorized" }), /kết nối lại YouTube/],
-    [live({ phase: "failed", error_code: "session_closed" }), /Phiên chơi đã đóng/],
-    [live({ phase: "failed", error_code: "session_source_conflict" }), /thuộc về một buổi live khác/],
-    [live({ phase: "failed", error_code: "engine_unavailable" }), /Engine cục bộ không phản hồi/],
-    [live({ phase: "running", health: "reconnecting", error_code: "quota_exceeded" }), /hết hạn mức/],
-    [live({ phase: "failed", error_code: "something_new" }), /Gặp lỗi khi đọc chat/],
+    [live({ phase: "ended" }), /Buổi live đã kết thúc/, "idle"],
+    [live({ phase: "stopped" }), /Đã dừng đọc chat/, "idle"],
+    [live({ phase: "failed", error_code: "unauthorized" }), /kết nối lại YouTube/, "bad"],
+    [live({ phase: "failed", error_code: "session_closed" }), /Phiên chơi đã đóng/, "idle"],
+    [live({ phase: "failed", error_code: "session_source_conflict" }), /thuộc về một buổi live khác/, "bad"],
+    [live({ phase: "failed", error_code: "engine_unavailable" }), /Engine cục bộ không phản hồi/, "bad"],
+    [live({ phase: "running", health: "reconnecting", error_code: "quota_exceeded" }), /hết hạn mức/, "bad"],
+    [live({ phase: "running", health: "reconnecting", error_code: "network_unavailable" }), /đang thử lại/, "wait"],
+    [live({ phase: "failed", error_code: "something_new" }), /Gặp lỗi khi đọc chat/, "bad"],
   ];
-  for (const [state, expected] of cases) {
+  for (const [state, expected, tone] of cases) {
     const { element } = await runWindow(answer({ channel: channel(), live: state }));
     assert.match(element("live-status").textContent, expected);
+    assert.equal(element("live-status").dataset.tone, tone, state.error_code ?? state.phase);
   }
 });
 
@@ -122,6 +126,34 @@ test("Stop asks the host to stop and then re-reads the state", async () => {
   assert.ok(calls.includes("stop_youtube_live"));
   assert.equal(element("live-status").textContent, "Đã dừng đọc chat.");
   assert.equal(element("live-stop").hidden, true);
+});
+
+test("choosing a pack takes away the answer that asked for one", async () => {
+  const { element, click, windowListeners } = await runWindow((command) => {
+    if (command === "start_youtube_live") throw "youtube_live_pack_unavailable";
+    return command === "youtube_status" ? channel() : live();
+  });
+  await click("live-start");
+  assert.match(element("live-feedback").textContent, /Chưa có bộ câu hỏi/);
+  assert.equal(element("live-feedback").hidden, false);
+  windowListeners.get("studio-pack-selection-changed")();
+  assert.equal(element("live-feedback").hidden, true);
+});
+
+test("a Stop that works takes away the answer of the one that failed", async () => {
+  const state = { channel: channel(), live: live({ phase: "running", health: "connected" }) };
+  let isRefused = true;
+  const { element, click } = await runWindow((command) => {
+    if (command === "stop_youtube_live" && isRefused) throw "runtime_unavailable";
+    if (command === "stop_youtube_live") state.live = live({ phase: "stopped" });
+    return command === "youtube_status" ? state.channel : state.live;
+  });
+  await click("live-stop");
+  assert.equal(element("live-feedback").hidden, false);
+  assert.match(element("live-feedback").textContent, /Không thể dừng/);
+  isRefused = false;
+  await click("live-stop");
+  assert.equal(element("live-feedback").hidden, true);
 });
 
 test("a malformed status never enables Start", async () => {
@@ -140,9 +172,10 @@ test("refreshes when the window regains focus", async () => {
 });
 
 test("shows the connection health while reading", async () => {
-  for (const [health, text] of [["connected", /kết nối tốt/], ["degraded", /chập chờn/], ["reconnecting", /đang nối lại/]]) {
+  for (const [health, text, tone] of [["connected", /kết nối tốt/, "good"], ["degraded", /chập chờn/, "wait"], ["reconnecting", /đang nối lại/, "wait"]]) {
     const { element } = await runWindow(answer({ channel: channel(), live: live({ phase: "running", health }) }));
     assert.match(element("live-status").textContent, text, health);
+    assert.equal(element("live-status").dataset.tone, tone, health);
   }
   const unknown = await runWindow(answer({ channel: channel(), live: live({ phase: "running", health: "<b>x</b>" }) }));
   assert.equal(unknown.element("live-status").textContent, "Đang đọc chat YouTube.");

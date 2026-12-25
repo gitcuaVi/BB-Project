@@ -31,13 +31,13 @@ Consumer 00.06 đã regenerate VoiceMuteCommand/VoiceMuteState/VoiceMuteResult v
 
 ### 13.02 — UI primitives
 
-- [ ] Button, dialog, status badge, error panel.
-- [x] Accessibility và keyboard control cho Studio (2026-12-22): phím tắt Ctrl+1…6 và Ctrl+M cho điều khiển vòng, skip link và mục lục, focus thấy rõ và không mất sau khi bấm, live region chỉ đọc khi nội dung đổi. Đã chạy trên cửa sổ Studio thật; chưa thử với trình đọc màn hình.
+- [ ] Button, dialog, status badge, error panel. Studio đã có kiểu chung trong [controls.css](../apps/studio/shell/controls.css) (08.07); chưa tách thành package vì Overlay không có điều khiển nào.
+- [x] Accessibility và keyboard control cho Studio (2026-12-22): phím tắt Ctrl+1…6 và Ctrl+M cho điều khiển vòng, skip link, focus thấy rõ và không mất sau khi bấm, live region chỉ đọc khi nội dung đổi. Đã chạy trên cửa sổ Studio thật; chưa thử với trình đọc màn hình.
 - [ ] Không đưa heavy admin UI vào overlay bundle.
 
 ### 13.03 — Theme SDK
 
-- [ ] Theme tokens, font, colors, animation durations.
+- [ ] Theme tokens, font, colors, animation durations. Hiện mỗi ứng dụng giữ một `theme.css`; token và font dùng chung phải trùng nhau, test của Studio kiểm điều này (07.06, 08.07).
 - [ ] Validate theme package.
 - [ ] Safe asset URL policy.
 

@@ -7,7 +7,7 @@ let sequence = 0;
 
 async function runWindow(invoke) {
   const element = () => ({
-    hidden: true, disabled: false, textContent: "", listeners: new Map(),
+    hidden: true, disabled: false, textContent: "", dataset: {}, listeners: new Map(),
     addEventListener(event, callback) { this.listeners.set(event, callback); },
   });
   const button = element();
@@ -34,6 +34,7 @@ test("exports once per click and only when asked", async () => {
   await pending;
   assert.equal(button.disabled, false);
   assert.match(feedback.textContent, /Đã xuất/);
+  assert.equal(feedback.dataset.tone, "good");
 });
 
 test("closing the save dialog reports nothing", async () => {
@@ -52,6 +53,7 @@ test("a failure is explained without showing the raw error", async () => {
     const { button, feedback, click } = await runWindow(async () => { throw error; });
     await click();
     assert.match(feedback.textContent, expected);
+    assert.equal(feedback.dataset.tone, "bad");
     assert.equal(feedback.hidden, false);
     assert.equal(button.disabled, false);
   }

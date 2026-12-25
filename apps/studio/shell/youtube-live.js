@@ -33,6 +33,8 @@ const PROBLEMS = {
     "Phiên đang mở thuộc về một buổi live khác. Hãy kết thúc phiên đó rồi bắt đầu lại.",
   engine_unavailable: "Engine cục bộ không phản hồi nên Studio dừng đọc chat.",
 };
+/** The reader recovers from these by itself; any other error means answers are not being read. */
+const MENDS_ITSELF = new Set(["rate_limited", "network_unavailable", "stream_closed", "payload_invalid", "internal"]);
 const errors = {
   youtube_live_busy: "Đang đọc chat rồi.",
   youtube_live_pack_unavailable: "Chưa có bộ câu hỏi được chọn hoặc bộ đã chọn không dùng được.",
@@ -87,6 +89,19 @@ function describe() {
   }
 }
 
+function toneOf({ phase, health, error_code }) {
+  switch (phase) {
+    case "running":
+      if (error_code !== null) return MENDS_ITSELF.has(error_code) ? "wait" : "bad";
+      return health === "connected" ? "good" : "wait";
+    // The session closing is how a normal live ends.
+    case "failed": return error_code === "session_closed" ? "idle" : "bad";
+    case "ended":
+    case "stopped": return "idle";
+    default: return "wait";
+  }
+}
+
 function describeQuota() {
   if (live.quota_units_estimate === 0 || live.daily_quota_units === 0) return "";
   const used = live.quota_units_estimate.toLocaleString("vi-VN");
@@ -105,14 +120,17 @@ function render() {
   if (!live || !channel) return;
   panel.hidden = channel.availability === "simulator_profile";
   setText(status, describe());
+  status.dataset.tone = toneOf(live);
   const reading = live.phase === "starting" || live.phase === "running";
+  const [accepted, duplicate, rejected, invalid] = [live.accepted_comments, live.duplicate_events, live.rejected_events,
+    live.invalid_events].map((value) => value.toLocaleString("vi-VN"));
   counts.textContent = live.pages_read === 0 && live.accepted_comments === 0 ? ""
-    : `Đã nhận ${live.accepted_comments} bình luận · ${live.duplicate_events} lặp · `
-      + `${live.rejected_events} ngoài lượt · ${live.invalid_events} không hợp lệ`;
+    : `Đã nhận ${accepted} bình luận · ${duplicate} lặp · ${rejected} ngoài lượt · ${invalid} không hợp lệ`;
   quota.textContent = describeQuota();
   const ready = channel.availability === "ready" && channel.is_connected
     && channel.selected_broadcast_title !== null;
   start.disabled = busy || reading || !ready;
+  start.hidden = reading;
   stop.hidden = !reading;
   stop.disabled = busy;
 }
@@ -126,6 +144,7 @@ async function refresh() {
     render();
   } catch {
     setText(status, "Không thể đọc trạng thái đọc chat.");
+    status.dataset.tone = "bad";
     start.disabled = true;
   }
 }
@@ -151,6 +170,7 @@ async function startReading() {
 async function stopReading() {
   if (busy) return;
   busy = true;
+  feedback.hidden = true;
   render();
   try {
     await invoke("stop_youtube_live");
@@ -166,5 +186,7 @@ async function stopReading() {
 start.addEventListener("click", startReading);
 stop.addEventListener("click", stopReading);
 window.addEventListener("focus", refresh);
+// The answer may have asked for just that.
+window.addEventListener("studio-pack-selection-changed", () => { feedback.hidden = true; });
 window.setInterval?.(refresh, POLL_MS);
 await refresh();

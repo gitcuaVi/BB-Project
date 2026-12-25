@@ -1,0 +1,42 @@
+/*
+ * Windows contrast themes replace every colour and drop shadows. Text, borders and status symbols come
+ * through by themselves; what only a background said is said again here, in the colours of the theme.
+ */
+@media (forced-colors: active) {
+  :focus-visible {
+    outline-color: CanvasText;
+  }
+
+  .panel,
+  .feedback {
+    outline: 1px solid CanvasText;
+  }
+
+  /* The browser lays a strip in the page colour behind text, which would hide it here; an element that
+     adjusts its own colours is spared. */
+  .screens a[aria-current],
+  .primary:enabled,
+  .key--step:enabled,
+  .key--stop[aria-pressed="true"]:enabled {
+    forced-color-adjust: none;
+    background: Highlight;
+    box-shadow: none;
+    color: HighlightText;
+  }
+
+  .screens a[aria-current] svg {
+    color: inherit;
+  }
+
+  .brand__service::before {
+    background: CanvasText;
+  }
+
+  .rail li::before {
+    border: 1px solid CanvasText;
+  }
+
+  .rail :is([data-state="done"], [data-state="now"])::before {
+    background: Highlight;
+  }
+}

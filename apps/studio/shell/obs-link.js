@@ -61,6 +61,13 @@ function describe() {
   return current.error_code === null ? "Chưa kết nối OBS (không bắt buộc)." : problem(current.error_code);
 }
 
+function toneOf({ is_connected, is_reconnecting, restore_pending, error_code }) {
+  if (is_connected) return error_code === null ? "good" : "wait";
+  if (is_reconnecting) return "wait";
+  // OBS is optional, so not being connected is only trouble when something went wrong.
+  return restore_pending || error_code !== null ? "bad" : "idle";
+}
+
 // Writing identical text makes screen readers announce a live region again on every poll.
 function setText(element, text) {
   if (element.textContent !== text) element.textContent = text;
@@ -69,10 +76,14 @@ function setText(element, text) {
 function render() {
   if (!current) return;
   setText(status, describe());
+  status.dataset.tone = toneOf(current);
+  const isLinked = current.is_connected || current.is_reconnecting;
   connect.disabled = busy;
-  connect.textContent = current.is_connected || current.is_reconnecting ? "Kết nối lại" : "Kết nối OBS";
-  disconnect.disabled = busy || !(current.is_connected || current.is_reconnecting);
-  password.placeholder = hasPassword ? "Đã lưu — để trống để giữ nguyên" : "Mật khẩu WebSocket (nếu OBS có đặt)";
+  connect.textContent = isLinked ? "Kết nối lại" : "Kết nối OBS";
+  connect.className = isLinked ? "" : "primary";
+  disconnect.disabled = busy || !isLinked;
+  disconnect.hidden = !isLinked;
+  password.placeholder = hasPassword ? "Đã lưu — để trống để giữ nguyên" : "Nếu OBS có đặt";
 }
 
 function validDuck(value) {
@@ -88,6 +99,7 @@ async function refresh() {
     render();
   } catch {
     setText(status, "Không thể đọc trạng thái OBS.");
+    status.dataset.tone = "bad";
   }
 }
 
@@ -143,6 +155,7 @@ async function submit(event) {
 async function disconnectObs() {
   if (busy) return;
   busy = true;
+  feedback.hidden = true;
   render();
   try {
     await invoke("disconnect_obs");

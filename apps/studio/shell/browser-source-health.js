@@ -1,10 +1,11 @@
 const line = document.querySelector("#obs-source-health");
+const copyUrl = document.querySelector("#obs-copy-url");
 const invoke = window.__TAURI__?.core?.invoke;
 const POLL_MS = 2000;
-const LINKS = new Set(["awaiting_url", "never_connected", "connected", "offline"]);
+const TONES = { awaiting_url: "idle", never_connected: "wait", connected: "good", offline: "bad" };
 
 function validHealth(value) {
-  return value && LINKS.has(value.link)
+  return value && Object.hasOwn(TONES, value.link)
     && Number.isSafeInteger(value.reconnects) && value.reconnects >= 0
     && (value.offline_for_ms === null
       || (Number.isSafeInteger(value.offline_for_ms) && value.offline_for_ms >= 0));
@@ -41,9 +42,12 @@ async function refresh() {
     const health = await invoke("obs_browser_source_health");
     if (!validHealth(health)) throw new Error("Invalid Browser Source health");
     setText(line, describe(health));
-    line.dataset.link = health.link;
+    line.dataset.tone = TONES[health.link];
+    // Lit until OBS shows the Overlay: then nothing is left to do here.
+    copyUrl.className = health.link === "connected" ? "" : "primary";
   } catch {
     setText(line, "Không thể đọc tình trạng Browser Source.");
+    line.dataset.tone = "bad";
   }
 }
 

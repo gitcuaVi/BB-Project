@@ -18,13 +18,16 @@ function render(statuses) {
   if (typeof entry?.is_configured !== "boolean") throw new Error("Invalid secret status");
   configured = entry.is_configured;
   status.textContent = configured ? "Đã cấu hình khóa OpenAI." : "Chưa cấu hình khóa OpenAI.";
+  status.dataset.tone = configured ? "good" : "idle";
   save.textContent = configured ? "Thay khóa" : "Lưu khóa";
+  save.className = configured ? "" : "primary";
   renderButtons();
 }
 
 function renderButtons() {
   save.disabled = busy;
   revoke.disabled = busy || configured !== true;
+  revoke.hidden = configured !== true;
 }
 
 async function perform(call) {

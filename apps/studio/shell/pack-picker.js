@@ -20,6 +20,17 @@ function lock(isBusy) {
   }
 }
 
+function setStatus(message, tone) {
+  selectedStatus.textContent = message;
+  selectedStatus.dataset.tone = tone;
+}
+
+/** Choosing is the lit button only while nothing is chosen. */
+function showSelected(pack) {
+  setStatus(`Đã chọn ${label(pack)}`, "good");
+  choose.className = "";
+}
+
 function showFeedback(message) {
   feedback.textContent = message;
   feedback.hidden = message === "";
@@ -53,9 +64,13 @@ async function loadPage(after = null) {
     choices.append(option);
   }
   form.hidden = page.packs.length === 0;
-  selectedStatus.textContent = page.selected ? `Đã chọn ${label(page.selected)}`
-    : (after === null && page.packs.length === 0 ? "Chưa có bộ câu hỏi đã tải có thể dùng."
-      : "Chưa chọn bộ câu hỏi cho phiên mới.");
+  if (page.selected) {
+    showSelected(page.selected);
+    return;
+  }
+  choose.className = "primary";
+  setStatus(after === null && page.packs.length === 0 ? "Chưa có bộ câu hỏi đã tải có thể dùng."
+    : "Chưa chọn bộ câu hỏi cho phiên mới.", "wait");
 }
 
 async function reload(after = null) {
@@ -67,7 +82,7 @@ async function reload(after = null) {
   } catch {
     form.hidden = true;
     next.hidden = true;
-    selectedStatus.textContent = "Không thể đọc danh sách bộ câu hỏi.";
+    setStatus("Không thể đọc danh sách bộ câu hỏi.", "bad");
   } finally {
     lock(false);
   }
@@ -81,7 +96,7 @@ form.addEventListener("submit", async (event) => {
   try {
     const selected = await invoke("select_local_pack", { packageId: choices.value });
     if (!isPack(selected)) throw new Error("Invalid pack selection");
-    selectedStatus.textContent = `Đã chọn ${label(selected)}`;
+    showSelected(selected);
     window.dispatchEvent(new Event("studio-pack-selection-changed"));
   } catch (error) {
     if (error === "pack_unavailable") {

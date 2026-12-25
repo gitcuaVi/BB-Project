@@ -43,7 +43,7 @@ Dành cho người trực buổi live và người vận hành Cloud. Mỗi mụ
 
 ## 3. YouTube không đọc được chat
 
-**Dấu hiệu:** panel **Đọc chat YouTube** hoặc **Nguồn live** báo lỗi, hay số bình luận không tăng khi chat vẫn chạy.
+**Dấu hiệu:** mục **YouTube** trong phần **Tình trạng** (thấy ở mọi màn hình) có dấu **!**, hoặc panel **Đọc chat YouTube** hay **Nguồn live** ở màn hình **Điều khiển** báo lỗi, hoặc số bình luận không tăng khi chat vẫn chạy.
 
 **Ảnh hưởng:** Câu trả lời mới không vào. Điểm và vòng đã chấm không mất.
 
@@ -51,7 +51,7 @@ Dành cho người trực buổi live và người vận hành Cloud. Mỗi mụ
 |---|---|
 | Mất kết nối, đang giới hạn tần suất, luồng chat bị ngắt | Chờ. Studio tự nối lại và bỏ qua bình luận lặp. Kiểm mạng nếu quá 2 phút |
 | Hết hạn mức hôm nay | Studio thử lại mỗi 15 phút. Hạn mức đặt lại lúc nửa đêm giờ Thái Bình Dương, nên thường không kịp trong buổi. Báo khán giả và dừng trò chơi |
-| Google từ chối quyền hoặc phiên đăng nhập hết hạn | **Dừng đọc chat** → **Kết nối lại YouTube** → chọn lại đúng buổi live → **Bắt đầu đọc chat** |
+| Google từ chối quyền hoặc phiên đăng nhập hết hạn | **Dừng đọc chat** → màn hình **Kết nối**: **Kết nối lại** kênh YouTube → **Chọn buổi live** và chọn lại đúng buổi → màn hình **Điều khiển**: **Bắt đầu đọc chat** |
 | Không cho phép đọc chat | Bật chat của buổi live trong YouTube Studio |
 | Phiên đang mở thuộc buổi live khác | Kết thúc phiên cũ trước, rồi bắt đầu lại |
 | Đã đổi định dạng dữ liệu | Không tự khắc phục được. Ghi lại giờ và báo nhóm phát triển |
@@ -61,7 +61,7 @@ Nếu mất chat giữa vòng: bấm **Đóng nhận đáp án** (Ctrl+3) để 
 ## 4. OBS hoặc Overlay gặp sự cố
 
 1. **Browser Source mất kết nối:** kiểm nguồn còn hiện trong scene, rồi làm mới nó trong OBS. Overlay tự lấy lại trạng thái vòng hiện tại.
-2. **Đã thoát và mở lại Studio:** URL đã đổi. Bấm **Sao chép URL cho OBS** và dán lại.
+2. **Đã thoát và mở lại Studio:** URL đã đổi. Ở màn hình **Kết nối**, bấm **Sao chép URL cho OBS** và dán lại.
 3. **Nhạc nền kẹt ở mức nhỏ:** kết nối lại OBS trong Studio để trả mức nhạc cũ. Nếu không được, kéo tay trong mixer.
 4. **OBS WebSocket mất:** Studio tự nối lại. Trò chơi vẫn chạy, chỉ không tự giảm nhạc.
 
@@ -81,7 +81,7 @@ Nếu mất chat giữa vòng: bấm **Đóng nhận đáp án** (Ctrl+3) để 
 1. Mở lại Studio. Không xóa dữ liệu.
 2. Panel **Điều khiển vòng** báo "Vòng bị gián đoạn sau khi khởi động lại" thì dùng **Bỏ qua vòng**. Điểm các vòng trước được giữ.
 3. Dán lại URL Browser Source vào OBS và bắt đầu đọc chat lại.
-4. Sau buổi live, bấm **Xuất gói hỗ trợ** trong Studio, đọc lại tệp rồi gửi cho nhóm phát triển. Gói có tình trạng kết nối, các lần chuyển trạng thái và phần cuối nhật ký, không có bình luận hay tên người xem.
+4. Sau buổi live, bấm **Xuất gói hỗ trợ** ở màn hình **Cài đặt**, đọc lại tệp rồi gửi cho nhóm phát triển. Gói có tình trạng kết nối, các lần chuyển trạng thái và phần cuối nhật ký, không có bình luận hay tên người xem.
 5. Studio không mở được thì lấy nhật ký theo vị trí trong hộp thoại lỗi. Khóa và token đã được che, nhưng hãy đọc lại trước khi gửi.
 
 ## Sau sự cố

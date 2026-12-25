@@ -45,6 +45,11 @@ const errors = {
 let busy = false;
 let view = null;
 
+function setStatus(message, tone) {
+  status.textContent = message;
+  status.dataset.tone = tone;
+}
+
 function render(next) {
   if (!next || !AVAILABILITY.has(next.availability)
       || typeof next.is_connected !== "boolean" || typeof next.is_connecting !== "boolean"
@@ -53,36 +58,43 @@ function render(next) {
   }
   view = next;
   if (!view.is_connected) clearBroadcasts();
-  const ready = view.availability === "ready";
-  status.textContent = view.availability === "not_configured" ? "Bản Studio này chưa được cấu hình client ID YouTube."
+  const message = view.availability === "not_configured" ? "Bản Studio này chưa được cấu hình client ID YouTube."
     : view.availability === "simulator_profile" ? "Hồ sơ Simulator không kết nối nền tảng thật."
       : view.is_connecting ? "Đang chờ bạn hoàn tất đăng nhập trong trình duyệt…"
         : view.is_connected && view.selected_broadcast_title !== null
           ? `Đã kết nối kênh YouTube. Buổi live đã chọn: ${view.selected_broadcast_title}`
           : view.is_connected ? "Đã kết nối kênh YouTube."
             : "Chưa kết nối kênh YouTube.";
+  setStatus(message, view.is_connecting ? "wait" : view.is_connected ? "good" : "idle");
   connect.textContent = view.is_connected ? "Kết nối lại" : "Kết nối YouTube";
+  // The lit button is the next step: connect first, then pick what to read.
+  connect.className = view.is_connected ? "" : "primary";
+  pick.className = view.is_connected && view.selected_broadcast_title === null ? "primary" : "";
   renderButtons();
-  return ready;
 }
 
 function renderButtons() {
   const ready = view?.availability === "ready";
   const connecting = view?.is_connecting === true;
+  const connected = view?.is_connected === true;
   connect.disabled = busy || connecting || !ready;
-  disconnect.disabled = busy || connecting || view?.is_connected !== true;
-  pick.disabled = busy || connecting || view?.is_connected !== true;
+  for (const control of [pick, disconnect]) {
+    control.hidden = !connected;
+    control.disabled = busy || connecting || !connected;
+  }
   cancel.hidden = !connecting;
 }
 
-function showError(error) {
-  feedback.textContent = Object.hasOwn(errors, error) ? errors[error] : "Không thể thực hiện thao tác YouTube.";
+function showMessage(message, tone = "good") {
+  feedback.textContent = message;
+  feedback.dataset.tone = tone;
   feedback.hidden = false;
 }
 
-function showMessage(message) {
-  feedback.textContent = message;
-  feedback.hidden = false;
+function showError(error) {
+  // Cancelling is what the person asked for, not a failure.
+  showMessage(Object.hasOwn(errors, error) ? errors[error] : "Không thể thực hiện thao tác YouTube.",
+    error === "youtube_connect_cancelled" ? "idle" : "bad");
 }
 
 async function refresh() {
@@ -90,7 +102,7 @@ async function refresh() {
   try {
     render(await invoke("youtube_status"));
   } catch (error) {
-    status.textContent = "Không thể đọc trạng thái YouTube.";
+    setStatus("Không thể đọc trạng thái YouTube.", "bad");
     showError(error);
   }
 }
@@ -107,7 +119,7 @@ async function connectChannel() {
   } catch (error) {
     showError(error);
     try { render(await invoke("youtube_status")); }
-    catch { status.textContent = "Không thể đọc trạng thái YouTube."; }
+    catch { setStatus("Không thể đọc trạng thái YouTube.", "bad"); }
   } finally {
     busy = false;
     renderButtons();
@@ -133,11 +145,11 @@ async function disconnectChannel() {
     const report = await invoke("disconnect_youtube");
     if (!Object.hasOwn(REVOCATION_MESSAGES, report?.revocation)) throw new Error("Invalid YouTube report");
     render(report.status);
-    showMessage(REVOCATION_MESSAGES[report.revocation]);
+    showMessage(REVOCATION_MESSAGES[report.revocation], report.revocation === "not_confirmed" ? "wait" : "good");
   } catch (error) {
     showError(error);
     try { render(await invoke("youtube_status")); }
-    catch { status.textContent = "Không thể đọc trạng thái YouTube."; }
+    catch { setStatus("Không thể đọc trạng thái YouTube.", "bad"); }
   } finally {
     busy = false;
     renderButtons();
@@ -153,7 +165,7 @@ function renderBroadcasts(choices) {
   if (!Array.isArray(choices)) throw new Error("Invalid broadcast list");
   if (choices.length === 0) {
     clearBroadcasts();
-    showMessage("Không có buổi live nào đang phát. Hãy bắt đầu phát trên YouTube rồi tải lại danh sách.");
+    showMessage("Không có buổi live nào đang phát. Hãy bắt đầu phát trên YouTube rồi tải lại danh sách.", "wait");
     return;
   }
   // Every entry is checked before the page changes, so a bad reply never half-renders.
@@ -172,7 +184,7 @@ function renderBroadcasts(choices) {
     item.append(button);
     if (reason !== null) {
       const note = document.createElement("span");
-      note.textContent = ` — ${Object.hasOwn(errors, reason) ? errors[reason] : "Không chọn được."}`;
+      note.textContent = Object.hasOwn(errors, reason) ? errors[reason] : "Không chọn được.";
       item.append(note);
     }
     return item;

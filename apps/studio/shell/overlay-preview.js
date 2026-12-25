@@ -1,5 +1,5 @@
 const open = document.querySelector("#overlay-preview-open");
-const feedback = document.querySelector("#overlay-preview-feedback");
+const feedback = document.querySelector("#round-control-feedback");
 const invoke = window.__TAURI__?.core?.invoke;
 
 open.addEventListener("click", async () => {

@@ -89,7 +89,7 @@ Dùng chế độ Simulator: **Bắt đầu phiên thử**, rồi **Chạy vòng
 
 ### B2. Kết nối từ Studio
 
-Trong panel **Kết nối OBS**: cổng, tên nguồn nhạc (`Music`), mức nhạc khi đọc kết quả (ví dụ −25 dB), mật khẩu.
+Ở màn hình **Kết nối**, panel **Kết nối OBS**: cổng, tên nguồn nhạc (`Music`), mức nhạc khi đọc kết quả (ví dụ −25 dB), mật khẩu.
 
 - [ ] Kết nối đúng: trạng thái ghi "Đã kết nối OBS <phiên bản>". **[ghi phiên bản]** Ô mật khẩu được xóa, placeholder ghi "Đã lưu".
 - [ ] Sai mật khẩu: báo "OBS từ chối mật khẩu". Nhập lại đúng thì kết nối được.

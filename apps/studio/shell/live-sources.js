@@ -12,8 +12,8 @@ const HEALTH = {
   unsupported: "Không hỗ trợ đọc chat",
   disconnected: "Đã ngắt",
 };
-// Needs attention from the person running the live, as opposed to a state that mends itself.
-const NEEDS_ACTION = new Set(["unauthorized", "unsupported"]);
+/** "bad" needs the person running the live; "wait" mends itself. */
+const TONES = { connected: "good", degraded: "wait", reconnecting: "wait", unauthorized: "bad", unsupported: "bad", disconnected: "idle" };
 const PROBLEMS = {
   unauthorized: "Hãy kết nối lại tài khoản.",
   credentials_expired: "Phiên đăng nhập đã hết hạn. Hãy kết nối lại.",
@@ -45,8 +45,9 @@ function describe(source) {
 }
 
 // Writing identical text makes screen readers announce a live region again on every poll.
-function setText(element, text) {
-  if (element.textContent !== text) element.textContent = text;
+function setStatus(message, tone) {
+  if (status.textContent !== message) status.textContent = message;
+  status.dataset.tone = tone;
 }
 
 let shownSources = "";
@@ -58,18 +59,13 @@ function render(sources) {
   list.replaceChildren(...sources.map((source) => {
     const item = document.createElement("li");
     item.textContent = describe(source);
-    item.dataset.health = source.status;
+    item.dataset.tone = TONES[source.status];
     return item;
   }));
-  if (sources.length === 0) {
-    setText(status, "Chưa có nguồn nào đang đọc chat.");
-  } else if (sources.some((source) => NEEDS_ACTION.has(source.status))) {
-    setText(status, "Có nguồn cần bạn xử lý.");
-  } else if (sources.some((source) => source.status === "connected")) {
-    setText(status, "Ít nhất một nguồn đang đọc chat.");
-  } else {
-    setText(status, "Chưa có nguồn nào đang đọc chat.");
-  }
+  const tones = new Set(sources.map((source) => TONES[source.status]));
+  if (tones.has("bad")) setStatus("Có nguồn cần bạn xử lý.", "bad");
+  else if (tones.has("good")) setStatus("Ít nhất một nguồn đang đọc chat.", "good");
+  else setStatus("Chưa có nguồn nào đang đọc chat.", tones.has("wait") ? "wait" : "idle");
 }
 
 async function refresh() {
@@ -81,7 +77,7 @@ async function refresh() {
     render(sources);
   } catch {
     shownSources = "";
-    setText(status, "Không thể đọc tình trạng các nguồn live.");
+    setStatus("Không thể đọc tình trạng các nguồn live.", "bad");
   }
 }
 

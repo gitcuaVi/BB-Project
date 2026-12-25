@@ -4,7 +4,10 @@
 //! sign-in, the person denies access, the deadline passes or the sign-in is cancelled. Any other
 //! request (a favicon fetch, a port scan, a forged redirect) gets a 400 and is ignored.
 
-use super::YoutubeError;
+use super::{
+    YoutubeError,
+    answer_page::{self, AnswerPage, DENIED, REJECTED, SIGNED_IN},
+};
 use live_quiz_connector_youtube::oauth::{AuthorizationCode, OAuthError, PendingAuthorization};
 use std::time::Duration;
 use tokio::{
@@ -20,10 +23,6 @@ const READ_CHUNK_BYTES: usize = 1024;
 const CONNECTION_DEADLINE: Duration = Duration::from_secs(2);
 const MAX_OPEN_CONNECTIONS: usize = 8;
 const HEAD_END: &[u8] = b"\r\n\r\n";
-
-const CONNECTED_PAGE: &str = "<!doctype html><html lang=\"vi\"><meta charset=\"utf-8\"><title>Live Quiz Studio</title><p>Đã kết nối YouTube. Bạn có thể đóng tab này và quay lại Live Quiz Studio.</p></html>";
-const DENIED_PAGE: &str = "<!doctype html><html lang=\"vi\"><meta charset=\"utf-8\"><title>Live Quiz Studio</title><p>Bạn đã từ chối quyền truy cập. Quay lại Live Quiz Studio nếu muốn thử lại.</p></html>";
-const REJECTED_PAGE: &str = "<!doctype html><html lang=\"vi\"><meta charset=\"utf-8\"><title>Live Quiz Studio</title><p>Yêu cầu không hợp lệ.</p></html>";
 
 /// Binds an ephemeral port on the loopback interface only.
 pub(super) async fn bind() -> Result<(TcpListener, u16), YoutubeError> {
@@ -93,24 +92,24 @@ async fn handle(
     pending: &PendingAuthorization,
 ) -> Handled {
     let Some((method, target)) = request else {
-        respond(&mut stream, "400 Bad Request", REJECTED_PAGE).await;
+        respond(&mut stream, "400 Bad Request", &REJECTED).await;
         return Handled::Ignored;
     };
     if method != "GET" {
-        respond(&mut stream, "405 Method Not Allowed", REJECTED_PAGE).await;
+        respond(&mut stream, "405 Method Not Allowed", &REJECTED).await;
         return Handled::Ignored;
     }
     match pending.accept_callback(&target) {
         Ok(code) => {
-            respond(&mut stream, "200 OK", CONNECTED_PAGE).await;
+            respond(&mut stream, "200 OK", &SIGNED_IN).await;
             Handled::Code(code)
         }
         Err(OAuthError::Denied) => {
-            respond(&mut stream, "200 OK", DENIED_PAGE).await;
+            respond(&mut stream, "200 OK", &DENIED).await;
             Handled::Denied
         }
         Err(_) => {
-            respond(&mut stream, "400 Bad Request", REJECTED_PAGE).await;
+            respond(&mut stream, "400 Bad Request", &REJECTED).await;
             Handled::Ignored
         }
     }
@@ -142,12 +141,14 @@ async fn read_request(stream: &mut TcpStream) -> Option<(String, String)> {
 }
 
 /// Best effort: the browser may already have gone away and there is nobody to tell.
-async fn respond(stream: &mut TcpStream, status: &str, body: &str) {
+async fn respond(stream: &mut TcpStream, status: &str, page: &AnswerPage) {
+    let body = page.html();
     let message = format!(
         "HTTP/1.1 {status}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\n\
          Cache-Control: no-store\r\nReferrer-Policy: no-referrer\r\n\
-         Content-Security-Policy: default-src 'none'\r\nConnection: close\r\n\r\n{body}",
-        body.len()
+         Content-Security-Policy: {}\r\nConnection: close\r\n\r\n{body}",
+        body.len(),
+        answer_page::content_security_policy(),
     );
     if stream.write_all(message.as_bytes()).await.is_ok() {
         let _ = stream.shutdown().await;

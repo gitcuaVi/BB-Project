@@ -8,6 +8,7 @@ let sequence = 0;
 async function runWindow(invoke) {
   const elements = new Map(["session", "status", "feedback", "start", "abort", "round", "answer", "run"].map((id) => [id, {
     hidden: true,
+    dataset: {},
     listeners: new Map(),
     addEventListener(event, callback) { this.listeners.set(event, callback); },
   }]));
@@ -39,9 +40,11 @@ test("starts the selected pack and confirms ending the exact open test session",
   });
   assert.equal(element("session").hidden, false);
   assert.equal(element("status").textContent, "Sẵn sàng thử với <b>Gói thử</b>.");
+  assert.equal(element("status").dataset.tone, "wait");
   assert.equal(element("start").hidden, false);
   assert.equal(element("round").hidden, true);
   await element("start").listeners.get("click")();
+  assert.equal(element("status").dataset.tone, "good");
   assert.equal(element("start").hidden, true);
   assert.equal(element("abort").hidden, false);
   assert.equal(element("round").hidden, false);
@@ -71,10 +74,12 @@ test("submits one round for the displayed session and renders the Engine counts"
   element("answer").value = " ";
   await submit();
   assert.equal(element("feedback").textContent, "Nhập câu trả lời từ 1 đến 500 ký tự.");
+  assert.equal(element("feedback").dataset.tone, "bad");
   element("answer").value = " lighter ";
   const pending = submit();
   assert.equal(element("run").disabled, true);
   assert.equal(element("feedback").textContent, "Đang chạy vòng thử…");
+  assert.equal(element("feedback").dataset.tone, "wait");
   await submit();
   assert.deepEqual(calls, ["simulator_session_status", "run_simulator_round"]);
   finishRound({ accepted_comments: 1, correct_viewers: 1, ignored_duplicate: true });
@@ -82,6 +87,7 @@ test("submits one round for the displayed session and renders the Engine counts"
   assert.equal(element("run").disabled, false);
   assert.equal(element("feedback").textContent,
     "Đã nhận 1 câu trả lời. Có 1 người trả lời đúng. Đã bỏ qua event lặp.");
+  assert.equal(element("feedback").dataset.tone, "good");
 });
 
 test("a refresh caused by the closing dialog does not swallow the confirmed action", async () => {

@@ -11,16 +11,20 @@
       {
         "label": "main",
         "title": "Live Quiz Studio",
-        "width": 740,
-        "height": 620,
+        "width": 1080,
+        "height": 680,
         "minWidth": 460,
         "minHeight": 360,
+        "center": true,
+        "preventOverflow": true,
+        "theme": "Dark",
+        "backgroundColor": "#0c131e",
         "visible": false
       }
     ],
     "security": {
       "capabilities": ["device-activation", "local-pack-picker", "cloud-catalog", "obs-setup", "simulator-session", "overlay-preview", "round-control", "youtube-connection", "obs-link", "live-sources", "secrets", "public-settings", "support-bundle", "confirmation"],
-      "csp": "default-src 'none'; script-src 'self'; style-src 'self'; connect-src ipc: http://ipc.localhost; base-uri 'none'; form-action 'none'"
+      "csp": "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src ipc: http://ipc.localhost; base-uri 'none'; form-action 'none'"
     }
   },
   "bundle": {

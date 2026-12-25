@@ -1,3 +1,5 @@
+const panel = document.querySelector("#round-control");
+const rail = document.querySelector("#round-control-rail");
 const status = document.querySelector("#round-control-status");
 const feedback = document.querySelector("#round-control-feedback");
 const counts = document.querySelector("#round-control-counts");
@@ -17,6 +19,10 @@ const phases = {
   announcing: "Đang công bố kết quả.",
   showing_result: "Đã công bố kết quả.",
 };
+/** Position of each round state on the five-step rail; a state that is missing has not started one. */
+const steps = { preparing: 0, countdown: 1, accepting_answers: 2, scoring: 3, announcing: 4, showing_result: 4 };
+/** Chat names may consist only of spaces and characters that draw nothing. */
+const VISIBLE_CHARACTER = /[^\s\p{Cc}\p{Cf}\p{M}\u115F\u1160\u2800\u3164\uFFA0]/u;
 const errors = {
   no_remaining_questions: "Phiên này đã hết câu hỏi.",
   round_control_changed: "Vòng đã thay đổi. Hãy kiểm tra trạng thái và thử lại.",
@@ -30,7 +36,9 @@ let busy = false;
 let reading = false;
 let updateVersion = 0;
 let timer = null;
-let shownStandings = "";
+/** The round on show. An answer goes with the round it was about; null until the state after a refusal is read. */
+let shownRound = null;
+const drawn = new Map();
 
 function renderButtons() {
   for (const [action, button] of buttons) {
@@ -54,22 +62,60 @@ function validStandings(standings) {
       && isCount(row.correct_answers_count));
 }
 
-function renderStandings(standings) {
-  const text = standings === null ? ""
-    : `Người tham gia: ${standings.participants_count} · Có câu đúng: ${standings.ranked_participants_count}`;
-  if (counts.textContent !== text) counts.textContent = text;
-  // Polling must not replace rows someone is reading with a screen reader.
-  const key = JSON.stringify(standings?.top ?? []);
-  if (key === shownStandings) return;
-  shownStandings = key;
-  const rows = (standings?.top ?? []).map((row) => {
-    const item = document.createElement("li");
-    item.value = row.rank;
-    // textContent keeps chat-supplied display names inert.
-    item.textContent = `${row.display_name} — ${row.total_score} điểm, ${row.correct_answers_count} câu đúng`;
-    return item;
+/** The panel takes the colour of the phase and the rail shows how far the round has come. */
+function renderPhase(phase, roundState) {
+  panel.dataset.phase = phase;
+  const current = steps[roundState] ?? -1;
+  [...rail.children].forEach((step, index) => {
+    step.dataset.state = index === current ? "now" : index < current ? "done" : "next";
   });
-  leaderboard.replaceChildren(...rows);
+}
+
+const formatCount = (value) => value.toLocaleString("vi-VN");
+
+/** Draws only what is new: polling must not replace rows someone is reading with a screen reader. */
+function replaceChanged(container, entries, draw) {
+  const key = JSON.stringify(entries);
+  if (drawn.get(container) === key) return;
+  drawn.set(container, key);
+  container.replaceChildren(...entries.map(draw));
+}
+
+function drawCount([value, label]) {
+  const figure = document.createElement("b");
+  figure.textContent = formatCount(value);
+  const stat = document.createElement("span");
+  stat.append(figure, ` ${label}`);
+  return stat;
+}
+
+function cell(name, text) {
+  const part = document.createElement("span");
+  part.className = `board__${name}`;
+  // textContent keeps chat-supplied display names inert.
+  part.textContent = text;
+  return part;
+}
+
+function drawRow(row) {
+  const item = document.createElement("li");
+  item.dataset.rank = String(row.rank);
+  item.append(
+    cell("rank", String(row.rank)),
+    cell("name", VISIBLE_CHARACTER.test(row.display_name) ? row.display_name : "Người xem"),
+    cell("correct", `${formatCount(row.correct_answers_count)} câu đúng`),
+    cell("score", formatCount(row.total_score)),
+    cell("unit", "điểm"),
+  );
+  return item;
+}
+
+function renderStandings(standings) {
+  replaceChanged(counts, standings === null ? [] : [
+    [standings.participants_count, "người tham gia"],
+    [standings.ranked_participants_count, "có câu đúng"],
+  ], drawCount);
+  replaceChanged(leaderboard, standings?.top ?? [], drawRow);
 }
 
 function render(next) {
@@ -83,10 +129,14 @@ function render(next) {
     throw new Error("Invalid round control status");
   }
   view = next;
+  const round = JSON.stringify([next?.cursor.session_id, next?.cursor.round_sequence]);
+  if (shownRound !== null && shownRound !== round) feedback.hidden = true;
+  shownRound = round;
   renderStandings(next?.standings ?? null);
-  const message = next === null ? "Chưa có phiên đang mở."
-    : next.needs_recovery ? "Vòng bị gián đoạn sau khi khởi động lại."
-      : next.session_state === "paused" ? "Phiên đang tạm dừng." : phases[next.round_state];
+  const [phase, message] = next === null ? ["none", "Chưa có phiên đang mở."]
+    : next.needs_recovery ? ["recovery", "Vòng bị gián đoạn sau khi khởi động lại."]
+      : next.session_state === "paused" ? ["paused", "Phiên đang tạm dừng."] : [next.round_state, phases[next.round_state]];
+  renderPhase(phase, next?.round_state);
   const note = next?.voice.is_muted ? " Giọng đọc đang bị dừng." : "";
   if (status.textContent !== message + note) status.textContent = message + note;
   renderButtons();
@@ -108,6 +158,7 @@ async function refresh() {
     if (version === updateVersion) {
       view = null;
       renderStandings(null);
+      renderPhase("error");
       status.textContent = "Không thể đọc trạng thái vòng.";
       renderButtons();
     }
@@ -150,8 +201,10 @@ async function perform(call) {
     render(await call());
   } catch (error) {
     view = null;
+    shownRound = null;
     feedback.textContent = Object.hasOwn(errors, error) ? errors[error] : "Không thể thực hiện thao tác.";
     feedback.hidden = false;
+    feedback.scrollIntoView({ block: "nearest" });
   } finally {
     busy = false;
     renderButtons();

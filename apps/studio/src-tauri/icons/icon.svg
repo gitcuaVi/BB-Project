@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Source of icon.ico: the mark in the page header. The ICO frames below 64 px have their edges moved to whole pixels. -->
+  <rect y="3" width="32" height="29" rx="8" fill="#2f9b6d"/>
+  <rect width="32" height="29" rx="8" fill="#60d6a1"/>
+  <path d="M12 8v13l11-6.5z" fill="#0c131e" stroke="#0c131e" stroke-width="2" stroke-linejoin="round"/>
+</svg>

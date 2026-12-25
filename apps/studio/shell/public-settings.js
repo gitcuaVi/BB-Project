@@ -19,6 +19,11 @@ const errors = {
 };
 let busy = false;
 
+function setStatus(message, tone) {
+  status.textContent = message;
+  status.dataset.tone = tone;
+}
+
 function render(view) {
   for (const name of Object.keys(fields)) {
     if (!Number.isSafeInteger(view?.[name]) || view[name] < 0) throw new Error("Invalid settings");
@@ -44,17 +49,17 @@ async function run(call, onDone) {
   }
 }
 
-function perform(call, message) {
+function perform(call, message, tone = "good") {
   return run(call, (view) => {
     render(view);
-    status.textContent = message;
+    setStatus(message, tone);
   });
 }
 
 exportButton.addEventListener("click", async () => {
   if (busy) return;
   await run(() => invoke("export_public_settings"), (saved) => {
-    if (saved === true) status.textContent = "Đã xuất cài đặt. Tệp không chứa khóa API hay token.";
+    if (saved === true) setStatus("Đã xuất cài đặt. Tệp không chứa khóa API hay token.", "good");
   });
 });
 
@@ -80,4 +85,4 @@ form.addEventListener("submit", async (event) => {
   }), "Đã lưu cài đặt.");
 });
 
-await perform(() => invoke("public_settings"), "Đang dùng cài đặt lưu trên máy này.");
+await perform(() => invoke("public_settings"), "Đang dùng cài đặt lưu trên máy này.", "idle");

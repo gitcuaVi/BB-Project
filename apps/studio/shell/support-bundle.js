@@ -6,8 +6,9 @@ const errors = {
   runtime_unavailable: "Studio chưa sẵn sàng.",
 };
 
-function show(message) {
+function show(message, tone) {
   feedback.textContent = message;
+  feedback.dataset.tone = tone;
   feedback.hidden = false;
 }
 
@@ -17,9 +18,9 @@ exportButton.addEventListener("click", async () => {
   feedback.hidden = true;
   try {
     const saved = await invoke("export_support_bundle");
-    if (saved === true) show("Đã xuất gói hỗ trợ.");
+    if (saved === true) show("Đã xuất gói hỗ trợ.", "good");
   } catch (error) {
-    show(Object.hasOwn(errors, error) ? errors[error] : "Không thể xuất gói hỗ trợ.");
+    show(Object.hasOwn(errors, error) ? errors[error] : "Không thể xuất gói hỗ trợ.", "bad");
   } finally {
     exportButton.disabled = false;
   }

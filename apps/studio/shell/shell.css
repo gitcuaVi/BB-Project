@@ -1,108 +1,181 @@
-:root {
-  color-scheme: dark;
-  color: #e7edf6;
-  background: #101722;
-  font: 1rem/1.55 "Segoe UI", sans-serif;
-}
-
-body { margin: 0; }
-
-main {
+/* Page frame: what every element starts from, then the screens and their panels. */
+*,
+*::before,
+*::after {
   box-sizing: border-box;
-  margin-inline: auto;
-  max-width: 44rem;
-  padding: clamp(1.5rem, 5vw, 2.75rem);
 }
 
-h1 {
-  font-size: clamp(2rem, 6vw, 3.125rem);
-  line-height: 1.1;
-  margin: 0 0 1.5rem;
+[hidden] {
+  display: none !important;
 }
 
-p { max-width: 48ch; color: #b9c6d7; }
-
-h2 { margin: 1.25rem 0 0.25rem; font-size: 1.25rem; }
-
-form { max-width: 24rem; }
-label, input, select { display: block; }
-label { margin-block-start: 0.65rem; }
-
-input, select, button {
-  box-sizing: border-box;
-  border-radius: 0.35rem;
-  font: inherit;
-  padding: 0.35rem 0.65rem;
+html {
+  background: var(--color-ink);
+  font-size: clamp(100%, min(1.02vw, 2vh), 150%); /* a window that fills a large screen is read from further away */
+  scroll-padding-block: 7rem 1rem; /* what takes the focus must not end up under the bar, and its ring needs room */
+  scrollbar-gutter: stable; /* screens of different heights must not shift sideways */
 }
 
-input, select {
-  width: 100%;
-  background: #182434;
-  color: inherit;
-  border: 1px solid #5f738d;
+body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+  color: var(--color-body);
+  font: 0.9375rem/1.5 var(--font-body);
 }
 
-button {
-  margin-block-start: 0.9rem;
-  background: #8ae8c2;
-  color: #14251e;
-  border: 1px solid transparent;
-  font-weight: 600;
+h1,
+h2,
+p,
+ul,
+ol {
+  margin: 0;
 }
 
-button:disabled, select:disabled { opacity: 0.6; }
+h1,
+h2,
+h3 {
+  color: var(--color-text);
+  font-family: var(--font-display);
+  line-height: 1.2;
+}
 
-/* The shortcut is exposed through aria-keyshortcuts; the empty alternative keeps it out of the name. */
-button[data-shortcut]::after {
-  content: attr(data-shortcut) / "";
-  margin-inline-start: 0.6rem;
-  font-size: 0.8em;
-  font-weight: 400;
+p {
+  max-width: 68ch;
+  overflow-wrap: anywhere;
+  text-wrap: pretty; /* no single word left on the last line */
+}
+
+a {
+  color: var(--color-success);
+  text-underline-offset: 0.2em;
+}
+
+::selection {
+  background: var(--color-success);
+  color: var(--color-ink);
 }
 
 :focus-visible {
-  outline: 3px solid #ffd479;
+  outline: 3px solid var(--color-accent);
   outline-offset: 2px;
 }
 
-a { color: #8ae8c2; }
-
-nav ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem 1.1rem;
-  margin: 0 0 1rem;
-  padding: 0;
-  list-style: none;
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .skip-link {
   position: absolute;
-  inset-block-start: 0;
-  inset-inline-start: 0;
+  inset: 0 auto auto 0;
+  z-index: 2;
   padding: 0.5rem 0.9rem;
-  background: #101722;
+  background: var(--color-ink);
   transform: translateY(-110%);
 }
-.skip-link:focus { transform: none; }
 
-.catalog-packs { padding-inline-start: 1.25rem; overflow-wrap: anywhere; }
-.catalog-packs li + li { margin-block-start: 0.3rem; }
-.catalog-packs button { margin-block-start: 0; margin-inline-start: 0.65rem; }
+.skip-link:focus {
+  transform: none;
+}
 
-[hidden] { display: none !important; }
+/* Screens and panels. Panels follow the width that is left, not the width of the window. */
 
-.status {
+main {
+  container: screen / inline-size;
+  padding: 1rem;
+}
+
+.view {
+  display: grid;
+  gap: 1rem;
+  align-items: start;
+}
+
+.stack {
+  display: grid;
+  gap: 1rem;
+}
+
+.panel {
   display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  color: #b8f4d8;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.75rem;
+  padding: 1.125rem 1.25rem 1.375rem;
+  border-radius: var(--radius-panel);
+  background: var(--color-panel);
+  box-shadow: inset 0 1px 0 var(--color-shine), inset 0 -4px 0 var(--color-edge);
+}
+
+.panel h2 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  scroll-margin-top: 1.75rem; /* shows the upper edge of the panel */
+}
+
+/* A link to a panel at the top of its screen goes all the way up, so the brand never rests half cut. */
+.view > .panel:first-child h2,
+.view > .stack:first-child > .panel:first-child h2 {
+  scroll-margin-top: 100vh;
+}
+
+.panel h3 {
+  margin: 0.5rem 0 0;
+  font-size: 1.0625rem;
   font-weight: 600;
 }
 
-.status span {
-  width: 0.625rem;
-  height: 0.625rem;
-  border-radius: 50%;
-  background: #60d6a1;
+.hint {
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+main > .hint {
+  max-width: none;
+  padding-top: 1.25rem;
+}
+
+@container screen (min-width: 43rem) {
+  .view--columns {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  }
+
+  .view--columns > .panel h2,
+  .view--columns > .stack > .panel:first-child h2 {
+    scroll-margin-top: 100vh;
+  }
+}
+
+@media (min-width: 54rem) and (min-height: 37rem) {
+  main {
+    display: grid;
+    grid-template-rows: 1fr auto; /* the closing note rests on the lower edge of the window */
+    min-height: 100vh;
+    padding: 1.25rem 1.25rem 1.25rem 0.375rem;
+  }
+
+  .view {
+    align-self: start;
+  }
+
+  .view--columns {
+    max-width: 76rem;
+  }
+}
+
+/* Room for all three connections side by side. */
+@container screen (min-width: 72rem) {
+  .view--connections {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.2fr) minmax(0, 1fr);
+    max-width: 96rem;
+  }
+
+  .view--connections > .stack {
+    display: contents;
+  }
 }

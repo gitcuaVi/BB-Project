@@ -13,6 +13,7 @@ async function runWindow(invoke) {
     hidden: false,
     disabled: false,
     textContent: "",
+    dataset: {},
     children: [],
     listeners: new Map(),
     addEventListener(event, callback) { this.listeners.set(event, callback); },
@@ -46,8 +47,10 @@ test("explains why connecting is unavailable and keeps every action off", async 
   ]) {
     const { element } = await runWindow(async () => status(false, { availability }));
     assert.match(element("status").textContent, expected);
+    assert.equal(element("status").dataset.tone, "idle");
     assert.equal(element("connect").disabled, true);
     assert.equal(element("disconnect").disabled, true);
+    assert.deepEqual([element("pick").hidden, element("disconnect").hidden], [true, true]);
   }
 });
 
@@ -64,6 +67,7 @@ test("waits for the browser, offers cancel and ignores a second click", async ()
 
   const pending = click("connect");
   assert.match(element("status").textContent, /Đang chờ bạn hoàn tất đăng nhập/);
+  assert.equal(element("status").dataset.tone, "wait");
   assert.equal(element("cancel").hidden, false);
   assert.equal(element("connect").disabled, true);
   await click("connect");
@@ -72,9 +76,13 @@ test("waits for the browser, offers cancel and ignores a second click", async ()
   finish(status(true));
   await pending;
   assert.equal(element("status").textContent, "Đã kết nối kênh YouTube.");
+  assert.equal(element("status").dataset.tone, "good");
+  // The lit button is always the next step.
+  assert.deepEqual([element("connect").className, element("pick").className], ["", "primary"]);
   assert.equal(element("connect").textContent, "Kết nối lại");
   assert.equal(element("cancel").hidden, true);
   assert.equal(element("disconnect").disabled, false);
+  assert.deepEqual([element("pick").hidden, element("disconnect").hidden], [false, false]);
 });
 
 test("cancel reaches the host and the person sees that the sign-in was cancelled", async () => {
@@ -92,6 +100,8 @@ test("cancel reaches the host and the person sees that the sign-in was cancelled
   await pending;
   assert.deepEqual(calls, ["youtube_status", "connect_youtube", "cancel_youtube_connect", "youtube_status"]);
   assert.equal(element("feedback").textContent, "Đã hủy kết nối YouTube.");
+  assert.equal(element("feedback").dataset.tone, "idle");
+  assert.deepEqual([element("connect").className, element("pick").className], ["primary", ""]);
   assert.equal(element("status").textContent, "Chưa kết nối kênh YouTube.");
   assert.equal(element("connect").disabled, false);
 });
@@ -103,6 +113,7 @@ test("shows a safe message for a refused sign-in without echoing the error", asy
   });
   await click("connect");
   assert.match(element("feedback").textContent, /từ chối quyền truy cập YouTube/);
+  assert.equal(element("feedback").dataset.tone, "bad");
 
   const unknown = await runWindow(async (command) => {
     if (command === "youtube_status") return status(false);
@@ -131,6 +142,7 @@ test("disconnect needs confirmation and tells whether Google confirmed the revoc
   assert.match(element("feedback").textContent, /chưa xác nhận được với Google/);
   assert.equal(element("status").textContent, "Chưa kết nối kênh YouTube.");
   assert.equal(element("disconnect").disabled, true);
+  assert.equal(element("disconnect").hidden, true);
 });
 
 test("a malformed status or report never enables an action", async () => {
@@ -159,11 +171,16 @@ const choices = [
   { broadcast_id: "b-test", title: "Buổi thử", unavailable_reason: "youtube_discovery_not_live" },
 ];
 
-test("picking a live broadcast needs a connected channel", async () => {
+test("offers a broadcast and disconnecting only while a channel is connected", async () => {
   const idle = await runWindow(async () => status(false));
   assert.equal(idle.element("pick").disabled, true);
+  assert.deepEqual([idle.element("pick").hidden, idle.element("disconnect").hidden], [true, true]);
   const connected = await runWindow(async () => status(true));
   assert.equal(connected.element("pick").disabled, false);
+  // Signing in again keeps the row of buttons in place.
+  const again = await runWindow(async () => status(true, { is_connecting: true }));
+  assert.deepEqual([again.element("pick").hidden, again.element("disconnect").hidden], [false, false]);
+  assert.equal(again.element("disconnect").disabled, true);
 });
 
 test("lists active broadcasts, explains the ones that cannot be picked and selects by id", async () => {
@@ -190,6 +207,8 @@ test("lists active broadcasts, explains the ones that cannot be picked and selec
   assert.match(element("status").textContent, /Buổi live đã chọn: Đố vui tối nay/);
   assert.equal(element("broadcasts").hidden, true);
   assert.equal(element("feedback").textContent, "Đã chọn buổi live.");
+  assert.equal(element("feedback").dataset.tone, "good");
+  assert.equal(element("pick").className, "");
 });
 
 test("an empty list tells the person to go live first", async () => {
@@ -198,6 +217,7 @@ test("an empty list tells the person to go live first", async () => {
   await click("pick");
   assert.equal(element("broadcasts").hidden, true);
   assert.match(element("feedback").textContent, /Không có buổi live nào đang phát/);
+  assert.equal(element("feedback").dataset.tone, "wait");
 });
 
 test("a failed list shows a safe message and a bad entry never half-renders", async () => {

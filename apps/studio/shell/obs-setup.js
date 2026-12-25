@@ -6,14 +6,15 @@ const status = document.querySelector("#obs-copy-status");
 const invoke = window.__TAURI__?.core?.invoke;
 let isPlaybackConfirmed = false;
 
+/** `action` resolves to `[message, tone]`. */
 async function reportResult(action, errorMessage) {
   if (copy.disabled) return;
   for (const control of [copy, check, diagnostics, confirm]) control.disabled = true;
   status.hidden = true;
   try {
-    status.textContent = await action();
+    [status.textContent, status.dataset.tone] = await action();
   } catch (error) {
-    status.textContent = errorMessage(error);
+    [status.textContent, status.dataset.tone] = [errorMessage(error), "bad"];
   } finally {
     status.hidden = false;
     for (const control of [copy, check, diagnostics, confirm]) control.disabled = false;
@@ -26,19 +27,19 @@ const copyError = (error) => error === "obs_clipboard_unavailable"
 
 copy.addEventListener("click", () => reportResult(async () => {
   await invoke("copy_obs_browser_source");
-  return "Đã sao chép URL. Dán vào trường URL của nguồn Browser trong OBS.";
+  return ["Đã sao chép URL. Dán vào trường URL của nguồn Browser trong OBS.", "good"];
 }, copyError));
 
 diagnostics.addEventListener("click", () => reportResult(async () => {
   await invoke("copy_obs_diagnostics_url");
-  return "Đã sao chép URL kiểm thử. Trang sẽ hiện mẫu hình và phát một âm ngắn khi mở.";
+  return ["Đã sao chép URL kiểm thử. Trang sẽ hiện mẫu hình và phát một âm ngắn khi mở.", "good"];
 }, copyError));
 
 const connectionMessages = {
-  awaiting_url: "Hãy sao chép URL và thêm Browser Source trong OBS.",
-  awaiting_connection: "Chưa nhận được kết nối. Hãy kiểm tra URL và làm mới Browser Source trong OBS.",
-  connected: "Browser Source đã kết nối. Hãy kiểm tra âm thanh ở mixer OBS.",
-  playback_confirmed: "Đã xác nhận hình và âm OBS cho lần kết nối hiện tại.",
+  awaiting_url: ["Hãy sao chép URL và thêm Browser Source trong OBS.", "wait"],
+  awaiting_connection: ["Chưa nhận được kết nối. Hãy kiểm tra URL và làm mới Browser Source trong OBS.", "wait"],
+  connected: ["Browser Source đã kết nối. Hãy kiểm tra âm thanh ở mixer OBS.", "good"],
+  playback_confirmed: ["Đã xác nhận hình và âm OBS cho lần kết nối hiện tại.", "good"],
 };
 
 function connectionMessage(connection) {

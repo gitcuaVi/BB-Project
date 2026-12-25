@@ -4,6 +4,7 @@
 //! Studio: opening the system browser, listening on loopback for the redirect, and keeping the
 //! refresh token in the credential vault. No token ever reaches the WebView.
 
+mod answer_page;
 mod broadcasts;
 mod loopback;
 #[cfg(test)]

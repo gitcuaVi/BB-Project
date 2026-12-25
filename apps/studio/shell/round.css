@@ -1,0 +1,500 @@
+/* The control screen: the round with its keys, the leaderboard and what feeds them. */
+
+@container screen (min-width: 43rem) {
+  .view--live {
+    grid-template-columns: minmax(0, 1fr) clamp(15.5rem, 36%, 18rem);
+    grid-template-rows: auto auto auto 1fr; /* a tall leaderboard stretches the last row, not the gaps */
+  }
+
+  .view--live > .panel {
+    grid-column: 1;
+  }
+
+  .view--live > .board {
+    grid-area: 1 / 2 / 5 / auto;
+  }
+}
+
+@container screen (min-width: 66rem) {
+  .view--live {
+    grid-template-columns: minmax(0, 1.6fr) minmax(16rem, 1fr) minmax(16rem, 1fr);
+    grid-template-rows: auto auto 1fr;
+    max-width: 116rem;
+  }
+
+  .view--live > .panel {
+    grid-column: 3;
+  }
+
+  .view--live > .round {
+    grid-area: 1 / 1 / 4 / auto;
+  }
+
+  .view--live > .board {
+    grid-area: 1 / 2 / 4 / auto;
+  }
+}
+
+/* The panel is lit in the colour of the phase, like the clock on stage. */
+
+.round {
+  --phase: var(--color-muted);
+  container: round / inline-size;
+  gap: 0.875rem;
+  background: linear-gradient(color-mix(in srgb, var(--phase) var(--glow, 0%), var(--color-panel)), var(--color-panel) 11rem);
+}
+
+.round:is([data-phase="preparing"], [data-phase="countdown"], [data-phase="announcing"], [data-phase="showing_result"], [data-phase="paused"]) {
+  --phase: var(--color-accent);
+  --glow: 13%;
+}
+
+.round[data-phase="accepting_answers"] {
+  --phase: var(--color-success);
+  --glow: 22%;
+}
+
+.round:is([data-phase="scoring"], [data-phase="recovery"], [data-phase="error"]) {
+  --phase: var(--color-danger);
+  --glow: 20%;
+}
+
+.round__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.round__top button {
+  flex: none;
+}
+
+/*
+ * The answer to a refused key stands in for the title: in view in every window, without lying over a key
+ * or moving one. The row is as high as its button, so two lines have to fit into that.
+ */
+.round__top .feedback {
+  align-items: center;
+  align-self: stretch;
+  margin-inline-end: auto;
+  padding-block: 0;
+  background: #4a1f2e; /* solid, so the light of the phase does not mix in */
+  font-size: 0.8125rem;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.round__top .feedback::before {
+  margin-top: 0;
+}
+
+.round__top:has(.feedback:not([hidden])) h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* A narrow panel shortens the label on the button, so the answer keeps its two lines. */
+@container round (max-width: 27rem) {
+  .round__top button span {
+    display: none;
+  }
+}
+
+/* Room for two lines at all times: the keys must not move under the pointer when the text grows. */
+.round__status {
+  display: grid;
+  align-content: center;
+  max-width: none;
+  min-height: 2lh;
+  color: var(--color-text);
+  font: 700 1.75rem/1.15 var(--font-display);
+}
+
+.round:not([data-phase="none"]) .round__hint {
+  display: none;
+}
+
+/* The hint takes the place of the second line, so opening a session does not move the keys. */
+.round[data-phase="none"] .round__status {
+  min-height: 0;
+}
+
+.rail {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.25rem;
+  padding: 0;
+  list-style: none;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+
+.rail li::before {
+  content: "";
+  display: block;
+  height: 0.5rem;
+  margin-bottom: 0.25rem;
+  border-radius: 0.1875rem;
+  background: var(--color-raised);
+}
+
+.rail li:first-child::before {
+  border-radius: 0.375rem 0.1875rem 0.1875rem 0.375rem;
+}
+
+.rail li:last-child::before {
+  border-radius: 0.1875rem 0.375rem 0.375rem 0.1875rem;
+}
+
+.rail [data-state="done"]::before {
+  background: color-mix(in srgb, var(--phase) 45%, var(--color-panel));
+}
+
+.rail [data-state="now"]::before {
+  background: var(--phase);
+}
+
+.rail [data-state="now"] {
+  color: var(--color-text);
+}
+
+/* Keys sit in the order of the keyboard: 1 2 3, 4 5 6, then M. */
+
+.keys {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.625rem;
+}
+
+.key {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.375rem;
+  min-height: 4rem;
+  padding: 0.5rem 0.75rem 0.6875rem;
+  font: 600 1.0625rem/1.2 var(--font-display);
+  text-align: left;
+  text-wrap: balance;
+}
+
+.key--step {
+  min-height: 5.75rem;
+  font-size: 1.25rem;
+}
+
+.key--step:enabled {
+  background: var(--color-success);
+  box-shadow: inset 0 -5px 0 var(--color-success-edge);
+  color: var(--color-ink);
+}
+
+.key--stop {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  align-items: center;
+  min-height: 3rem;
+}
+
+.key--stop:enabled {
+  background: #57202f;
+  box-shadow: inset 0 0 0 1px var(--color-danger-edge), inset 0 -4px 0 #34101a;
+  color: #ffd9e0;
+}
+
+/* The voice is off: gold, because someone has to turn it back on. */
+.key--stop[aria-pressed="true"]:enabled {
+  background: var(--color-accent);
+  box-shadow: inset 0 -4px 0 var(--color-accent-edge);
+  color: var(--color-ink);
+}
+
+/* The shortcut is exposed through aria-keyshortcuts; the empty alternative keeps it out of the name. */
+.key::after {
+  content: attr(data-shortcut) / "";
+  padding: 0.0625rem 0.375rem;
+  border: 1px solid currentColor;
+  border-radius: 0.3125rem;
+  font: 600 0.75rem/1.35 var(--font-body);
+  opacity: 0.72;
+}
+
+
+/*
+ * Every key has to be in reach without scrolling, so the keys follow the room there is: roomy where the
+ * round has a column to itself, tight in a narrow panel or a short window.
+ */
+
+@container screen (min-width: 66rem) {
+  .round__top .feedback {
+    font-size: 0.875rem;
+  }
+
+  .round__status {
+    font-size: 2.125rem;
+  }
+
+  .key {
+    min-height: 4.75rem;
+    font-size: 1.1875rem;
+  }
+
+  .key--step {
+    min-height: clamp(7.25rem, 16vh, 11rem);
+    font-size: 1.4375rem;
+  }
+
+  .key--stop {
+    min-height: 3.5rem;
+  }
+}
+
+@media (max-height: 40rem) {
+  .round__status {
+    min-height: 0;
+    font-size: 1.375rem;
+  }
+
+  .key {
+    min-height: 3.25rem;
+  }
+
+  .key--step {
+    min-height: 4.5rem;
+    font-size: 1.125rem;
+  }
+}
+
+@container round (max-width: 27rem) {
+  .rail {
+    font-size: 0.75rem;
+  }
+
+  .keys {
+    gap: 0.5rem;
+  }
+
+  .key {
+    padding-inline: 0.625rem;
+    font-size: 0.9375rem;
+  }
+
+  .key--step {
+    font-size: 1rem;
+  }
+}
+
+@media (max-height: 30rem) {
+  main {
+    padding: 0.5rem;
+  }
+
+  .round {
+    gap: 0.4375rem;
+    padding: 0.5rem 0.75rem 0.75rem;
+  }
+
+  .round__top h2 {
+    font-size: 1.0625rem;
+  }
+
+  .round__top button {
+    min-height: 1.875rem;
+    padding-block: 0.125rem;
+    font-size: 0.8125rem;
+  }
+
+  .round__top .feedback {
+    gap: 0.375rem;
+    padding-inline: 0.5rem;
+    font-size: 0.75rem;
+    line-height: 1.2;
+  }
+
+  .round__status {
+    font-size: 1.125rem;
+  }
+
+  .rail,
+  .round__hint {
+    display: none;
+  }
+
+  .keys {
+    gap: 0.375rem;
+  }
+
+  .key,
+  .key--step,
+  .key--stop {
+    min-height: 2.5rem;
+    padding: 0.25rem 0.5rem 0.375rem;
+    font-size: 0.9375rem;
+  }
+
+  .key {
+    gap: 0.125rem;
+  }
+
+  .key::after {
+    padding: 0 0.25rem;
+    font-size: 0.6875rem;
+  }
+}
+
+/* Leaderboard */
+
+.board {
+  container: board / inline-size;
+}
+
+.board__counts {
+  display: flex;
+  gap: 1.5rem;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+}
+
+.board__counts b {
+  display: block;
+  color: var(--color-text);
+  font: 700 1.5rem/1.15 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.board ol {
+  display: grid;
+  gap: 0.125rem;
+  margin-inline: -0.5rem; /* names line up with the heading, the row shading reaches past it */
+  padding: 0;
+  list-style: none;
+}
+
+.board li {
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr) auto;
+  grid-template-areas: "rank name score" "rank correct unit";
+  align-items: center;
+  column-gap: 0.5rem;
+  padding: 0.3125rem 0.25rem;
+  border-radius: var(--radius-control);
+  line-height: 1.3;
+}
+
+.board li:nth-child(odd) {
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.board__rank {
+  grid-area: rank;
+  display: grid;
+  place-items: center;
+  height: 1.75rem;
+  border-radius: 50%;
+  color: var(--color-muted);
+  font: 700 1rem/1 var(--font-display);
+}
+
+.board :is([data-rank="1"], [data-rank="2"], [data-rank="3"]) .board__rank {
+  background: var(--color-accent);
+  color: var(--color-ink);
+}
+
+.board [data-rank="2"] .board__rank {
+  background: var(--color-silver);
+}
+
+.board [data-rank="3"] .board__rank {
+  background: var(--color-bronze);
+}
+
+.board__name {
+  grid-area: name;
+  overflow: hidden;
+  color: var(--color-text);
+  font-size: 0.90625rem; /* an ordinary full name fits beside a five-digit score in the first window */
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.board__correct,
+.board__unit {
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+}
+
+.board__correct {
+  grid-area: correct;
+}
+
+.board__score,
+.board__unit {
+  justify-self: end;
+}
+
+.board__score {
+  grid-area: score;
+  color: var(--color-text);
+  font: 700 1.125rem/1.1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.board__unit {
+  grid-area: unit;
+}
+
+/* A narrow column leaves the first line to the name. */
+@container board (max-width: 14rem) {
+  .board li {
+    grid-template-columns: 1.75rem minmax(0, 1fr) auto auto;
+    grid-template-areas: "rank name name name" "rank correct score unit";
+    column-gap: 0.375rem;
+  }
+
+  .board :is(.board__correct, .board__score, .board__unit) {
+    align-self: baseline;
+  }
+}
+
+.board > ol:not(:empty) + .board__empty {
+  display: none;
+}
+
+/* Nobody has scored: the places are there, waiting for names. */
+
+.board__empty {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.board__ghost {
+  opacity: 0.4;
+}
+
+.board__ghost li {
+  height: 2.875rem;
+}
+
+.board__ghost li::after {
+  content: "";
+  grid-area: 1 / 2 / -1 / 3;
+  width: 88%;
+  height: 0.75rem;
+  border-radius: 0.375rem;
+  background: var(--color-raised);
+}
+
+.board__ghost [data-rank="2"]::after {
+  width: 70%;
+}
+
+.board__ghost [data-rank="3"]::after {
+  width: 54%;
+}

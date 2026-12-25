@@ -23,13 +23,36 @@ function isPack(pack) {
     && typeof pack.is_installed === "boolean" && typeof pack.requires_studio_update === "boolean";
 }
 
-function packLabel(pack) {
-  const version = `${pack.game_pack_id} · v${pack.game_pack_version}`;
-  const labels = [version];
-  if (pack.is_installed) labels.push("Đã tải");
-  if (pack.is_deprecated) labels.push("Bản cũ");
-  if (pack.requires_studio_update) labels.push("Cần cập nhật Studio");
-  return labels.join(" · ");
+// textContent keeps names that came from the Cloud inert.
+function createText(tag, text, tone) {
+  const element = document.createElement(tag);
+  element.textContent = text;
+  if (tone) element.dataset.tone = tone;
+  return element;
+}
+
+function createDownloadButton(pack) {
+  const download = createText("button", "Tải gói");
+  download.type = "button";
+  download.setAttribute("aria-label", `Tải ${pack.game_pack_id} phiên bản ${pack.game_pack_version}`);
+  download.disabled = busy;
+  download.addEventListener("click", () => installPack(pack));
+  return download;
+}
+
+/** Name and version on the left, what this machine has or can do on the right. */
+function createRow(pack, download) {
+  const item = document.createElement("li");
+  const title = document.createElement("div");
+  title.append(
+    createText("b", pack.game_pack_id),
+    createText("small", `Phiên bản ${pack.game_pack_version}${pack.is_deprecated ? " · Bản cũ" : ""}`),
+  );
+  item.append(title);
+  if (pack.is_installed) item.append(createText("span", "Đã tải", "good"));
+  if (pack.requires_studio_update) item.append(createText("span", "Cần cập nhật Studio", "wait"));
+  if (download) item.append(download);
+  return item;
 }
 
 function errorMessage(error, fallback) {
@@ -58,13 +81,14 @@ function errorMessage(error, fallback) {
   return Object.hasOwn(messages, error?.code) ? messages[error.code] : fallback;
 }
 
-function showFeedback(message) {
+function showFeedback(message, tone) {
   feedback.textContent = message;
-  feedback.hidden = message === "";
+  feedback.dataset.tone = tone;
+  feedback.hidden = false;
 }
 
 function showCloudError(error, fallback) {
-  showFeedback(errorMessage(error, fallback));
+  showFeedback(errorMessage(error, fallback), "bad");
   if (["activation_required", "refresh_uncertain", "refresh_not_saved"].includes(error?.code)) {
     window.dispatchEvent(new Event("studio-device-activation-changed"));
   }
@@ -81,29 +105,22 @@ async function loadPage(after = null) {
     currentAfter = after;
     next.hidden = nextAfter === null;
     first.hidden = after === null;
-    list.replaceChildren();
-    downloadButtons = [];
-    for (const pack of page.packs) {
-      const item = document.createElement("li");
-      item.textContent = packLabel(pack);
-      if (!pack.is_installed && !pack.requires_studio_update) {
-        const download = document.createElement("button");
-        download.type = "button";
-        download.textContent = "Tải gói";
-        download.setAttribute("aria-label", `Tải ${pack.game_pack_id} phiên bản ${pack.game_pack_version}`);
-        download.disabled = busy;
-        download.addEventListener("click", () => installPack(pack));
-        downloadButtons.push(download);
-        item.append(download);
-      }
-      list.append(item);
-    }
+    const rows = page.packs.map((pack) => {
+      const download = pack.is_installed || pack.requires_studio_update ? null : createDownloadButton(pack);
+      return { row: createRow(pack, download), download };
+    });
+    list.replaceChildren(...rows.map(({ row }) => row));
+    downloadButtons = rows.flatMap(({ download }) => (download ? [download] : []));
     list.hidden = page.packs.length === 0;
+    // Lit only while there is nothing to pick from.
+    syncButton.className = list.hidden && after === null ? "primary" : "";
     status.textContent = list.hidden ? (after === null ? "Chưa có bộ câu hỏi trong catalog cục bộ."
       : "Trang này không còn bộ câu hỏi.") : "";
+    status.dataset.tone = "idle";
   } catch (error) {
     status.textContent = ["cloud_unconfigured", "cloud_origin_invalid", "catalog_origin_changed"].includes(error?.code)
       ? errorMessage(error) : "Không thể đọc catalog cục bộ.";
+    status.dataset.tone = error?.code === "cloud_unconfigured" ? "idle" : "bad";
     syncButton.hidden = ["cloud_unconfigured", "cloud_origin_invalid", "catalog_origin_changed"].includes(error?.code);
   }
 }
@@ -111,13 +128,13 @@ async function loadPage(after = null) {
 async function installPack(pack) {
   if (busy) return;
   lock(true);
-  showFeedback(`Đang tải ${pack.game_pack_id} · v${pack.game_pack_version}…`);
+  showFeedback(`Đang tải ${pack.game_pack_id} · v${pack.game_pack_version}…`, "wait");
   try {
     const result = await invoke("install_cloud_pack", { packageId: pack.package_id });
     if (typeof result?.cleanup_pending !== "boolean") throw new Error("Invalid installation receipt");
     showFeedback(result.cleanup_pending
       ? "Đã cài gói. Studio chưa dọn được tệp tải tạm."
-      : "Đã cài gói. Bạn có thể chọn trong danh sách bộ câu hỏi đã tải.");
+      : "Đã cài gói. Bạn có thể chọn trong danh sách bộ câu hỏi đã tải.", "good");
     window.dispatchEvent(new Event("studio-packs-updated"));
     await loadPage(currentAfter);
   } catch (error) {
@@ -131,6 +148,7 @@ async function installPack(pack) {
 async function changePage(after) {
   if (busy) return;
   lock(true);
+  feedback.hidden = true;
   await loadPage(after);
   lock(false);
 }
@@ -138,7 +156,7 @@ async function changePage(after) {
 async function syncCatalog() {
   if (busy) return;
   lock(true);
-  showFeedback("Đang đồng bộ catalog…");
+  showFeedback("Đang đồng bộ catalog…", "wait");
   let hasMore = true;
   let changedCount = 0;
   try {
@@ -152,7 +170,8 @@ async function syncCatalog() {
       changedCount += result.changed_count;
       syncButton.textContent = hasMore ? "Đồng bộ tiếp" : "Đồng bộ catalog";
     }
-    showFeedback(hasMore ? "Catalog còn phiên bản để đồng bộ." : "Đã đồng bộ catalog.");
+    if (hasMore) showFeedback("Catalog còn phiên bản để đồng bộ.", "wait");
+    else showFeedback("Đã đồng bộ catalog.", "good");
   } catch (error) {
     showCloudError(error, "Không thể đồng bộ catalog Cloud lúc này.");
   } finally {

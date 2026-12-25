@@ -1,10 +1,13 @@
 use crate::StudioLifetime;
 use std::sync::{Mutex, PoisonError};
 use tauri::{
-    AppHandle, Manager, State, Url, WebviewUrl, WebviewWindowBuilder, webview::NewWindowResponse,
+    AppHandle, Manager, State, Theme, Url, WebviewUrl, WebviewWindowBuilder,
+    webview::{Color, NewWindowResponse},
 };
 
 const PREVIEW_WINDOW: &str = "overlay-preview";
+/// Stands in for the video: the Overlay page is transparent and its dark tiles need to stand out.
+const STAGE_COLOR: Color = Color(0x33, 0x42, 0x5c, 0xff);
 
 #[derive(Default)]
 pub(crate) struct PreviewOpening(Mutex<()>);
@@ -25,6 +28,8 @@ pub(crate) async fn open_overlay_preview(
         .title("Xem trước Overlay")
         .inner_size(396.0, 704.0)
         .min_inner_size(216.0, 384.0)
+        .theme(Some(Theme::Dark))
+        .background_color(STAGE_COLOR)
         .incognito(true)
         .devtools(false)
         .on_navigation(move |target| permits_navigation(target, &origin))

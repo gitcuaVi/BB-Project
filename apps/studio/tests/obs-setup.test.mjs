@@ -18,7 +18,7 @@ test("copies via native IPC and shows Browser Source status without receiving th
   const check = { disabled: false, addEventListener: (_, handler) => { checkConnection = handler; } };
   const diagnostics = { disabled: false, addEventListener: (_, handler) => { copyDiagnostics = handler; } };
   const confirm = { disabled: false, textContent: "", addEventListener: (_, handler) => { confirmPlayback = handler; } };
-  const status = { hidden: true, textContent: "" };
+  const status = { hidden: true, textContent: "", dataset: {} };
   const elements = new Map([["#obs-copy-url", copy], ["#obs-check-connection", check], ["#obs-copy-diagnostics", diagnostics], ["#obs-copy-status", status], ["#obs-confirm-playback", confirm]]);
   globalThis.document = { querySelector: (selector) => elements.get(selector) };
   const connections = ["awaiting_url", "awaiting_connection", "connected"];
@@ -50,9 +50,11 @@ test("copies via native IPC and shows Browser Source status without receiving th
 
   await click();
   assert.match(status.textContent, /Không thể sao chép/);
+  assert.equal(status.dataset.tone, "bad");
   assert.equal(copy.disabled, false);
   await click();
   assert.match(status.textContent, /Đã sao chép URL/);
+  assert.equal(status.dataset.tone, "good");
   assert.equal(status.hidden, false);
   assert.equal(copy.disabled, false);
 
@@ -60,8 +62,10 @@ test("copies via native IPC and shows Browser Source status without receiving th
   assert.match(status.textContent, /Hãy sao chép URL/);
   await checkConnection();
   assert.match(status.textContent, /Chưa nhận được kết nối/);
+  assert.equal(status.dataset.tone, "wait");
   await checkConnection();
   assert.match(status.textContent, /đã kết nối.*mixer OBS/);
+  assert.equal(status.dataset.tone, "good");
   assert.equal(check.disabled, false);
   await copyDiagnostics();
   assert.match(status.textContent, /Đã sao chép URL kiểm thử/);

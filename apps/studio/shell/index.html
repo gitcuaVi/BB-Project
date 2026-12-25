@@ -4,7 +4,14 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Live Quiz Studio</title>
+    <link rel="stylesheet" href="theme.css">
     <link rel="stylesheet" href="shell.css">
+    <link rel="stylesheet" href="bar.css">
+    <link rel="stylesheet" href="controls.css">
+    <link rel="stylesheet" href="round.css">
+    <link rel="stylesheet" href="contrast.css">
+    <script type="module" src="views.js"></script>
+    <script type="module" src="overview.js"></script>
     <script type="module" src="device-activation.js"></script>
     <script type="module" src="pack-picker.js"></script>
     <script type="module" src="cloud-catalog.js"></script>
@@ -24,177 +31,310 @@
   </head>
   <body>
     <a class="skip-link" href="#round-control-heading">Tới điều khiển vòng</a>
-    <main>
-      <h1>Live Quiz Studio</h1>
-      <nav aria-label="Đi tới phần">
+
+    <header class="bar">
+      <div class="brand">
+        <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true">
+          <rect class="brand__edge" y="3" width="32" height="29" rx="8"/>
+          <rect class="brand__tile" width="32" height="29" rx="8"/>
+          <path class="brand__play" d="M12 8v13l11-6.5z"/>
+        </svg>
+        <h1>Live Quiz Studio</h1>
+        <p class="brand__service">Dịch vụ cục bộ đang chạy</p>
+      </div>
+
+      <nav class="screens" aria-label="Màn hình">
         <ul>
-          <li><a href="#round-control-heading">Điều khiển vòng</a></li>
-          <li><a href="#pack-heading">Bộ câu hỏi</a></li>
-          <li><a href="#youtube-heading">YouTube</a></li>
-          <li><a href="#live-sources-heading">Nguồn live</a></li>
-          <li><a href="#obs-link-heading">OBS</a></li>
-          <li><a href="#obs-heading">Browser Source</a></li>
-          <li><a href="#settings-heading">Cài đặt</a></li>
-          <li><a href="#support-heading">Hỗ trợ</a></li>
+          <li><a href="#round-control-heading" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>Điều khiển</a></li>
+          <li><a href="#pack-heading"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="13" height="13" rx="2.5"/><path d="M8 3h10a3 3 0 0 1 3 3v10"/></svg>Bộ câu hỏi</a></li>
+          <li><a href="#youtube-heading"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 15 6-6M10.5 6.5 13 4a5 5 0 0 1 7 7l-2.5 2.5M13.5 17.5 11 20a5 5 0 0 1-7-7l2.5-2.5"/></svg>Kết nối</a></li>
+          <li><a href="#activation-heading"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg>Cài đặt</a></li>
         </ul>
       </nav>
-      <button id="overlay-preview-open" type="button">Xem trước Overlay</button>
-      <p id="overlay-preview-feedback" role="status" hidden></p>
-      <p class="status"><span aria-hidden="true"></span>Dịch vụ cục bộ đang chạy</p>
-      <section aria-labelledby="activation-heading">
-        <h2 id="activation-heading">Kích hoạt thiết bị</h2>
-        <p id="activation-status" role="status">Đang kiểm tra kích hoạt…</p>
-        <form id="activation-form" hidden>
-          <label for="device-name">Tên thiết bị</label>
-          <input id="device-name" required maxlength="200" autocomplete="off" value="Live Quiz Studio">
-          <label for="activation-code">Mã kích hoạt</label>
-          <input id="activation-code" type="password" required minlength="9" maxlength="9" autocomplete="one-time-code" placeholder="XXXX-XXXX">
-          <button type="submit">Kích hoạt</button>
-        </form>
+
+      <section class="overview" aria-labelledby="overview-heading">
+        <h2 id="overview-heading">Tình trạng</h2>
+        <ul>
+          <li data-mirrors="activation-status" data-only="trouble" hidden><a href="#activation-heading"><b>Kích hoạt</b> <span></span></a></li>
+          <li data-mirrors="pack-selection"><a href="#pack-heading"><b>Bộ câu hỏi</b> <span></span></a></li>
+          <li data-mirrors="simulator-status" hidden><a href="#simulator-heading"><b>Phiên thử</b> <span></span></a></li>
+          <li data-mirrors="youtube-live-status"><a href="#youtube-live-heading"><b>YouTube</b> <span></span></a></li>
+          <li data-mirrors="obs-source-health" data-empty="Chưa sao chép URL cho OBS."><a href="#obs-heading"><b>Browser Source</b> <span></span></a></li>
+          <li data-mirrors="obs-status"><a href="#obs-link-heading"><b>OBS</b> <span></span></a></li>
+        </ul>
+        <p id="overview-announcement" class="visually-hidden" role="status"></p>
       </section>
-      <section aria-labelledby="pack-heading">
-        <h2 id="pack-heading">Bộ câu hỏi đã tải</h2>
-        <p id="pack-selection" role="status">Đang kiểm tra bộ câu hỏi…</p>
-        <form id="pack-picker" hidden>
-          <label for="installed-packs">Phiên bản</label>
-          <select id="installed-packs" required></select>
-          <button type="submit">Chọn bộ câu hỏi</button>
-        </form>
-        <p id="pack-feedback" role="status" hidden></p>
-        <button id="pack-refresh" type="button">Làm mới danh sách</button>
-        <button id="pack-next" type="button" hidden>Trang tiếp</button>
-      </section>
-      <section id="simulator-session" aria-labelledby="simulator-heading" hidden>
-        <h2 id="simulator-heading">Phiên thử Simulator</h2>
-        <p id="simulator-status" role="status"></p>
-        <button id="simulator-start" type="button" hidden>Bắt đầu phiên thử</button>
-        <button id="simulator-abort" type="button" hidden>Kết thúc phiên thử</button>
-        <form id="simulator-round" hidden>
-          <label for="simulator-answer">Câu trả lời giả lập</label>
-          <input id="simulator-answer" required maxlength="1000" autocomplete="off">
-          <button id="simulator-run" type="submit">Chạy vòng thử</button>
-        </form>
-        <p id="simulator-feedback" role="status" hidden></p>
-      </section>
-      <section aria-labelledby="round-control-heading">
-        <h2 id="round-control-heading">Điều khiển vòng</h2>
-        <p id="round-control-status" role="status" tabindex="-1">Đang đọc trạng thái vòng…</p>
-        <button id="round-control-prepare" type="button" aria-keyshortcuts="Control+1" data-shortcut="Ctrl+1" disabled>Chuẩn bị câu tiếp theo</button>
-        <button id="round-control-start" type="button" aria-keyshortcuts="Control+2" data-shortcut="Ctrl+2" disabled>Bắt đầu vòng</button>
-        <button id="round-control-close" type="button" aria-keyshortcuts="Control+3" data-shortcut="Ctrl+3" disabled>Đóng nhận đáp án</button>
-        <button id="round-control-skip" type="button" aria-keyshortcuts="Control+4" data-shortcut="Ctrl+4" disabled>Bỏ qua vòng</button>
-        <button id="round-control-replay_voice" type="button" aria-keyshortcuts="Control+5" data-shortcut="Ctrl+5" disabled>Đọc lại kết quả</button>
-        <button id="round-control-cancel_voice" type="button" aria-keyshortcuts="Control+6" data-shortcut="Ctrl+6" disabled>Hủy giọng đọc</button>
-        <button id="round-control-mute" type="button" aria-keyshortcuts="Control+M" data-shortcut="Ctrl+M" aria-pressed="false" disabled>Dừng giọng đọc khẩn cấp</button>
-        <p>Phím tắt chỉ dùng được khi cửa sổ Studio đang được chọn.</p>
-        <p id="round-control-feedback" role="status" hidden></p>
-        <p id="round-control-counts"></p>
-        <ol id="round-control-leaderboard" aria-label="Bảng xếp hạng"></ol>
-      </section>
-      <section aria-labelledby="settings-heading">
-        <h2 id="settings-heading">Cài đặt</h2>
-        <p id="settings-status" role="status">Đang đọc cài đặt…</p>
-        <form id="settings-form">
-          <label for="settings-volume">Âm lượng giọng đọc (%)</label>
-          <input id="settings-volume" type="number" min="0" max="100" step="1" required>
-          <label for="settings-raw-retention">Giữ bình luận thô (giờ, 0 = không lưu)</label>
-          <input id="settings-raw-retention" type="number" min="0" max="8760" step="1" required>
-          <label for="settings-session-retention">Giữ phiên đã kết thúc (giờ)</label>
-          <input id="settings-session-retention" type="number" min="0" max="87600" step="1" required>
-          <button id="settings-save" type="submit">Lưu cài đặt</button>
-        </form>
-        <button id="settings-export" type="button">Xuất cài đặt ra tệp</button>
-        <button id="settings-reset" type="button">Khôi phục mặc định</button>
-        <p id="settings-feedback" role="status" hidden></p>
-      </section>
-      <section aria-labelledby="youtube-heading">
-        <h2 id="youtube-heading">Kênh YouTube</h2>
-        <p id="youtube-status" role="status">Đang kiểm tra kết nối…</p>
-        <button id="youtube-connect" type="button" disabled>Kết nối YouTube</button>
-        <button id="youtube-cancel" type="button" hidden>Hủy chờ đăng nhập</button>
-        <button id="youtube-disconnect" type="button" disabled>Ngắt kết nối</button>
-        <button id="youtube-pick" type="button" disabled>Chọn buổi live</button>
-        <ul id="youtube-broadcasts" aria-label="Các buổi live đang phát" hidden></ul>
-        <p>Studio mở trình duyệt để bạn đăng nhập Google và chỉ xin quyền xem. Khóa truy cập lưu trong Windows Credential Manager và không hiển thị lại.</p>
-        <p id="youtube-feedback" role="status" hidden></p>
-      </section>
-      <section id="youtube-live" aria-labelledby="youtube-live-heading">
-        <h2 id="youtube-live-heading">Đọc chat YouTube</h2>
-        <p id="youtube-live-status" role="status">Đang kiểm tra…</p>
-        <button id="youtube-live-start" type="button" disabled>Bắt đầu đọc chat</button>
-        <button id="youtube-live-stop" type="button" hidden>Dừng đọc chat</button>
-        <p id="youtube-live-counts"></p>
-        <p id="youtube-live-quota"></p>
-        <p id="youtube-live-feedback" role="status" hidden></p>
-      </section>
-      <section aria-labelledby="live-sources-heading">
-        <h2 id="live-sources-heading">Nguồn live</h2>
-        <p id="live-sources-status" role="status">Đang kiểm tra…</p>
-        <ul id="live-sources-list" aria-label="Tình trạng từng nền tảng"></ul>
-      </section>
-      <section aria-labelledby="obs-link-heading">
-        <h2 id="obs-link-heading">Kết nối OBS</h2>
-        <p id="obs-status" role="status">Đang kiểm tra…</p>
-        <form id="obs-form">
-          <label for="obs-port">Cổng WebSocket</label>
-          <input id="obs-port" type="number" min="1" max="65535" step="1" value="4455" required>
-          <label for="obs-music-input">Tên nguồn nhạc nền trong OBS</label>
-          <input id="obs-music-input" type="text" maxlength="256" required autocomplete="off" spellcheck="false" placeholder="Ví dụ: Music">
-          <label for="obs-duck-db">Mức nhạc khi đọc kết quả (dB, 0 đến −100)</label>
-          <input id="obs-duck-db" type="number" min="-100" max="0" step="1" value="-25" required>
-          <label for="obs-password">Mật khẩu WebSocket</label>
-          <input id="obs-password" type="password" maxlength="1024" autocomplete="off" spellcheck="false">
-          <button id="obs-connect" type="submit">Kết nối OBS</button>
-          <button id="obs-disconnect" type="button" disabled>Ngắt kết nối</button>
-        </form>
-        <p>Chỉ kết nối tới OBS trên máy này. Studio không bắt đầu hay dừng phát sóng. Mật khẩu lưu trong Windows Credential Manager và không hiển thị lại.</p>
-        <p id="obs-feedback" role="status" hidden></p>
-      </section>
-      <section aria-labelledby="secrets-heading">
-        <h2 id="secrets-heading">Khóa giọng đọc OpenAI</h2>
-        <p id="secret-openai-status" role="status">Đang kiểm tra khóa…</p>
-        <form id="secret-openai-form">
-          <label for="secret-openai-value">Khóa API</label>
-          <input id="secret-openai-value" type="password" required maxlength="300" autocomplete="off" spellcheck="false" placeholder="sk-…">
-          <button id="secret-openai-save" type="submit">Lưu khóa</button>
-          <button id="secret-openai-revoke" type="button" disabled>Thu hồi khóa</button>
-        </form>
-        <p>Khóa chỉ lưu trong Windows Credential Manager và không hiển thị lại sau khi lưu.</p>
-        <p id="secret-feedback" role="status" hidden></p>
-      </section>
-      <section aria-labelledby="catalog-heading">
-        <h2 id="catalog-heading">Bộ câu hỏi trên Cloud</h2>
-        <p id="catalog-status" role="status">Đang đọc catalog…</p>
-        <ul id="catalog-packs" class="catalog-packs" aria-label="Các phiên bản trên Cloud" hidden></ul>
-        <p id="catalog-feedback" role="status" hidden></p>
-        <button id="catalog-sync" type="button">Đồng bộ catalog</button>
-        <button id="catalog-first" type="button" hidden>Về trang đầu</button>
-        <button id="catalog-next" type="button" hidden>Trang tiếp</button>
-      </section>
-      <section aria-labelledby="obs-heading">
-        <h2 id="obs-heading">OBS Browser Source</h2>
-        <ol>
-          <li>Trong OBS, thêm nguồn Browser và tắt <strong>Local file</strong>.</li>
-          <li>Dán URL đã sao chép vào ô URL. Đặt chiều rộng 1080 và chiều cao 1920.</li>
-          <li>Bật <strong>Control audio via OBS</strong> để đưa âm thanh vào mixer OBS.</li>
-        </ol>
-        <p>Sao chép và dán lại URL sau khi thoát rồi mở lại Studio.</p>
-        <button id="obs-copy-url" type="button">Sao chép URL cho OBS</button>
-        <button id="obs-check-connection" type="button">Kiểm tra kết nối</button>
-        <p id="obs-source-health" role="status"></p>
-        <p>Dùng URL kiểm thử với một Browser Source tạm trong scene thử, bật <strong>Control audio via OBS</strong> và quan sát mixer.</p>
-        <button id="obs-copy-diagnostics" type="button">Sao chép URL kiểm hình và âm</button>
-        <button id="obs-confirm-playback" type="button">Xác nhận đã kiểm hình và âm</button>
-        <p id="obs-copy-status" role="status" hidden></p>
-      </section>
-      <section aria-labelledby="support-heading">
-        <h2 id="support-heading">Gói hỗ trợ</h2>
-        <p>Một tệp JSON gồm phiên bản Studio và Windows, tình trạng kết nối, các lần chuyển trạng thái của phiên và vòng, cùng phần cuối nhật ký. Không có bình luận, tên người xem, câu hỏi hay khóa API.</p>
-        <button id="support-export" type="button">Xuất gói hỗ trợ</button>
-        <p>Studio không tự gửi tệp này. Hãy mở ra xem lại trước khi gửi cho người hỗ trợ.</p>
-        <p id="support-feedback" role="status" hidden></p>
-      </section>
-      <p>Dùng menu khay hệ thống để kiểm tra trước buổi live, xem nhật ký hoặc thoát Studio.</p>
+    </header>
+
+    <main>
+      <div id="live-view" class="view view--live">
+        <section id="round-control" class="panel round" aria-labelledby="round-control-heading" data-phase="none">
+          <div class="round__top">
+            <h2 id="round-control-heading">Điều khiển vòng</h2>
+            <p id="round-control-feedback" class="feedback" role="status" data-tone="bad" hidden></p>
+            <button id="overlay-preview-open" type="button" aria-label="Xem trước Overlay">Xem trước<span> Overlay</span></button>
+          </div>
+          <p id="round-control-status" class="round__status" role="status" tabindex="-1">Đang đọc trạng thái vòng…</p>
+          <p class="round__hint hint">Phiên mở khi bạn bắt đầu đọc chat hoặc bắt đầu phiên thử.</p>
+          <ol id="round-control-rail" class="rail" aria-hidden="true">
+            <li>Chuẩn bị</li>
+            <li>Đếm ngược</li>
+            <li>Nhận đáp án</li>
+            <li>Chấm điểm</li>
+            <li>Kết quả</li>
+          </ol>
+          <div class="keys">
+            <button id="round-control-prepare" class="key key--step" type="button" aria-keyshortcuts="Control+1" data-shortcut="Ctrl+1" disabled>Chuẩn bị câu tiếp theo</button>
+            <button id="round-control-start" class="key key--step" type="button" aria-keyshortcuts="Control+2" data-shortcut="Ctrl+2" disabled>Bắt đầu vòng</button>
+            <button id="round-control-close" class="key key--step" type="button" aria-keyshortcuts="Control+3" data-shortcut="Ctrl+3" disabled>Đóng nhận đáp án</button>
+            <button id="round-control-skip" class="key danger" type="button" aria-keyshortcuts="Control+4" data-shortcut="Ctrl+4" disabled>Bỏ qua vòng</button>
+            <button id="round-control-replay_voice" class="key" type="button" aria-keyshortcuts="Control+5" data-shortcut="Ctrl+5" disabled>Đọc lại kết quả</button>
+            <button id="round-control-cancel_voice" class="key" type="button" aria-keyshortcuts="Control+6" data-shortcut="Ctrl+6" disabled>Hủy giọng đọc</button>
+            <button id="round-control-mute" class="key key--stop" type="button" aria-keyshortcuts="Control+M" data-shortcut="Ctrl+M" aria-pressed="false" disabled>Dừng giọng đọc khẩn cấp</button>
+          </div>
+          <p class="hint">Phím tắt chỉ dùng được khi cửa sổ Studio đang được chọn.</p>
+        </section>
+
+        <section id="simulator-session" class="panel" aria-labelledby="simulator-heading" hidden>
+          <h2 id="simulator-heading">Phiên thử Simulator</h2>
+          <p id="simulator-status" role="status" data-tone="idle"></p>
+          <form id="simulator-round" hidden>
+            <div>
+              <label for="simulator-answer">Câu trả lời giả lập</label>
+              <div class="with-button">
+                <input id="simulator-answer" required maxlength="1000" autocomplete="off">
+                <button id="simulator-run" class="primary" type="submit">Chạy vòng thử</button>
+              </div>
+            </div>
+          </form>
+          <p id="simulator-feedback" class="feedback" role="status" data-tone="idle" hidden></p>
+          <div class="actions">
+            <button id="simulator-start" class="primary" type="button" hidden>Bắt đầu phiên thử</button>
+            <button id="simulator-abort" class="danger" type="button" hidden>Kết thúc phiên thử</button>
+          </div>
+        </section>
+
+        <section id="youtube-live" class="panel" aria-labelledby="youtube-live-heading">
+          <h2 id="youtube-live-heading">Đọc chat YouTube</h2>
+          <p id="youtube-live-status" role="status" data-tone="idle">Đang kiểm tra…</p>
+          <p id="youtube-live-counts"></p>
+          <p id="youtube-live-quota" class="hint"></p>
+          <p id="youtube-live-feedback" class="feedback" role="status" data-tone="bad" hidden></p>
+          <div class="actions">
+            <button id="youtube-live-start" class="primary" type="button" disabled>Bắt đầu đọc chat</button>
+            <button id="youtube-live-stop" class="danger" type="button" hidden>Dừng đọc chat</button>
+            <a href="#youtube-heading">Kênh và buổi live</a>
+          </div>
+        </section>
+
+        <section class="panel board" aria-labelledby="board-heading">
+          <h2 id="board-heading">Bảng xếp hạng</h2>
+          <p id="round-control-counts" class="board__counts"></p>
+          <ol id="round-control-leaderboard" aria-labelledby="board-heading"></ol>
+          <div class="board__empty">
+            <ol class="board__ghost" aria-hidden="true">
+              <li data-rank="1"><span class="board__rank">1</span></li>
+              <li data-rank="2"><span class="board__rank">2</span></li>
+              <li data-rank="3"><span class="board__rank">3</span></li>
+            </ol>
+            <p class="hint">Chưa có ai ghi điểm.</p>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="live-sources-heading">
+          <h2 id="live-sources-heading">Nguồn live</h2>
+          <p id="live-sources-status" role="status" data-tone="idle">Đang kiểm tra…</p>
+          <ul id="live-sources-list" class="rows" aria-label="Tình trạng từng nền tảng"></ul>
+        </section>
+      </div>
+
+      <div id="packs-view" class="view view--columns" hidden>
+        <section class="panel" aria-labelledby="pack-heading">
+          <h2 id="pack-heading">Bộ câu hỏi đã tải</h2>
+          <p id="pack-selection" role="status" data-tone="idle">Đang kiểm tra bộ câu hỏi…</p>
+          <form id="pack-picker" hidden>
+            <div>
+              <label for="installed-packs">Phiên bản</label>
+              <select id="installed-packs" required></select>
+            </div>
+            <div class="actions">
+              <button class="primary" type="submit">Chọn bộ câu hỏi</button>
+            </div>
+          </form>
+          <p id="pack-feedback" class="feedback" role="status" data-tone="bad" hidden></p>
+          <div class="actions">
+            <button id="pack-refresh" type="button">Làm mới danh sách</button>
+            <button id="pack-next" type="button" hidden>Trang tiếp</button>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="catalog-heading">
+          <h2 id="catalog-heading">Bộ câu hỏi trên Cloud</h2>
+          <p id="catalog-status" role="status" data-tone="idle">Đang đọc catalog…</p>
+          <ul id="catalog-packs" class="rows" aria-label="Các phiên bản trên Cloud" hidden></ul>
+          <p id="catalog-feedback" class="feedback" role="status" data-tone="idle" hidden></p>
+          <div class="actions">
+            <button id="catalog-sync" type="button">Đồng bộ catalog</button>
+            <button id="catalog-first" type="button" hidden>Về trang đầu</button>
+            <button id="catalog-next" type="button" hidden>Trang tiếp</button>
+          </div>
+        </section>
+      </div>
+
+      <div id="connections-view" class="view view--columns view--connections" hidden>
+        <div class="stack">
+          <section class="panel" aria-labelledby="youtube-heading">
+            <h2 id="youtube-heading">Kênh YouTube</h2>
+            <p id="youtube-status" role="status" data-tone="idle">Đang kiểm tra kết nối…</p>
+            <div class="actions">
+              <button id="youtube-connect" class="primary" type="button" disabled>Kết nối YouTube</button>
+              <button id="youtube-cancel" type="button" hidden>Hủy chờ đăng nhập</button>
+              <button id="youtube-pick" type="button" hidden>Chọn buổi live</button>
+              <button id="youtube-disconnect" class="danger" type="button" hidden>Ngắt kết nối</button>
+            </div>
+            <ul id="youtube-broadcasts" class="rows" aria-label="Các buổi live đang phát" hidden></ul>
+            <p id="youtube-feedback" class="feedback" role="status" data-tone="idle" hidden></p>
+            <p class="hint">Studio mở trình duyệt để bạn đăng nhập Google và chỉ xin quyền xem. Khóa truy cập lưu trong Windows Credential Manager và không hiển thị lại.</p>
+          </section>
+
+          <section class="panel" aria-labelledby="obs-heading">
+            <h2 id="obs-heading">OBS Browser Source</h2>
+            <p id="obs-source-health" role="status" data-tone="idle"></p>
+            <ol class="steps">
+              <li><span>Trong OBS, thêm nguồn Browser và tắt <strong>Local file</strong>.</span></li>
+              <li><span>Dán URL đã sao chép vào ô URL. Đặt chiều rộng 1080 và chiều cao 1920.</span></li>
+              <li><span>Bật <strong>Control audio via OBS</strong> để đưa âm thanh vào mixer OBS.</span></li>
+            </ol>
+            <div class="actions">
+              <button id="obs-copy-url" class="primary" type="button">Sao chép URL cho OBS</button>
+              <button id="obs-check-connection" type="button">Kiểm tra kết nối</button>
+            </div>
+            <p class="hint">Sao chép và dán lại URL sau khi thoát rồi mở lại Studio.</p>
+            <h3>Kiểm hình và âm</h3>
+            <p>Dùng URL kiểm thử với một Browser Source tạm trong scene thử, bật <strong>Control audio via OBS</strong> và quan sát mixer.</p>
+            <div class="actions actions--sequence">
+              <button id="obs-copy-diagnostics" type="button">Sao chép URL kiểm hình và âm</button>
+              <button id="obs-confirm-playback" type="button">Xác nhận đã kiểm hình và âm</button>
+            </div>
+            <p id="obs-copy-status" class="feedback" role="status" data-tone="idle" hidden></p>
+          </section>
+        </div>
+
+        <section class="panel" aria-labelledby="obs-link-heading">
+          <h2 id="obs-link-heading">Kết nối OBS</h2>
+          <p id="obs-status" role="status" data-tone="idle">Đang kiểm tra…</p>
+          <form id="obs-form">
+            <div class="fields">
+              <div>
+                <label for="obs-music-input">Tên nguồn nhạc nền trong OBS</label>
+                <input id="obs-music-input" type="text" maxlength="256" required autocomplete="off" spellcheck="false" placeholder="Ví dụ: Music">
+              </div>
+              <div>
+                <label for="obs-duck-db">Mức nhạc khi đọc kết quả (dB, 0 đến −100)</label>
+                <input id="obs-duck-db" type="number" min="-100" max="0" step="1" value="-25" required>
+              </div>
+              <div>
+                <label for="obs-port">Cổng WebSocket</label>
+                <input id="obs-port" type="number" min="1" max="65535" step="1" value="4455" required>
+              </div>
+              <div>
+                <label for="obs-password">Mật khẩu WebSocket</label>
+                <input id="obs-password" type="password" maxlength="1024" autocomplete="off" spellcheck="false">
+              </div>
+            </div>
+            <div class="actions">
+              <button id="obs-connect" class="primary" type="submit">Kết nối OBS</button>
+              <button id="obs-disconnect" class="danger" type="button" hidden>Ngắt kết nối</button>
+            </div>
+          </form>
+          <p id="obs-feedback" class="feedback" role="status" data-tone="bad" hidden></p>
+          <p class="hint">Chỉ kết nối tới OBS trên máy này. Studio không bắt đầu hay dừng phát sóng. Mật khẩu lưu trong Windows Credential Manager và không hiển thị lại.</p>
+        </section>
+      </div>
+
+      <div id="settings-view" class="view view--columns" hidden>
+        <div class="stack">
+          <section class="panel" aria-labelledby="activation-heading">
+            <h2 id="activation-heading">Kích hoạt thiết bị</h2>
+            <p id="activation-status" role="status" data-tone="idle">Đang kiểm tra kích hoạt…</p>
+            <form id="activation-form" hidden>
+              <div class="fields">
+                <div>
+                  <label for="activation-code">Mã kích hoạt</label>
+                  <input id="activation-code" type="password" required minlength="9" maxlength="9" autocomplete="one-time-code" placeholder="XXXX-XXXX">
+                </div>
+                <div>
+                  <label for="device-name">Tên thiết bị</label>
+                  <input id="device-name" required maxlength="200" autocomplete="off" value="Live Quiz Studio">
+                </div>
+              </div>
+              <div class="actions">
+                <button class="primary" type="submit">Kích hoạt</button>
+              </div>
+            </form>
+          </section>
+
+          <section class="panel" aria-labelledby="settings-heading">
+            <h2 id="settings-heading">Cài đặt</h2>
+            <p id="settings-status" role="status" data-tone="idle">Đang đọc cài đặt…</p>
+            <form id="settings-form">
+              <div class="fields">
+                <div>
+                  <label for="settings-volume">Âm lượng giọng đọc (%)</label>
+                  <input id="settings-volume" type="number" min="0" max="100" step="1" required>
+                </div>
+                <div>
+                  <label for="settings-raw-retention">Giữ bình luận thô (giờ, 0 = không lưu)</label>
+                  <input id="settings-raw-retention" type="number" min="0" max="8760" step="1" required>
+                </div>
+                <div>
+                  <label for="settings-session-retention">Giữ phiên đã kết thúc (giờ)</label>
+                  <input id="settings-session-retention" type="number" min="0" max="87600" step="1" required>
+                </div>
+              </div>
+              <div class="actions">
+                <button id="settings-save" class="primary" type="submit">Lưu cài đặt</button>
+              </div>
+            </form>
+            <div class="actions">
+              <button id="settings-export" type="button">Xuất cài đặt ra tệp</button>
+              <button id="settings-reset" class="danger" type="button">Khôi phục mặc định</button>
+            </div>
+            <p id="settings-feedback" class="feedback" role="status" data-tone="bad" hidden></p>
+          </section>
+        </div>
+
+        <div class="stack">
+          <section class="panel" aria-labelledby="secrets-heading">
+            <h2 id="secrets-heading">Khóa giọng đọc OpenAI</h2>
+            <p id="secret-openai-status" role="status" data-tone="idle">Đang kiểm tra khóa…</p>
+            <form id="secret-openai-form">
+              <div>
+                <label for="secret-openai-value">Khóa API</label>
+                <input id="secret-openai-value" type="password" required maxlength="300" autocomplete="off" spellcheck="false" placeholder="sk-…">
+              </div>
+              <div class="actions">
+                <button id="secret-openai-save" class="primary" type="submit">Lưu khóa</button>
+                <button id="secret-openai-revoke" class="danger" type="button" hidden>Thu hồi khóa</button>
+              </div>
+            </form>
+            <p id="secret-feedback" class="feedback" role="status" data-tone="bad" hidden></p>
+            <p class="hint">Khóa chỉ lưu trong Windows Credential Manager và không hiển thị lại sau khi lưu.</p>
+          </section>
+
+          <section class="panel" aria-labelledby="support-heading">
+            <h2 id="support-heading">Gói hỗ trợ</h2>
+            <p>Một tệp JSON gồm phiên bản Studio và Windows, tình trạng kết nối, các lần chuyển trạng thái của phiên và vòng, cùng phần cuối nhật ký. Không có bình luận, tên người xem, câu hỏi hay khóa API.</p>
+            <div class="actions">
+              <button id="support-export" type="button">Xuất gói hỗ trợ</button>
+            </div>
+            <p id="support-feedback" class="feedback" role="status" data-tone="idle" hidden></p>
+            <p class="hint">Studio không tự gửi tệp này. Hãy mở ra xem lại trước khi gửi cho người hỗ trợ.</p>
+          </section>
+        </div>
+      </div>
+
+      <p class="hint">Dùng menu khay hệ thống để kiểm tra trước buổi live, xem nhật ký hoặc thoát Studio.</p>
     </main>
   </body>
 </html>

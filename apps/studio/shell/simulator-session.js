@@ -12,6 +12,17 @@ let busy = false;
 let refreshPending = false;
 let actionCount = 0;
 
+function setStatus(message, tone) {
+  status.textContent = message;
+  status.dataset.tone = tone;
+}
+
+function showFeedback(message, tone) {
+  feedback.hidden = false;
+  feedback.textContent = message;
+  feedback.dataset.tone = tone;
+}
+
 function render(view) {
   if (view === null) {
     sessionId = null;
@@ -27,9 +38,9 @@ function render(view) {
   start.hidden = sessionId !== null || view.selected_pack_title === null;
   abort.hidden = sessionId === null;
   round.hidden = sessionId === null;
-  status.textContent = sessionId !== null ? "Đang có một phiên thử."
+  setStatus(sessionId !== null ? "Đang có một phiên thử."
     : view.selected_pack_title === null ? "Chọn một bộ câu hỏi đã tải để bắt đầu phiên thử."
-      : `Sẵn sàng thử với ${view.selected_pack_title}.`;
+      : `Sẵn sàng thử với ${view.selected_pack_title}.`, sessionId !== null ? "good" : "wait");
 }
 
 function showError(error) {
@@ -45,8 +56,7 @@ function showError(error) {
     simulator_round_timeout: "Hết thời gian chờ vòng thử hoàn tất.",
     simulator_answer_window_closed: "Cửa sổ nhận câu trả lời đã đóng.",
   };
-  feedback.hidden = false;
-  feedback.textContent = Object.hasOwn(labels, error) ? labels[error] : "Không thể cập nhật phiên thử.";
+  showFeedback(Object.hasOwn(labels, error) ? labels[error] : "Không thể cập nhật phiên thử.", "bad");
 }
 
 function renderResult(result) {
@@ -56,8 +66,7 @@ function renderResult(result) {
     throw new Error("Invalid Simulator round result");
   }
   const duplicate = result.ignored_duplicate ? " Đã bỏ qua event lặp." : "";
-  feedback.hidden = false;
-  feedback.textContent = `Đã nhận ${result.accepted_comments} câu trả lời. Có ${result.correct_viewers} người trả lời đúng.${duplicate}`;
+  showFeedback(`Đã nhận ${result.accepted_comments} câu trả lời. Có ${result.correct_viewers} người trả lời đúng.${duplicate}`, "good");
 }
 
 async function handle(action, params, renderResponse = render) {
@@ -65,16 +74,13 @@ async function handle(action, params, renderResponse = render) {
   actionCount += 1;
   busy = start.disabled = abort.disabled = run.disabled = answer.disabled = true;
   feedback.hidden = true;
-  if (action === "run_simulator_round") {
-    feedback.hidden = false;
-    feedback.textContent = "Đang chạy vòng thử…";
-  }
+  if (action === "run_simulator_round") showFeedback("Đang chạy vòng thử…", "wait");
   try {
     renderResponse(await invoke(action, params));
   } catch (error) {
     showError(error);
     try { render(await invoke("simulator_session_status")); }
-    catch { status.textContent = "Không thể đọc trạng thái phiên thử."; }
+    catch { setStatus("Không thể đọc trạng thái phiên thử.", "bad"); }
   } finally {
     busy = start.disabled = abort.disabled = run.disabled = answer.disabled = false;
     if (refreshPending) {

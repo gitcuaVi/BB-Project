@@ -1,5 +1,6 @@
 // Keyboard shortcuts for the actions an operator needs mid-live. They work only while the Studio
 // window has focus and press the real button, so its availability and confirmation still apply.
+const view = document.querySelector("#live-view");
 const feedback = document.querySelector("#round-control-feedback");
 const shortcuts = new Map([
   ["Digit1", "prepare"],
@@ -10,6 +11,22 @@ const shortcuts = new Map([
   ["Digit6", "cancel_voice"],
   ["KeyM", "mute"],
 ].map(([code, action]) => [code, document.querySelector(`#round-control-${action}`)]));
+let watcher = null;
+
+function explain(button) {
+  const explanation = `Chưa thể dùng: ${button.textContent}.`;
+  feedback.textContent = explanation;
+  feedback.hidden = false;
+  feedback.scrollIntoView({ block: "nearest" });
+  // "Not yet" would be wrong beside a key that has lit up since.
+  watcher?.disconnect();
+  watcher = new MutationObserver(() => {
+    if (button.disabled) return;
+    watcher.disconnect();
+    if (feedback.textContent === explanation) feedback.hidden = true;
+  });
+  watcher.observe(button, { attributeFilter: ["disabled"] });
+}
 
 document.addEventListener("keydown", (event) => {
   // AltGr arrives as Ctrl+Alt on Windows, so Alt must not match.
@@ -19,10 +36,8 @@ document.addEventListener("keydown", (event) => {
   event.preventDefault();
   // Holding the keys must not run the next step of the round by itself.
   if (event.repeat) return;
-  if (button.disabled) {
-    feedback.textContent = `Chưa thể dùng: ${button.textContent}.`;
-    feedback.hidden = false;
-    return;
-  }
-  button.click();
+  // The keys work on every screen, but their result shows on the control screen only.
+  if (view.hidden) window.location.hash = "#round-control-status";
+  if (button.disabled) explain(button);
+  else button.click();
 });

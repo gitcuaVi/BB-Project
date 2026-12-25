@@ -5,9 +5,14 @@ const activationCode = document.querySelector("#activation-code");
 const submitButton = form.querySelector("button");
 const invoke = window.__TAURI__?.core?.invoke;
 
+function setStatus(message, tone) {
+  status.textContent = message;
+  status.dataset.tone = tone;
+}
+
 function showActivated() {
   form.hidden = true;
-  status.textContent = "Thiết bị đã lưu thông tin kích hoạt.";
+  setStatus("Thiết bị đã lưu thông tin kích hoạt.", "good");
 }
 
 function showError(error) {
@@ -27,18 +32,18 @@ function showError(error) {
   if (error?.code === "already_activated") {
     showActivated();
   } else if (error?.code === "rate_limited" && Number.isSafeInteger(error.retry_after_s)) {
-    status.textContent = `Hãy thử lại sau ${error.retry_after_s} giây.`;
+    setStatus(`Hãy thử lại sau ${error.retry_after_s} giây.`, "wait");
   } else {
-    status.textContent = Object.hasOwn(messages, error?.code)
-      ? messages[error.code]
-      : "Studio không thể kiểm tra kích hoạt thiết bị.";
+    // A Studio built without a Cloud address plays from local packs; nothing is broken.
+    setStatus(Object.hasOwn(messages, error?.code) ? messages[error.code] : "Studio không thể kiểm tra kích hoạt thiết bị.",
+      error?.code === "cloud_unconfigured" ? "idle" : "bad");
   }
 }
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   submitButton.disabled = true;
-  status.textContent = "Đang kích hoạt thiết bị…";
+  setStatus("Đang kích hoạt thiết bị…", "wait");
   const code = activationCode.value;
   activationCode.value = "";
   try {
@@ -57,10 +62,10 @@ async function loadActivationState() {
     if (state === "activated") {
       showActivated();
     } else if (state === "awaiting_code") {
-      status.textContent = "Lấy mã kích hoạt trên trang quản lý tài khoản rồi nhập vào Studio.";
+      setStatus("Lấy mã kích hoạt trên trang quản lý tài khoản rồi nhập vào Studio.", "wait");
       form.hidden = false;
     } else if (state === "reactivation_required") {
-      status.textContent = "Hãy kiểm tra thiết bị cũ trên trang quản lý tài khoản, lấy mã mới và kích hoạt lại Studio.";
+      setStatus("Hãy kiểm tra thiết bị cũ trên trang quản lý tài khoản, lấy mã mới và kích hoạt lại Studio.", "bad");
       form.hidden = false;
     } else {
       showError(null);

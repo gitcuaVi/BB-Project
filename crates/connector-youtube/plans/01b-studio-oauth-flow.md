@@ -12,7 +12,7 @@ Luồng nằm ở `apps/studio/runtime/src/youtube_connection`; host Tauri chỉ
 
 - `YoutubeConnection` nhận `SecretStore`, `BrowserLauncher` và `OAuthGateway` qua trait nên test không gọi Google thật. `OAuthClient` của 09.01a là bản thật.
 - `ConnectionGate` dùng chung cho mọi lệnh: một lúc chỉ có một thao tác kết nối hoặc ngắt kết nối; bấm lần hai nhận `youtube_connect_busy`. Hủy dùng bộ đếm `watch`, nên không mất tín hiệu và bấm Hủy lúc rảnh không làm hỏng lần đăng nhập sau.
-- Listener chỉ bind `127.0.0.1` với cổng tạm. Request không phải `GET`, không đúng `state` hoặc không đúng đường dẫn nhận 400/405 và bị bỏ qua, nên favicon hay request lạ không làm hỏng đăng nhập. Người dùng từ chối thì kết thúc ngay. Trang phản hồi là tĩnh, không phản chiếu input.
+- Listener chỉ bind `127.0.0.1` với cổng tạm. Request không phải `GET`, không đúng `state` hoặc không đúng đường dẫn nhận 400/405 và bị bỏ qua, nên favicon hay request lạ không làm hỏng đăng nhập. Người dùng từ chối thì kết thúc ngay. Trang phản hồi là tĩnh, không phản chiếu input; CSP chỉ cho khối style của chính trang (hash SHA-256) và không cho tải gì ([08.07](../../../apps/studio/plans/06-control-room.md)).
 - Mỗi kết nối được đọc trên một task riêng (tối đa 8, hạn 2 giây mỗi kết nối), nên socket rảnh do trình duyệt preconnect hoặc tiến trình khác không làm trễ redirect thật, hạn chót hay nút Hủy.
 - Runtime chỉ cho trình duyệt mở URL `https://accounts.google.com/...` không kèm user/password. Trình duyệt được mở bằng `%SystemRoot%\System32\rundll32.exe url.dll,FileProtocolHandler` với URL là một đối số, không qua shell; mã thoát khác 0 báo `youtube_browser_unavailable`.
 - Nút Hủy dừng được cả bước đổi code.
@@ -28,7 +28,7 @@ Luồng nằm ở `apps/studio/runtime/src/youtube_connection`; host Tauri chỉ
 
 ## Kiểm thử
 
-- Runtime: 13 test cho luồng (bỏ qua request lạ, POST với state đúng bị từ chối, từ chối đồng ý, hết thời gian, hủy, bấm đôi, đổi code lỗi giữ token cũ, vault lỗi, chưa cấu hình, hồ sơ Simulator, URL không phải Google, ngắt kết nối ba trường hợp) và 2 test cho loại secret mới.
+- Runtime: 13 test cho luồng (bỏ qua request lạ, POST với state đúng bị từ chối, từ chối đồng ý, hết thời gian, hủy, bấm đôi, đổi code lỗi giữ token cũ, vault lỗi, chưa cấu hình, hồ sơ Simulator, URL không phải Google, ngắt kết nối ba trường hợp), 2 test cho trang phản hồi và 2 test cho loại secret mới.
 - Giao diện: 7 test Node cho trạng thái, chờ đăng nhập, hủy, lỗi an toàn, xác nhận ngắt kết nối và làm mới khi lấy lại focus.
 
 ## Giới hạn đã biết

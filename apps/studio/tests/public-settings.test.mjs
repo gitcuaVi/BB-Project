@@ -11,7 +11,7 @@ async function runWindow(invoke) {
     "#settings-save": "save", "#settings-volume": "volume", "#settings-raw-retention": "raw",
     "#settings-session-retention": "session", "#settings-export": "export", "#settings-reset": "reset" };
   const elements = new Map(Object.values(ids).map((id) => [id, {
-    hidden: true, disabled: false, value: "", textContent: "", listeners: new Map(),
+    hidden: true, disabled: false, value: "", textContent: "", dataset: {}, listeners: new Map(),
     addEventListener(event, callback) { this.listeners.set(event, callback); },
   }]));
   globalThis.document = { querySelector: (selector) => elements.get(ids[selector]) };
@@ -34,6 +34,7 @@ test("shows stored values and saves camelCase numbers once", async () => {
   assert.equal(element("volume").value, "100");
   assert.equal(element("session").value, "720");
   assert.equal(element("status").textContent, "Đang dùng cài đặt lưu trên máy này.");
+  assert.equal(element("status").dataset.tone, "idle");
   element("volume").value = "35";
   const pending = submit();
   await submit();
@@ -46,6 +47,7 @@ test("shows stored values and saves camelCase numbers once", async () => {
   assert.equal(element("volume").value, "35");
   assert.equal(element("save").disabled, false);
   assert.equal(element("status").textContent, "Đã lưu cài đặt.");
+  assert.equal(element("status").dataset.tone, "good");
 });
 
 test("rejects non-integer input locally and reports a native rejection safely", async () => {
