@@ -72,14 +72,14 @@ const ATTEMPTS: readonly FitAttempt[] = [
   ...SMALL_LEVELS.map((level) => ({ level, imageHeight: SMALL_IMAGE_HEIGHT })),
 ];
 
-const CARD_PADDING = 28 + 40;
+const CARD_PADDING = 2 * 34;
 const CARD_GAP = 20;
 const TOPIC_HEIGHT = 44;
 const TEXT_LINE_HEIGHT = 1.18;
 
 const CHOICE_GAP = 14;
 const CHOICE_KEY_SIZE = 66;
-const CHOICE_PADDING_BLOCK = 12 + 18;
+const CHOICE_PADDING_BLOCK = 2 * 15;
 /** Đệm trái phải, ô chữ cái và khoảng cách tới nhãn. */
 const CHOICE_CHROME_WIDTH = 14 + CHOICE_KEY_SIZE + 20 + 24;
 /** Nhãn dài hơn mức này ở hai cột thì chữ quá nhỏ, nên chuyển sang một cột. */

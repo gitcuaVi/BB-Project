@@ -81,11 +81,10 @@ h1 {
 }
 
 button {
-  padding: 0.35em 1.1em 0.5em;
+  padding: 0.45em 1.1em 0.4em;
   border: 0;
   border-radius: 2.6vmin;
   background: var(--color-success);
-  box-shadow: inset 0 -0.8vmin 0 var(--color-success-edge);
   color: var(--color-ink);
   font: inherit;
   font-weight: 800;
@@ -97,7 +96,6 @@ button:hover {
 }
 
 button:active {
-  box-shadow: none;
   transform: translateY(0.4vmin);
 }
 

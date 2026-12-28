@@ -25,7 +25,7 @@ const EXPLANATION_SIZE = 31;
 const EXPLANATION_LINE_HEIGHT = 1.28;
 
 /** Thẻ câu hỏi đã thu gọn: đệm trên dưới, câu hỏi tối đa hai dòng, ảnh nhỏ. */
-const CARD_PADDING = 22 + 32;
+const CARD_PADDING = 2 * 27;
 const CARD_GAP = 16;
 const MAX_PROMPT_SIZE = 46;
 const MAX_PROMPT_LINES = 2;

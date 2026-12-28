@@ -25,6 +25,12 @@ Chỉ đổi cách trình bày. Overlay vẫn chỉ render state, không tính �
 - **Tên trống:** contract cho phép tên rỗng, và có người đặt tên toàn ký tự không thấy được. Overlay ghi "Người xem" thay cho dòng trống.
 - **Trang kiểm thử OBS** dùng cùng theme, chữ theo cạnh ngắn của khung hình và thêm bốn góc để thấy khung bị cắt.
 
+### Làm phẳng giao diện (2026-12-28)
+
+- **Thẻ phẳng, viền mảnh** thay cho gờ bóng. Viền giữ thẻ tách khỏi hình live tối.
+- **Ô chữ cái A–D và số câu** dùng nền nhạt, để câu hỏi và đồng hồ nổi nhất.
+- **Khi công bố, nền mint chỉ còn ở lựa chọn hoặc ô chữ đúng.** Thẻ kết quả ghi đáp án bằng chữ mint trên nền tối, nên người thắng màu vàng là điểm nhấn. Đáp án vẫn hiện đủ.
+
 ### Kiểm chứng
 
 - [layout.browser.test.tsx](../tests/layout.browser.test.tsx) đọc đúng các tệp CSS mà `main.tsx` nạp, dùng font đóng gói và đo 38 trạng thái, gồm các trường hợp dài nhất contract cho phép và chữ rộng (in hoa, chữ Hán, emoji). Test báo lỗi khi chữ bị rút gọn, hàng hoặc dòng chat bị cắt, ảnh câu hỏi thấp hơn 240 px, effect che nội dung, nhãn cảm ơn mất tên người tặng, từ 14 chữ cái bị ngắt đôi, hoặc các hàng ô chữ dài ngắn quá lệch nhau.

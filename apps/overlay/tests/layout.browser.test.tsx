@@ -33,7 +33,7 @@ const browser = BROWSER_PATHS.find((path) => path !== undefined && existsSync(pa
 /** Baloo 2 chia hai tệp: Latin và tiếng Việt. Thiếu một tệp thì số đo là của font thay thế. */
 const PACKAGED_FONT_FILES = 2;
 /** Đệm dưới của bảng xếp hạng; nhiều hơn nghĩa là bảng chừa chỗ cho một hàng không hiện được. */
-const LEADERBOARD_PADDING = 18;
+const LEADERBOARD_PADDING = 15;
 
 const TWO_LINE_PROMPT = "Thành phố nào sau đây là thủ đô của nước Úc hiện nay?";
 const FOUR_LINE_PROMPT = "Thành phố nào sau đây là thủ đô của nước Úc hiện nay, biết rằng nó nằm giữa Sydney và Melbourne và không giáp biển?";

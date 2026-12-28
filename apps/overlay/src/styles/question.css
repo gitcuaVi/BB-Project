@@ -9,13 +9,13 @@
   flex-direction: column;
   border-radius: var(--radius-lg);
   background: var(--color-surface);
-  box-shadow: inset 0 2px 0 var(--color-shine), inset 0 -10px 0 var(--color-edge);
+  box-shadow: inset 0 0 0 2px var(--color-outline);
   text-align: center;
   animation: card-in var(--duration-normal) var(--ease-out);
 }
 
 .question {
-  padding: 28px 40px 40px;
+  padding: 34px 40px;
   gap: 20px;
 }
 
@@ -79,7 +79,7 @@
 
 /* Khi đã có kết quả, câu hỏi thu gọn để thẻ kết quả không đẩy lựa chọn hoặc ảnh ra ngoài. */
 .question--answered {
-  padding-block: 22px 32px;
+  padding-block: 27px;
   gap: 16px;
 }
 
@@ -100,7 +100,7 @@
 }
 
 
-/* Ô chữ: chữ cho sẵn là ô kem, ô trống lõm xuống, đáp án lật ra màu mint. */
+/* Ô chữ: chữ cho sẵn là ô kem, ô trống có gạch vàng, đáp án lật ra màu mint. */
 
 .pattern {
   align-self: center;
@@ -124,7 +124,7 @@
   height: calc(var(--cell-size) * 1.16);
   display: grid;
   place-items: center;
-  padding-top: calc(var(--cell-size) * 0.06); /* nét chữ Baloo 2 nằm hơi cao so với dòng */
+  padding-top: calc(var(--cell-size) * 0.1); /* nét chữ Baloo 2 nằm hơi cao so với dòng */
   border-radius: calc(var(--cell-size) * 0.2);
   font-size: calc(var(--cell-size) * 0.74);
   font-weight: 800;
@@ -134,18 +134,16 @@
 
 .pattern__cell--given {
   background: var(--color-tile);
-  box-shadow: inset 0 calc(var(--cell-size) * -0.09) 0 var(--color-tile-edge);
   color: var(--color-ink);
 }
 
 .pattern__cell--blank {
   background: var(--color-raised);
-  box-shadow: inset 0 calc(var(--cell-size) * 0.08) 0 var(--color-edge), inset 0 calc(var(--cell-size) * -0.07) 0 var(--color-accent);
+  box-shadow: inset 0 calc(var(--cell-size) * -0.07) 0 var(--color-accent);
 }
 
 .pattern__cell--revealed {
   background: var(--color-success);
-  box-shadow: inset 0 calc(var(--cell-size) * -0.09) 0 var(--color-success-edge);
   color: var(--color-ink);
   animation: tile-flip var(--duration-normal) var(--ease-pop) backwards;
   animation-delay: calc(var(--cell-index) * 70ms);
@@ -179,10 +177,10 @@
   align-items: center;
   gap: 20px;
   min-width: 0;
-  padding: 12px 24px 18px 14px;
+  padding: 15px 24px 15px 14px;
   border-radius: var(--radius-md);
   background: var(--color-raised);
-  box-shadow: inset 0 2px 0 var(--color-shine), inset 0 -6px 0 var(--color-edge);
+  box-shadow: inset 0 0 0 2px var(--color-outline);
   font-size: var(--label-size);
   font-weight: 700;
   line-height: 1.18;
@@ -196,8 +194,8 @@
   display: grid;
   place-items: center;
   border-radius: var(--radius-sm);
-  background: var(--choice-color);
-  color: var(--color-ink);
+  background: var(--choice-soft);
+  color: var(--choice-color);
   font-size: 46px;
   font-weight: 800;
   line-height: 1;
@@ -211,18 +209,22 @@
 
 .choices__item--a {
   --choice-color: var(--color-choice-a);
+  --choice-soft: var(--color-choice-a-soft);
 }
 
 .choices__item--b {
   --choice-color: var(--color-choice-b);
+  --choice-soft: var(--color-choice-b-soft);
 }
 
 .choices__item--c {
   --choice-color: var(--color-choice-c);
+  --choice-soft: var(--color-choice-c-soft);
 }
 
 .choices__item--d {
   --choice-color: var(--color-choice-d);
+  --choice-soft: var(--color-choice-d-soft);
 }
 
 /* Có kết quả thì luôn hai cột, mỗi nhãn một dòng: thẻ kết quả bên dưới đã đọc đủ đáp án đúng. */
@@ -232,7 +234,7 @@
 }
 
 .question--answered .choices__item {
-  padding: 6px 20px 12px 8px;
+  padding: 9px 20px 9px 9px;
   font-size: min(var(--label-size), 36px);
 }
 
@@ -255,7 +257,7 @@
 .question--answered .choices__item--correct {
   padding-right: 76px; /* chỗ cho dấu tích */
   background: var(--color-success);
-  box-shadow: inset 0 -6px 0 var(--color-success-edge);
+  box-shadow: none;
   color: var(--color-ink);
   animation: choice-correct var(--duration-normal) var(--ease-pop);
 }
@@ -287,7 +289,7 @@
 
 .notice {
   gap: 2px;
-  padding: 26px 40px 38px;
+  padding: 32px 40px;
 }
 
 .notice p,
@@ -315,7 +317,7 @@
 
 .finale {
   align-items: center;
-  padding: 26px 40px 44px;
+  padding: 35px 40px;
 }
 
 .finale__title {
