@@ -26,7 +26,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lockfile: [Cargo.lock, apps/studio/src-tauri/Cargo.lock]
+        include:
+          - lockfile: Cargo.lock
+          # zbus chỉ được build cho Linux (tauri-plugin-single-instance), Studio chỉ phát hành trên Windows.
+          # Bỏ ngoại lệ khi plugin dùng zbus >= 6.9.0. Xem infrastructure/plans/01-ci-security.md.
+          - lockfile: apps/studio/src-tauri/Cargo.lock
+            ignored_advisory: RUSTSEC-2026-0724
     steps:
       - uses: actions/checkout@v4
         with:
@@ -34,6 +39,7 @@ jobs:
       - name: Audit Rust lockfile
         env:
           LOCKFILE: ${{ matrix.lockfile }}
+          IGNORED_ADVISORY: ${{ matrix.ignored_advisory }}
         run: |
           release=cargo-audit-x86_64-unknown-linux-gnu-v0.22.2
           archive="$RUNNER_TEMP/$release.tgz"
@@ -42,7 +48,7 @@ jobs:
           printf '%s  %s\n' ab28a1bdb54db4d5d8ad5981cf1f959410370b3d28250dbd35f6a44248620e39 "$archive" \
             | sha256sum --check
           tar -xzf "$archive" -C "$RUNNER_TEMP" "$release/cargo-audit"
-          "$RUNNER_TEMP/$release/cargo-audit" audit --file "$LOCKFILE"
+          "$RUNNER_TEMP/$release/cargo-audit" audit --file "$LOCKFILE" ${IGNORED_ADVISORY:+--ignore "$IGNORED_ADVISORY"}
 
   npm-audit:
     runs-on: ubuntu-24.04

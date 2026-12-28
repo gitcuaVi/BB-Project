@@ -12,6 +12,11 @@ Baseline ngày 2026-11-26. `actionlint` đạt và scan lịch sử Git sạch s
 - npm cập nhật Ajv 8.20.0 cho Contracts và SDK, `typescript-eslint` 8.74.0 cho Overlay. Cả ba audit trả 0 lỗ hổng. Contracts đạt 1.003 test, SDK đạt 96 test và kiểm generated drift, Overlay đạt 131 test và build production.
 - Composer cập nhật các package Symfony liên quan trong Core API lên 7.4.24. Hai audit Composer sạch. Pint, PHPStan và 116 bài Core API đạt.
 
+Cập nhật ngày 2026-12-28:
+
+- Core API nâng `nesbot/carbon` 3.16.1 lên 3.17.0 vì [GHSA-5cvh-686p-h46c](https://github.com/advisories/GHSA-5cvh-686p-h46c) và [GHSA-3hfg-7jjg-93f8](https://github.com/advisories/GHSA-3hfg-7jjg-93f8). Composer audit sạch, Pint, PHPStan và 178 bài Core API đạt.
+- Bước audit lockfile Studio bỏ qua riêng [RUSTSEC-2026-0724](https://rustsec.org/advisories/RUSTSEC-2026-0724) của `zbus` 5.19.0. `zbus` chỉ vào qua `tauri-plugin-single-instance` 2.5.5 trên Linux, còn Studio chỉ phát hành trên Windows và `cargo tree --target x86_64-pc-windows-msvc -i zbus` không có kết quả. Bản vá 6.9.0 khác phiên bản chính nên phải chờ plugin. Bỏ ngoại lệ khi plugin dùng `zbus` từ 6.9.0 hoặc khi Studio phát hành cho Linux. Lockfile workspace không có ngoại lệ.
+
 Cập nhật `apps/overlay/package-lock.json` bằng npm 11.21.3 trở lên. npm 11.6.1 bỏ hai mục tùy chọn `@emnapi/core` và `@emnapi/runtime` khỏi lockfile, khiến `npm ci` trên CI báo lockfile không khớp `package.json`.
 
 ## Tài liệu liên quan
