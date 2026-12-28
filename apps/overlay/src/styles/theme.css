@@ -56,6 +56,9 @@
   --color-choice-c-soft: rgba(255, 171, 102, 0.2);
   --color-choice-d-soft: rgba(255, 155, 208, 0.2);
 
+  /* Chỗ nới khung cắt để dấu chồng như Ễ không bị mất; đi cùng lề âm nên bố cục không đổi. */
+  --accent-room: 0.2em;
+
   --radius-lg: 32px;
   --radius-md: 22px;
   --radius-sm: 16px;

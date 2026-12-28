@@ -47,7 +47,8 @@
   align-self: center;
   box-sizing: border-box;
   max-width: 100%;
-  margin: 0;
+  margin: calc(-1 * var(--accent-room)) 0;
+  padding-block: var(--accent-room);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -91,6 +92,9 @@
   /* Dòng cuối căn giữa rồi mới thêm dấu …, nên dấu này có thể vượt mép phải nửa bề rộng của nó. */
   margin-inline: -24px;
   padding-inline: 24px;
+  /* Chỉ nới phía trên: nới phía dưới sẽ lộ dấu của dòng bị ẩn. */
+  margin-top: calc(-1 * var(--accent-room));
+  padding-top: var(--accent-room);
   font-size: min(var(--prompt-size), 46px);
   line-height: 1.22;
   display: -webkit-box;
@@ -245,6 +249,8 @@
 }
 
 .question--answered .choices__label {
+  margin-block: calc(-1 * var(--accent-room));
+  padding-block: var(--accent-room);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -331,7 +337,9 @@
   box-shadow: 0 0 0 8px var(--color-accent);
 }
 
-.finale__name {
+.finale .finale__name {
+  margin-block: calc(-1 * var(--accent-room));
+  padding-block: var(--accent-room);
   max-width: 100%;
   overflow: hidden;
   white-space: nowrap;

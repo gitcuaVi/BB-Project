@@ -31,9 +31,12 @@ Chỉ đổi cách trình bày. Overlay vẫn chỉ render state, không tính �
 - **Ô chữ cái A–D và số câu** dùng nền nhạt, để câu hỏi và đồng hồ nổi nhất.
 - **Khi công bố, nền mint chỉ còn ở lựa chọn hoặc ô chữ đúng.** Thẻ kết quả ghi đáp án bằng chữ mint trên nền tối, nên người thắng màu vàng là điểm nhấn. Đáp án vẫn hiện đủ.
 
+- **Dấu tiếng Việt không bị khung cắt mất.** Dòng chữ rút gọn bằng dấu … có khung cắt sát dòng, nên dấu ngã của "Nguyễn" từng mất nửa trên ở tên người thắng. Token `--accent-room` nới khung bằng đệm kèm lề âm, bố cục giữ nguyên.
+
 ### Kiểm chứng
 
-- [layout.browser.test.tsx](../tests/layout.browser.test.tsx) đọc đúng các tệp CSS mà `main.tsx` nạp, dùng font đóng gói và đo 38 trạng thái, gồm các trường hợp dài nhất contract cho phép và chữ rộng (in hoa, chữ Hán, emoji). Test báo lỗi khi chữ bị rút gọn, hàng hoặc dòng chat bị cắt, ảnh câu hỏi thấp hơn 240 px, effect che nội dung, nhãn cảm ơn mất tên người tặng, từ 14 chữ cái bị ngắt đôi, hoặc các hàng ô chữ dài ngắn quá lệch nhau.
+- [layout.browser.test.tsx](../tests/layout.browser.test.tsx) đọc đúng các tệp CSS mà `main.tsx` nạp, dùng font đóng gói và đo 38 trạng thái, gồm các trường hợp dài nhất contract cho phép và chữ rộng (in hoa, chữ Hán, emoji). Test báo lỗi khi chữ bị rút gọn, hàng hoặc dòng chat bị cắt, ảnh câu hỏi thấp hơn 240 px, effect che nội dung, nhãn cảm ơn mất tên người tặng, từ 14 chữ cái bị ngắt đôi, các hàng ô chữ dài ngắn quá lệch nhau, hoặc nét của chữ cao và thấp nhất (Ễ, Ặ) vượt khung cắt.
+- Ngày 2026-12-28 chạy trong OBS 31.1.2 bằng bản portable: ba bài [15.02b](../../../tests/plans/03-obs-browser-source.md) đạt với giao diện phẳng; đã xem ảnh chụp từ Browser Source ở câu ô chữ, câu lựa chọn và màn kết quả.
 - [presentation.test.tsx](../tests/presentation.test.tsx) và [questionFit.test.ts](../tests/questionFit.test.ts) kiểm nội dung theo trạng thái và phép tính cỡ chữ.
 
 ## Tài liệu liên quan

@@ -178,6 +178,8 @@
 }
 
 .result__winner-name {
+  margin-block: calc(-1 * var(--accent-room));
+  padding-block: var(--accent-room);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;

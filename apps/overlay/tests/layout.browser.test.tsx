@@ -227,6 +227,25 @@ async function measureStages(): Promise<void> {
       return middle > box.top && middle < box.bottom && line.left >= box.left - 1 && line.right <= box.right + 1;
     });
   };
+  // Dấu tiếng Việt cao và thấp nhất. Nội dung là chữ tự do, nên phải đủ chỗ cho chúng dù mẫu không có.
+  const tallestText = "ỄẪỖ Ặg";
+  const canvas = document.createElement("canvas").getContext("2d");
+  if (canvas === null) throw new Error("canvas expected");
+  /** Số px nét chữ vượt khung cắt của chính phần tử, ở dòng đầu và dòng cuối còn thấy. */
+  const cutInk = (element: Element): number => {
+    const style = getComputedStyle(element);
+    if (style.overflowY === "visible" || !Array.from(element.childNodes).some((node) => node.nodeType === Node.TEXT_NODE)) return 0;
+    canvas.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    const ink = canvas.measureText(tallestText);
+    const box = element.getBoundingClientRect();
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    const lines = Array.from(range.getClientRects()).filter((line) => (line.top + line.bottom) / 2 > box.top && (line.top + line.bottom) / 2 < box.bottom);
+    return Math.max(0, ...lines.map((line) => {
+      const baseline = line.top + ink.fontBoundingBoxAscent;
+      return Math.max(box.top - (baseline - ink.actualBoundingBoxAscent), baseline + ink.actualBoundingBoxDescent - box.bottom);
+    }));
+  };
   const report = Array.from(document.querySelectorAll<HTMLElement>(".stage"), (stage) => {
     const isInside = (element: Element, box: DOMRect) => {
       const rect = element.getBoundingClientRect();
@@ -266,6 +285,7 @@ async function measureStages(): Promise<void> {
       effectsInside: effects.filter((effect) => isInside(effect, overlay)).length,
       covered: covered.map((element) => element.className),
       name: stage.dataset["scenario"],
+      cutAccents: Array.from(stage.querySelectorAll("*")).filter((element) => cutInk(element) > 1).map((element) => `${element.className} ${cutInk(element).toFixed(1)}px`),
       clipped: clipped.map((element) => element.className),
       fullRows: fullRows.length,
       emptyBand: Math.round(panelBottom - (fullRows.at(-1)?.getBoundingClientRect().bottom ?? 0)),
@@ -281,6 +301,8 @@ async function measureStages(): Promise<void> {
 interface StageReport {
   readonly name: string;
   readonly clipped: readonly string[];
+  /** Dòng chữ mà dấu tiếng Việt bị khung cắt mất. */
+  readonly cutAccents: readonly string[];
   readonly loadedFonts: number;
   /** Chữ người xem cần đọc nhưng bị rút gọn hoặc tràn. */
   readonly truncated: readonly string[];
@@ -362,6 +384,7 @@ describe.skipIf(browser === undefined && process.env["CI"] === undefined)("overl
     expect(report?.loadedFonts).toBe(PACKAGED_FONT_FILES);
     expect(report?.clipped).toEqual([]);
     expect(report?.truncated).toEqual([]);
+    expect(report?.cutAccents).toEqual([]);
     expect(report?.fullRows).toBeGreaterThanOrEqual(1);
     expect(report?.cutRows).toBe(0);
     expect(report?.emptyBand).toBeLessThanOrEqual(LEADERBOARD_PADDING);
