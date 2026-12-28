@@ -65,6 +65,16 @@ test("ignores typing, AltGr and held keys", async () => {
   assert.deepEqual(pressed, []);
 });
 
+test("does nothing while a question waits for an answer", async () => {
+  const { press, pressed, element } = await openWindow();
+  element("#confirmation").open = true;
+  assert.equal(press("Digit2"), true);
+  assert.deepEqual(pressed, []);
+  element("#confirmation").open = false;
+  press("Digit2");
+  assert.deepEqual(pressed, ["#round-control-start"]);
+});
+
 test("brings up the control screen, where the result of the key shows", async () => {
   const open = await openWindow();
   open.press("Digit2");

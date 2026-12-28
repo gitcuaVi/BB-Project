@@ -10,7 +10,7 @@
 
 ## Phạm vi
 
-Chỉ đổi cách trình bày: trang trong `shell/`, khung cửa sổ, biểu tượng, nền của cửa sổ xem trước Overlay và trang hiện trong trình duyệt sau khi đăng nhập Google. Lệnh gọi xuống host, quy tắc cho phép thao tác và nội dung xác nhận giữ nguyên. CSP của trang chỉ thêm `font-src 'self'`.
+Chỉ đổi cách trình bày: trang trong `shell/`, khung cửa sổ, biểu tượng, nền của cửa sổ xem trước Overlay và trang hiện trong trình duyệt sau khi đăng nhập Google. Lệnh gọi xuống host và quy tắc cho phép thao tác giữ nguyên. CSP của trang không nới thêm gì.
 
 ## Kết quả (2026-12-25)
 
@@ -26,23 +26,33 @@ Chỉ đổi cách trình bày: trang trong `shell/`, khung cửa sổ, biểu t
     - Cửa sổ lớn: cỡ chữ tăng theo cửa sổ, tối đa 150%.
 - **Bảng xếp hạng:** họ tên đầy đủ thông thường hiện trọn bên cạnh điểm năm chữ số. Cột hẹp thì tên chiếm cả hàng trên. Tên rỗng hoặc toàn ký tự không thấy được ghi "Người xem", giống Overlay.
 - **Chủ đề tương phản của Windows** (`contrast.css`): khi Windows thay hết màu, khung panel, phím đang sáng, màn hình đang mở và bước của vòng vẫn phân biệt được.
-- **Font:** Baloo 2 cho tiêu đề, phím và số; chữ thường dùng Segoe UI của Windows. [ADR 0060](../../../docs/decisions/0060-bundled-font.md)
+- **Font:** Segoe UI của Windows cho mọi chữ. [ADR 0061](../../../docs/decisions/0061-studio-flat-look.md)
 - **Cửa sổ:** 1080×680, nhỏ nhất 460×360, khung tối. Màu nền cửa sổ trùng màu nền trang nên không chớp trắng khi mở.
 - **Xem trước Overlay:** nền xanh xám thay cho nền trắng. Overlay trong suốt, nên cửa sổ này cần một màu đóng vai hình video.
 - **Trang sau khi đăng nhập Google** (`runtime/src/youtube_connection/answer_page.rs`): ba trang tĩnh "Đã đăng nhập Google", "Chưa cấp quyền", "Yêu cầu không hợp lệ". CSP chỉ cho đúng khối style của trang bằng hash SHA-256 và không cho tải gì thêm.
 - **Biểu tượng:** `icons/icon.svg` là bản gốc, cùng hình với logo trong trang. `icon.ico` có tám khung, mỗi khung vẽ thẳng từ SVG ở đúng cỡ: 32, 16, 20, 24, 40, 48, 64 (BMP 32 bit) và 256 (PNG). Đừng thu nhỏ từ một ảnh lớn: Windows lấy khung 20, 24, 40 hoặc 48 ở tỉ lệ màn hình 125% và 150%, khung thiếu sẽ bị răng cưa.
 
+### Làm phẳng giao diện (2026-12-28)
+
+- **Thẻ phẳng, viền mảnh** thay cho khối nổi. Pha của vòng hiện ở mép trên của khung điều khiển và ở thanh năm bước.
+- **Ba nhóm phím:** ba bước của vòng to nhất; **Bỏ qua vòng** đứng riêng, có vạch ngăn với nhóm giọng đọc. Thứ tự Ctrl+1…6 và Ctrl+M không đổi.
+- **Cột Tình trạng** ghi một dòng cho mỗi mục, rê chuột thấy đủ câu. Mục có sự cố có nền san hô và được hai dòng.
+- **Hộp xác nhận** nằm trong trang, cùng tông với cửa sổ. Focus ở nút **Quay lại**; phím tắt không chạy khi câu hỏi đang mở. [08.03e](./03e-destructive-confirmation.md)
+
 ### Kiểm chứng
+
+- Đo lại ngày 2026-12-28: mọi chữ có tương phản từ 5,4:1 trên điểm ảnh nền thật, trừ ba số mờ trang trí khi bảng xếp hạng còn trống.
 
 - [layout.browser.test.mjs](../tests/layout.browser.test.mjs) mở trang thật bằng Chromium với đúng CSP của ứng dụng. Màn hình Điều khiển được đo ở 14 cỡ cửa sổ và 5 tình huống, ba màn hình còn lại ở 4 cỡ và 2 tình huống. Test báo lỗi khi:
     - một phím điều khiển vòng nằm ngoài tầm bấm;
     - câu trả lời dài nhất cho phím bị từ chối không hiện trọn, che phím hoặc đẩy phím;
     - liên kết mở màn hình mà không thấy tiêu đề;
     - phần tử đang có focus nằm dưới thanh trên (lỗi này đã có thật khi đi ngược bằng Shift+Tab);
+    - câu hỏi xác nhận không hiện trọn, hoặc focus không ở nút an toàn;
     - chữ hoặc gợi ý trong ô nhập bị cắt, trang hoặc cột trái phải cuộn thêm;
     - họ tên thông thường trong bảng xếp hạng bị rút gọn;
     - dòng trạng thái đang trống bị gỡ khỏi trang, vì trình đọc màn hình sẽ bỏ lỡ câu đầu tiên của nó.
-- [shell-page.test.mjs](../tests/shell-page.test.mjs) kiểm phần tĩnh: màu và font trùng với Overlay, khung cửa sổ, các khung trong `icon.ico`, và logo ở ba nơi cùng một hình.
+- [shell-page.test.mjs](../tests/shell-page.test.mjs) kiểm phần tĩnh: màu trùng với Overlay, mọi biến CSS đều có định nghĩa, khung cửa sổ, các khung trong `icon.ico`, và logo ở ba nơi cùng một hình.
 - Mỗi script có test riêng cho chữ, `data-tone`, nút sáng và nút ẩn.
 - Đo bằng tay ngày 2026-12-25: mọi chữ có tương phản từ 5,4:1 trên điểm ảnh nền thật, kể cả phím đang khóa. Đi hết bốn màn hình bằng Tab và Shift+Tab đều thấy phần tử đang chọn.
 - Chủ đề tương phản tối và sáng đã xem bằng chế độ giả lập của Chromium, chưa bật trên Windows.

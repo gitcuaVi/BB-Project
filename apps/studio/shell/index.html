@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="controls.css">
     <link rel="stylesheet" href="round.css">
     <link rel="stylesheet" href="contrast.css">
+    <script type="module" src="confirmation.js"></script>
     <script type="module" src="views.js"></script>
     <script type="module" src="overview.js"></script>
     <script type="module" src="device-activation.js"></script>
@@ -88,9 +89,11 @@
             <button id="round-control-start" class="key key--step" type="button" aria-keyshortcuts="Control+2" data-shortcut="Ctrl+2" disabled>Bắt đầu vòng</button>
             <button id="round-control-close" class="key key--step" type="button" aria-keyshortcuts="Control+3" data-shortcut="Ctrl+3" disabled>Đóng nhận đáp án</button>
             <button id="round-control-skip" class="key danger" type="button" aria-keyshortcuts="Control+4" data-shortcut="Ctrl+4" disabled>Bỏ qua vòng</button>
-            <button id="round-control-replay_voice" class="key" type="button" aria-keyshortcuts="Control+5" data-shortcut="Ctrl+5" disabled>Đọc lại kết quả</button>
-            <button id="round-control-cancel_voice" class="key" type="button" aria-keyshortcuts="Control+6" data-shortcut="Ctrl+6" disabled>Hủy giọng đọc</button>
-            <button id="round-control-mute" class="key key--stop" type="button" aria-keyshortcuts="Control+M" data-shortcut="Ctrl+M" aria-pressed="false" disabled>Dừng giọng đọc khẩn cấp</button>
+            <div class="keys__voice" role="group" aria-label="Giọng đọc">
+              <button id="round-control-replay_voice" class="key key--voice-first" type="button" aria-keyshortcuts="Control+5" data-shortcut="Ctrl+5" disabled>Đọc lại kết quả</button>
+              <button id="round-control-cancel_voice" class="key" type="button" aria-keyshortcuts="Control+6" data-shortcut="Ctrl+6" disabled>Hủy giọng đọc</button>
+              <button id="round-control-mute" class="key key--stop" type="button" aria-keyshortcuts="Control+M" data-shortcut="Ctrl+M" aria-pressed="false" disabled>Dừng giọng đọc khẩn cấp</button>
+            </div>
           </div>
           <p class="hint">Phím tắt chỉ dùng được khi cửa sổ Studio đang được chọn.</p>
         </section>
@@ -336,5 +339,14 @@
 
       <p class="hint">Dùng menu khay hệ thống để kiểm tra trước buổi live, xem nhật ký hoặc thoát Studio.</p>
     </main>
+
+    <dialog id="confirmation" class="confirmation" aria-labelledby="confirmation-question" aria-describedby="confirmation-consequence">
+      <h2 id="confirmation-question"></h2>
+      <p id="confirmation-consequence"></p>
+      <div class="actions">
+        <button id="confirmation-keep" type="button" autofocus>Quay lại</button>
+        <button id="confirmation-proceed" class="danger" type="button"></button>
+      </div>
+    </dialog>
   </body>
 </html>

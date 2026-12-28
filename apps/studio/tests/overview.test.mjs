@@ -30,7 +30,7 @@ async function openWindow(lines) {
   await import(`data:text/javascript;base64,${script.toString("base64")}#${sequence++}`);
   const shown = (id) => {
     const item = items.find((candidate) => candidate.id === id);
-    return { hidden: item.hidden, tone: item.parts.a.dataset.tone, text: item.parts.span.textContent };
+    return { hidden: item.hidden, tone: item.parts.a.dataset.tone, text: item.parts.span.textContent, title: item.parts.span.title };
   };
   const change = (id, { text, tone, isPanelHidden }) => {
     const source = sources[id];
@@ -47,17 +47,17 @@ test("repeats the text and tone of each status and follows its changes", async (
     "obs-status": { name: "OBS", text: "Chưa kết nối OBS.", tone: "idle" },
     "obs-source-health": { name: "Browser Source", empty: "Chưa sao chép URL." },
   });
-  assert.deepEqual(shown("obs-status"), { hidden: false, tone: "idle", text: "Chưa kết nối OBS." });
-  assert.deepEqual(shown("obs-source-health"), { hidden: false, tone: "idle", text: "Chưa sao chép URL." });
+  assert.deepEqual(shown("obs-status"), { hidden: false, tone: "idle", text: "Chưa kết nối OBS.", title: "Chưa kết nối OBS." });
+  assert.deepEqual(shown("obs-source-health"), { hidden: false, tone: "idle", text: "Chưa sao chép URL.", title: "Chưa sao chép URL." });
   change("obs-status", { text: "Đã kết nối OBS 31.", tone: "good" });
-  assert.deepEqual(shown("obs-status"), { hidden: false, tone: "good", text: "Đã kết nối OBS 31." });
+  assert.deepEqual(shown("obs-status"), { hidden: false, tone: "good", text: "Đã kết nối OBS 31.", title: "Đã kết nối OBS 31." });
 });
 
 test("leaves out a panel this profile does not use", async () => {
   const { shown, change } = await openWindow({ "simulator-status": { name: "Phiên thử", isPanelHidden: true } });
   assert.equal(shown("simulator-status").hidden, true);
   change("simulator-status", { text: "Đang có một phiên thử.", tone: "good", isPanelHidden: false });
-  assert.deepEqual(shown("simulator-status"), { hidden: false, tone: "good", text: "Đang có một phiên thử." });
+  assert.deepEqual(shown("simulator-status"), { hidden: false, tone: "good", text: "Đang có một phiên thử.", title: "Đang có một phiên thử." });
 });
 
 test("shows activation only while it needs attention", async () => {

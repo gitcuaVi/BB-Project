@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 
 const shell = new URL("../shell/", import.meta.url);
@@ -38,21 +38,19 @@ test("the page needs nothing its security policy blocks", () => {
   assert.deepEqual(directives.get("default-src"), ["'none'"]);
   assert.deepEqual(directives.get("script-src"), ["'self'"]);
   assert.deepEqual(directives.get("style-src"), ["'self'"]);
-  assert.deepEqual(directives.get("font-src"), ["'self'"]);
 });
 
-// Two copies on purpose (ADR 0060): the shell has no build step and never reads Overlay files.
-test("Studio and the Overlay carry the same font files", () => {
-  const copies = new URL("public/fonts/", overlay);
-  const names = readdirSync(copies);
-  assert.deepEqual(readdirSync(new URL("fonts/", shell)).sort(), [...names].sort());
-  for (const name of names) {
-    assert.ok(readFileSync(new URL(name, copies)).equals(readFileSync(new URL(`fonts/${name}`, shell))), name);
-  }
-  const theme = readFileSync(new URL("theme.css", shell), "utf8");
-  const files = matches(theme, /url\("([^"]+)"\)/g);
-  assert.equal(files.length, 2);
-  assert.deepEqual(files.filter((file) => !existsSync(new URL(file, shell))), []);
+// ADR 0061: the policy of the page allows no font file, so a font named here would silently not load.
+test("the page uses the Windows font only", () => {
+  const styles = readdirSync(shell).filter((name) => name.endsWith(".css")).map((name) => readFileSync(new URL(name, shell), "utf8")).join("\n");
+  assert.doesNotMatch(styles, /@font-face|url\(/);
+  assert.match(styles, /--font: "Segoe UI", sans-serif;/);
+});
+
+test("every colour and size a style names is defined", () => {
+  const styles = readdirSync(shell).filter((name) => name.endsWith(".css")).map((name) => readFileSync(new URL(name, shell), "utf8")).join("\n");
+  const defined = new Set(matches(styles, /(--[\w-]+):/g));
+  assert.deepEqual([...new Set(matches(styles, /var\((--[\w-]+)/g))].filter((name) => !defined.has(name)), []);
 });
 
 const tokens = (path) => new Map([...readFileSync(path, "utf8").matchAll(/(--color-[\w-]+):\s*([^;]+);/g)].map(([, name, value]) => [name, value]));

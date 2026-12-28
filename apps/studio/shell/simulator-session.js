@@ -90,8 +90,8 @@ async function handle(action, params, renderResponse = render) {
   }
 }
 
-// Reading the status never blocks an action: a closing dialog focuses the window, and the refresh
-// that follows must not swallow what the user just confirmed.
+// Reading the status never blocks an action: coming back to the window starts one, and it
+// must not swallow what the user just confirmed.
 async function refresh() {
   if (busy) { refreshPending = true; return; }
   const startedAt = actionCount;
@@ -107,7 +107,11 @@ start.addEventListener("click", () => handle("start_simulator_session"));
 abort.addEventListener("click", async () => {
   if (busy || sessionId === null) return;
   const openSession = sessionId;
-  if ((await window.confirm("Kết thúc phiên thử đang mở?")) !== true) return;
+  if ((await window.askConfirmation({
+    question: "Kết thúc phiên thử đang mở?",
+    consequence: "Phiên đã kết thúc không thể tiếp tục.",
+    action: "Kết thúc phiên thử",
+  })) !== true) return;
   await handle("abort_simulator_session", { sessionId: openSession });
 });
 round.addEventListener("submit", (event) => {

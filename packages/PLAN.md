@@ -37,7 +37,7 @@ Consumer 00.06 đã regenerate VoiceMuteCommand/VoiceMuteState/VoiceMuteResult v
 
 ### 13.03 — Theme SDK
 
-- [ ] Theme tokens, font, colors, animation durations. Hiện mỗi ứng dụng giữ một `theme.css`; token và font dùng chung phải trùng nhau, test của Studio kiểm điều này (07.06, 08.07).
+- [ ] Theme tokens, font, colors, animation durations. Hiện mỗi ứng dụng giữ một `theme.css`; màu dùng chung phải trùng nhau, test của Studio kiểm điều này (07.06, 08.07).
 - [ ] Validate theme package.
 - [ ] Safe asset URL policy.
 

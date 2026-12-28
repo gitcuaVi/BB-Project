@@ -172,8 +172,11 @@ async function apply(action) {
   if (busy || !view?.actions.includes(action)) return;
   // Taken before asking: the Engine rejects the skip if the round moved on while the dialog was open.
   const cursor = view.cursor;
-  if (action === "skip"
-    && ((await window.confirm("Bỏ qua vòng hiện tại và hủy các câu trả lời chưa chấm?")) !== true || busy)) return;
+  if (action === "skip" && ((await window.askConfirmation({
+    question: "Bỏ qua vòng hiện tại?",
+    consequence: "Các câu trả lời chưa chấm sẽ bị hủy.",
+    action: "Bỏ qua vòng",
+  })) !== true || busy)) return;
   await perform(() => invoke("apply_round_control", { cursor, action }));
 }
 

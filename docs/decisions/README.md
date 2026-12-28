@@ -68,6 +68,7 @@ ADR đã chấp nhận:
 - [0058 — OBS WebSocket chỉ loopback và ducking có journal khôi phục](./0058-obs-websocket-and-ducking.md)
 - [0059 — Bản release của Studio đóng sẵn Cloud local](./0059-studio-built-in-local-cloud.md)
 - [0060 — Overlay và Studio mang theo font Baloo 2](./0060-bundled-font.md)
+- [0061 — Studio dùng font Windows và hộp xác nhận trong trang](./0061-studio-flat-look.md)
 
 ADR đang triển khai, một phần chưa được chủ sản phẩm xác nhận riêng:
 

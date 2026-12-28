@@ -65,7 +65,11 @@ exportButton.addEventListener("click", async () => {
 
 reset.addEventListener("click", async () => {
   if (busy) return;
-  if ((await window.confirm("Khôi phục âm lượng và thời gian lưu giữ về mặc định? Khóa API, kích hoạt thiết bị và bộ câu hỏi đã chọn được giữ nguyên.")) !== true || busy) return;
+  if ((await window.askConfirmation({
+    question: "Khôi phục cài đặt mặc định?",
+    consequence: "Âm lượng và thời gian lưu giữ trở về mặc định. Khóa API, kích hoạt thiết bị và bộ câu hỏi đã chọn được giữ nguyên.",
+    action: "Khôi phục",
+  })) !== true || busy) return;
   await perform(() => invoke("reset_public_settings"), "Đã khôi phục cài đặt mặc định.");
 });
 

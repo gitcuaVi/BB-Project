@@ -32,8 +32,7 @@ const UNUSED_SERVICES = ["--no-first-run", "--disable-extensions", "--disable-co
 const shell = new URL("../shell/", import.meta.url);
 const { app } = JSON.parse(readFileSync(new URL("../src-tauri/tauri.conf.json", import.meta.url), "utf8"));
 const [{ width, height, minWidth, minHeight }] = app.windows;
-const CONTENT_TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".woff2": "font/woff2" };
-const PACKAGED_FONT_FILES = 2;
+const CONTENT_TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8" };
 /** Seven keys and the button that opens the Overlay preview. */
 const ROUND_BUTTONS = 8;
 /** The longest sentence the round panel can answer with. */
@@ -109,6 +108,24 @@ async function refuseKey(view, { page, isInFront, holds, buttons, hiddenButtons 
   };
 }
 
+/** Opens the longest question the page can ask; Escape or a button closes it again. */
+function askQuestion(view, { page, isInFront, holds }) {
+  void view.askConfirmation({
+    question: "Khôi phục cài đặt mặc định?",
+    consequence: "Âm lượng và thời gian lưu giữ trở về mặc định. Khóa API, kích hoạt thiết bị và bộ câu hỏi đã chọn được giữ nguyên.",
+    action: "Kết thúc phiên thử",
+  });
+  const dialog = page.getElementById("confirmation");
+  const parts = [...dialog.querySelectorAll("h2, p, button")];
+  const report = {
+    hidden: parts.filter((part) => !isInFront(part) || !holds(dialog, part)).map((part) => part.textContent),
+    focused: page.activeElement.id,
+    isPageInert: page.elementFromPoint(4, 4)?.closest("dialog") !== null,
+  };
+  dialog.close();
+  return report;
+}
+
 async function measureFrame({ contentWindow: view, dataset }, longestAnswer) {
   const probes = probe(view);
   const { page, isInFront, holds, showsPlaceholder, buttons, hiddenButtons } = probes;
@@ -122,7 +139,6 @@ async function measureFrame({ contentWindow: view, dataset }, longestAnswer) {
   const report = {
     name: dataset.name,
     problems: view.problems,
-    loadedFonts: [...page.fonts].filter((face) => face.status === "loaded").length,
     overflow: Math.max(0, page.documentElement.scrollWidth - page.documentElement.clientWidth, bar.scrollWidth - bar.clientWidth, bar.scrollHeight - bar.clientHeight),
     roundButtons: buttons.length,
     hiddenButtons: hiddenButtons(),
@@ -141,14 +157,13 @@ async function measureFrame({ contentWindow: view, dataset }, longestAnswer) {
     control.focus();
     return page.activeElement === control && !isInFront(control);
   });
-  return { ...report, covered: covered.map((control) => control.id || control.textContent), refusal: await refuseKey(view, probes, longestAnswer) };
+  return { ...report, covered: covered.map((control) => control.id || control.textContent), refusal: await refuseKey(view, probes, longestAnswer), confirmation: askQuestion(view, probes) };
 }
 
 /** Leaves the reports in the document. */
 async function measureFrames(settledAfterMs, longestAnswer) {
   await new Promise((resolve) => { setTimeout(resolve, settledAfterMs); });
   const reports = await Promise.all([...document.querySelectorAll("iframe")].map(async (held) => {
-    await held.contentDocument.fonts.ready;
     return measureFrame(held, longestAnswer);
   }));
   const output = document.createElement("pre");
@@ -158,7 +173,7 @@ async function measureFrames(settledAfterMs, longestAnswer) {
 
 const holderPage = (held) => `<!doctype html><meta charset="utf-8"><title>frames</title><body>${held.map(({ name, situation, target, width: frameWidth, height: frameHeight }) => (
   `<iframe data-name="${name}" data-target="${target}" width="${frameWidth}" height="${frameHeight}" style="border:0;display:block" src="/shell/index.html?situation=${encodeURIComponent(situation)}#${target}"></iframe>`
-)).join("")}<script>${[probe, refuseKey, measureFrame, measureFrames].join("\n")}
+)).join("")}<script>${[probe, refuseKey, askQuestion, measureFrame, measureFrames].join("\n")}
 addEventListener("load", () => measureFrames(${SETTLED_AFTER_MS}, ${JSON.stringify(longestAnswer)}));</script>`;
 
 function reply(pathname, held) {
@@ -209,10 +224,9 @@ describe("Studio layout in a real browser", { skip: browser === undefined && pro
     reports = (await Promise.all(halves.map((held) => measure(browser, held)))).flat();
   }, { timeout: BROWSER_TIMEOUT_MS + 5_000 });
 
-  test("the page runs under the policy of the packaged app with its own fonts", () => {
+  test("the page runs under the policy of the packaged app", () => {
     assert.equal(reports.length, frames.length);
     assert.deepEqual(failing(frames, ({ problems }) => (problems.length === 0 ? null : problems)), []);
-    assert.deepEqual(failing(frames, ({ loadedFonts }) => (loadedFonts === PACKAGED_FONT_FILES ? null : loadedFonts)), []);
   });
 
   test("every key of the round is in reach without scrolling, in any window and situation", () => {
@@ -232,6 +246,11 @@ describe("Studio layout in a real browser", { skip: browser === undefined && pro
 
   test("the control that has the focus is never under the bar", () => {
     assert.deepEqual(failing(frames, ({ covered }) => (covered.length === 0 ? null : covered)), []);
+  });
+
+  test("the question before a destructive action fits any window and starts on the safe button", () => {
+    const expected = JSON.stringify({ hidden: [], focused: "confirmation-keep", isPageInert: true });
+    assert.deepEqual(failing(frames, ({ confirmation }) => (JSON.stringify(confirmation) === expected ? null : confirmation)), []);
   });
 
   test("nothing runs out of its panel, the bar or the window", () => {

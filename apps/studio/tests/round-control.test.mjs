@@ -43,7 +43,7 @@ async function runWindow(invoke) {
   document.querySelector = (selector) => (selector === "#round-control" ? panel : elements.get(selector.slice("#round-control-".length)));
   const window = {
     __TAURI__: { core: { invoke } },
-    confirm: async () => true,
+    askConfirmation: async () => true,
     setTimeout(callback) { this.refresh = callback; return 1; },
     clearTimeout() { this.refresh = null; },
   };
@@ -74,7 +74,7 @@ test("renders Engine actions and sends only one command using the displayed curs
   finish(view("preparing", 1, ["start", "skip"]));
   await pending;
   assert.equal(element("start").disabled, false);
-  window.confirm = async () => false;
+  window.askConfirmation = async () => false;
   await element("skip").click();
   assert.equal(calls.length, 1);
 });

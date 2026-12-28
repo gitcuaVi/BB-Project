@@ -15,6 +15,7 @@ function mirror(item) {
     item.hidden = panel.hidden || (item.dataset.only === "trouble" && isQuiet);
     link.dataset.tone = tone;
     text.textContent = source.textContent || (item.dataset.empty ?? "");
+    text.title = text.textContent; // the column shows only as much as fits on its line
     // A hidden live region is silent, so trouble that starts or ends there is read out from here.
     const isNews = shownTone !== null && tone !== shownTone && [tone, shownTone].includes(TROUBLE);
     if (isNews && source.closest(".view").hidden) announcement.textContent = `${name.textContent}: ${text.textContent}`;

@@ -14,7 +14,7 @@ async function runWindow(invoke) {
   }]));
   const window = new EventTarget();
   window.__TAURI__ = { core: { invoke } };
-  window.confirm = async () => true;
+  window.askConfirmation = async () => true;
   globalThis.window = window;
   globalThis.document = { querySelector: (selector) => elements.get(selector.slice("#simulator-".length)) };
   await import(`data:text/javascript;base64,${script.toString("base64")}#${sequence++}`);
@@ -48,10 +48,10 @@ test("starts the selected pack and confirms ending the exact open test session",
   assert.equal(element("start").hidden, true);
   assert.equal(element("abort").hidden, false);
   assert.equal(element("round").hidden, false);
-  window.confirm = async () => false;
+  window.askConfirmation = async () => false;
   await element("abort").listeners.get("click")();
   assert.deepEqual(calls, ["simulator_session_status", "start_simulator_session"]);
-  window.confirm = async () => true;
+  window.askConfirmation = async () => true;
   await element("abort").listeners.get("click")();
   assert.equal(element("start").hidden, false);
   assert.equal(element("abort").hidden, true);
@@ -90,7 +90,7 @@ test("submits one round for the displayed session and renders the Engine counts"
   assert.equal(element("feedback").dataset.tone, "good");
 });
 
-test("a refresh caused by the closing dialog does not swallow the confirmed action", async () => {
+test("a refresh caused by coming back to the window does not swallow the confirmed action", async () => {
   const calls = [];
   const open = { selected_pack_title: "Gói thử", session_id: "test-session" };
   let finishRefresh;
@@ -99,8 +99,8 @@ test("a refresh caused by the closing dialog does not swallow the confirmed acti
     if (command === "abort_simulator_session") return { ...open, session_id: null };
     return calls.length === 1 ? open : new Promise((resolve) => { finishRefresh = resolve; });
   });
-  // Closing the native dialog gives the focus back to the window before the answer arrives.
-  window.confirm = async () => {
+  // The operator may look at another window while the question is open.
+  window.askConfirmation = async () => {
     window.dispatchEvent(new Event("focus"));
     return true;
   };

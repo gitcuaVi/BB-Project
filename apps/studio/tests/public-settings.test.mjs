@@ -15,7 +15,7 @@ async function runWindow(invoke) {
     addEventListener(event, callback) { this.listeners.set(event, callback); },
   }]));
   globalThis.document = { querySelector: (selector) => elements.get(ids[selector]) };
-  const window = { __TAURI__: { core: { invoke } }, confirm: async () => true };
+  const window = { __TAURI__: { core: { invoke } }, askConfirmation: async () => true };
   globalThis.window = window;
   await import(`data:text/javascript;base64,${script.toString("base64")}#${sequence++}`);
   const element = (id) => elements.get(id);
@@ -96,10 +96,10 @@ test("reset needs confirmation and renders the defaults Engine returns", async (
     calls.push(command);
     return command === "public_settings" ? { ...stored, audio_volume_percent: 10 } : stored;
   });
-  window.confirm = async () => false;
+  window.askConfirmation = async () => false;
   await click("reset");
   assert.deepEqual(calls, ["public_settings"]);
-  window.confirm = async () => true;
+  window.askConfirmation = async () => true;
   await click("reset");
   assert.deepEqual(calls, ["public_settings", "reset_public_settings"]);
   assert.equal(element("volume").value, "100");

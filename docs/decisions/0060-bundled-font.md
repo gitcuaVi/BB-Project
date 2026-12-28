@@ -25,7 +25,7 @@ Trước đây hai giao diện dùng font hệ thống, bắt đầu từ Segoe 
 
 ## Trạng thái
 
-Chấp nhận (2026-12-24).
+Chấp nhận (2026-12-24). Từ 2026-12-28, phần nói về Studio được thay bằng [ADR 0061](./0061-studio-flat-look.md); quyết định này chỉ còn áp dụng cho Overlay.
 
 ## Tài liệu liên quan
 

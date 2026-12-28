@@ -1,5 +1,5 @@
 /*
- * Windows contrast themes replace every colour and drop shadows. Text, borders and status symbols come
+ * Windows contrast themes replace every colour. Text, borders and status symbols come
  * through by themselves; what only a background said is said again here, in the colours of the theme.
  */
 @media (forced-colors: active) {
@@ -7,7 +7,6 @@
     outline-color: CanvasText;
   }
 
-  .panel,
   .feedback {
     outline: 1px solid CanvasText;
   }
@@ -20,12 +19,7 @@
   .key--stop[aria-pressed="true"]:enabled {
     forced-color-adjust: none;
     background: Highlight;
-    box-shadow: none;
     color: HighlightText;
-  }
-
-  .screens a[aria-current] svg {
-    color: inherit;
   }
 
   .brand__service::before {

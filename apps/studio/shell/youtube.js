@@ -137,7 +137,11 @@ async function cancelConnect() {
 
 async function disconnectChannel() {
   if (busy || view?.is_connected !== true) return;
-  if ((await window.confirm("Ngắt kết nối kênh YouTube và thu hồi quyền đã cấp cho Studio?")) !== true || busy) return;
+  if ((await window.askConfirmation({
+    question: "Ngắt kết nối kênh YouTube?",
+    consequence: "Studio thu hồi quyền đã được cấp và xóa khóa truy cập trên máy này.",
+    action: "Ngắt kết nối",
+  })) !== true || busy) return;
   busy = true;
   feedback.hidden = true;
   renderButtons();
