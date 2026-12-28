@@ -1,6 +1,6 @@
 //! 15.02b/15.03a portable OBS: run a temporary copy, stop it and leave no files behind.
 use super::TestResult;
-use serde_json::json;
+use serde_json::{Value, json};
 use std::{
     fs,
     io::ErrorKind,
@@ -24,7 +24,20 @@ pub(super) struct PortableObs {
 }
 
 impl PortableObs {
+    #[allow(dead_code)] // The Studio runtime test starts OBS with a scene of its own.
     pub(super) fn launch(installation: &Path, port: u16, password: &str) -> TestResult<Self> {
+        let scene =
+            json!({"name":"Scene","id":"scene","versioned_id":"scene","settings":{"items":[]}});
+        Self::launch_with_sources(installation, port, password, &json!([scene]))
+    }
+
+    /// `sources` is the source list of the scene collection, including a scene named "Scene".
+    pub(super) fn launch_with_sources(
+        installation: &Path,
+        port: u16,
+        password: &str,
+        sources: &Value,
+    ) -> TestResult<Self> {
         let folder = temporary_folder()?;
         let portable = folder.path();
         for directory in ["bin", "data", "obs-plugins"] {
@@ -43,34 +56,25 @@ impl PortableObs {
         for ini in ["global.ini", "user.ini"] {
             fs::write(config.join(ini), "[General]\nFirstRun=false\n")?;
         }
-        let scenes = config.join("basic/scenes");
-        fs::create_dir_all(&scenes)?;
-        fs::write(
-            scenes.join("Smoke.json"),
-            serde_json::to_vec(&json!({
-                "name":"Smoke","current_scene":"Scene","current_program_scene":"Scene",
-                "scene_order":[{"name":"Scene"}],
-                "sources":[{"name":"Scene","id":"scene","versioned_id":"scene","settings":{"items":[]}}]
-            }))?,
-        )?;
-        let bin = portable.join("bin/64bit");
-        let process = Command::new(bin.join("obs64.exe"))
-            .current_dir(&bin)
-            .args([
-                "--portable",
-                "--multi",
-                "--disable-updater",
-                "--only-bundled-plugins",
-                "--disable-missing-files-check",
-                "--minimize-to-tray",
-                "--collection",
-                "Smoke",
-            ])
-            .creation_flags(0x08000000)
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn()?;
+        write_scene_collection(portable, sources)?;
+        let process = start_process(portable)?;
         Ok(Self { process, folder })
+    }
+
+    /// Ends OBS the way a crash does and leaves its folder in place.
+    #[allow(dead_code)] // Only the Studio runtime test restarts OBS.
+    pub(super) fn kill(&mut self) -> TestResult {
+        self.process.kill()?;
+        self.process.wait()?;
+        Ok(())
+    }
+
+    /// Starts OBS again on the same port and password, with this source list.
+    #[allow(dead_code)] // Only the Studio runtime test restarts OBS.
+    pub(super) fn start_again(&mut self, sources: &Value) -> TestResult {
+        write_scene_collection(self.folder.path(), sources)?;
+        self.process = start_process(self.folder.path())?;
+        Ok(())
     }
 
     pub(super) fn id(&self) -> u32 {
@@ -104,6 +108,41 @@ impl Drop for PortableObs {
             eprintln!("{error}");
         }
     }
+}
+
+fn write_scene_collection(portable: &Path, sources: &Value) -> TestResult {
+    let scenes = portable.join("config/obs-studio/basic/scenes");
+    fs::create_dir_all(&scenes)?;
+    fs::write(
+        scenes.join("Smoke.json"),
+        serde_json::to_vec(&json!({
+            "name":"Smoke","current_scene":"Scene","current_program_scene":"Scene",
+            "scene_order":[{"name":"Scene"}],"sources":sources
+        }))?,
+    )?;
+    Ok(())
+}
+
+fn start_process(portable: &Path) -> std::io::Result<Child> {
+    let bin = portable.join("bin/64bit");
+    Command::new(bin.join("obs64.exe"))
+        .current_dir(&bin)
+        .args([
+            "--portable",
+            "--multi",
+            "--disable-updater",
+            "--only-bundled-plugins",
+            "--disable-missing-files-check",
+            // A killed OBS would otherwise ask whether to start in safe mode.
+            "--disable-shutdown-check",
+            "--minimize-to-tray",
+            "--collection",
+            "Smoke",
+        ])
+        .creation_flags(0x08000000)
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
 }
 
 /// The prefix lets a person find the copy after an interrupted run, which cannot clean up.

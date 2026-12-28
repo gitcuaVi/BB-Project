@@ -1,6 +1,6 @@
 # 11.05 — Nối OBS Integration vào Studio
 
-Trạng thái: hoàn tất phần Studio (2026-12-21), kiểm bằng OBS giả lập giao thức và Engine thật. Chưa thử với OBS thật. Crate nền: [ADR 0058](../../../docs/decisions/0058-obs-websocket-and-ducking.md).
+Trạng thái: hoàn tất phần Studio (2026-12-21), kiểm bằng OBS giả lập giao thức và Engine thật; `ObsLink` đã chạy với OBS thật (2026-12-28). Crate nền: [ADR 0058](../../../docs/decisions/0058-obs-websocket-and-ducking.md).
 
 ## Kết quả
 
@@ -27,13 +27,29 @@ Trạng thái: hoàn tất phần Studio (2026-12-21), kiểm bằng OBS giả l
 
 Không có lỗi CRITICAL hay HIGH. Đã sửa: journal được giới hạn 4 KiB và kiểm tên input khi đọc; journal hỏng hoặc bị sửa được cách ly sang `.corrupt` thay vì chặn mọi lần kết nối; khôi phục tự động lúc khởi động chỉ chạm nguồn nhạc đã cài, journal trỏ input khác chờ người dùng bấm kết nối; `sync_all` trước khi đổi tên tệp; chuỗi phiên bản OBS bị cắt còn 32 ký tự; endpoint chỉ nhận địa chỉ loopback dạng số, không nhận tên `localhost`.
 
+## Chạy với OBS thật (2026-12-28)
+
+[obs_real.rs](../../../apps/studio/runtime/tests/obs_real.rs) mở một bản sao OBS tạm có mật khẩu và nguồn nhạc `Music` phát âm đều, rồi điều khiển `ObsLink` như Studio. Đạt với OBS 31.1.2:
+
+- Sai mật khẩu, thiếu mật khẩu và sai tên nguồn đều báo đúng lỗi, mức nhạc không đổi.
+- Mức nhạc đi từ −10 dB xuống −25 dB sau khoảng 5 ms và về mức gốc sau khoảng 2 ms. Tín hiệu trên mixer giảm đúng 15 dB (−16,0 xuống −31,0 dB).
+- Ba lần công bố liên tiếp không làm trôi mức gốc, kể cả khi fader bị kéo giữa chừng. Fader ở mức im lặng thì giữ nguyên.
+- Bỏ `ObsLink` giữa lúc đang giảm, như khi Studio bị tắt đột ngột: `recover_pending_duck` trả nhạc về mức gốc.
+- OBS bị tắt giữa lúc đang giảm rồi mở lại với mức nhạc đã hạ: Studio tự nối lại sau khoảng 1 giây và trả nhạc về mức gốc.
+
+```powershell
+$env:LQS_TEST_OBS_ROOT = 'C:/Program Files/obs-studio'
+cargo test -p live-quiz-studio-runtime --test obs_real lowers_ --locked -- --ignored --nocapture
+```
+
+Bài test phát tín hiệu công bố trực tiếp. Phần cửa sổ Studio, Credential Manager và nghe bằng tai vẫn theo checklist.
+
 ## Giới hạn đã biết
 
 - Studio gửi phản hồi xác thực (đã băm theo salt) tới bất kỳ tiến trình nào đang lắng nghe ở cổng đã cấu hình trên máy này. Đây là bản chất của giao thức OBS: hãy đặt mật khẩu WebSocket mạnh.
 
 - Chỉ giảm một nguồn nhạc nền, mức giảm cố định theo cài đặt.
 - Nếu người vận hành chỉnh tay âm lượng khi đang giảm, lúc khôi phục sẽ về mức đã lưu ([ADR 0058](../../../docs/decisions/0058-obs-websocket-and-ducking.md), mục 7).
-- Chưa thử với OBS thật (WebSocket server bật, có mật khẩu). Giao thức được kiểm bằng server giả theo đặc tả v5.
 
 ## Nghiệm thu
 
@@ -41,7 +57,8 @@ Không có lỗi CRITICAL hay HIGH. Đã sửa: journal được giới hạn 4 
 - [x] OBS tắt giữa chừng: vòng chơi và voice vẫn chạy; nhạc được khôi phục khi kết nối lại.
 - [x] Tín hiệu theo vòng thật của Engine: bật khi công bố, tắt khi hủy voice (test lifecycle).
 - [x] Không có đường nào gọi start/stop stream hay recording.
-- [ ] Thử với OBS thật: theo [checklist nghiệm thu](../../../docs/operations/ACCEPTANCE_OBS_VOICE.md), phần B.
+- [x] `ObsLink` với OBS thật: test `obs_real` ở trên.
+- [ ] Thử từ cửa sổ Studio với OBS thật, có người nghe: theo [checklist nghiệm thu](../../../docs/operations/ACCEPTANCE_OBS_VOICE.md), phần B.
 
 ## Tài liệu liên quan
 

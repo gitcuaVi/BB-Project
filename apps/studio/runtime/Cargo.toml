@@ -31,5 +31,9 @@ rusqlite.workspace = true
 tempfile.workspace = true
 tokio-tungstenite = { version = "0.29", default-features = false, features = ["connect"] }
 
+[target.'cfg(windows)'.dev-dependencies]
+# Test OBS thật 11.05 dùng chung phần chạy bản sao OBS với 15.02b; không vào runtime.
+sysinfo.workspace = true
+
 [lints]
 workspace = true

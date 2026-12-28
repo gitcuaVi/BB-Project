@@ -42,6 +42,8 @@ struct ObsClient {
     sequence: u32,
     has_audio_peak: bool,
     quiet_samples: u8,
+    /// The first reading of an input holds a peak that OBS has not initialised.
+    is_meter_ready: bool,
 }
 
 #[derive(Debug)]
@@ -84,6 +86,7 @@ impl ObsClient {
             sequence: 0,
             has_audio_peak: false,
             quiet_samples: 0,
+            is_meter_ready: false,
         };
         let hello = client.receive().await?;
         if hello["op"] != 0 {
@@ -136,7 +139,9 @@ impl ObsClient {
             .filter_map(|channel| channel[1].as_f64())
             .reduce(f64::max);
         if let Some(peak) = peak {
-            if peak > AUDIBLE_PEAK {
+            if !self.is_meter_ready {
+                self.is_meter_ready = true;
+            } else if peak > AUDIBLE_PEAK {
                 self.has_audio_peak = true;
                 self.quiet_samples = 0;
             } else {

@@ -79,6 +79,8 @@ Dùng chế độ Simulator: **Bắt đầu phiên thử**, rồi **Chạy vòng
 
 ## B. OBS thật
 
+Test tự động `obs_real` đã kiểm phần kết nối, hạ và trả nhạc, sự cố Studio bị tắt đột ngột và OBS bị tắt rồi mở lại với OBS 31.1.2 ([kết quả](../../crates/obs-integration/plans/05-studio-wiring.md)). Các bước dưới đây kiểm phần test không thấy: cửa sổ Studio, mật khẩu trong Credential Manager và tai người nghe.
+
 ### B1. Bật WebSocket và dựng scene
 
 - [ ] OBS → Tools → WebSocket Server Settings: bật server, cổng `4455`, bật xác thực và đặt mật khẩu mạnh (nên tự sinh bằng **Generate Password**). **[ghi cổng]**
