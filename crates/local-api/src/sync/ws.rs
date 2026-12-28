@@ -22,7 +22,7 @@ use tokio::sync::broadcast::error::RecvError;
 
 /// Client phải gửi `hello` trong khoảng này sau khi mở socket.
 pub(crate) const HELLO_TIMEOUT: Duration = Duration::from_secs(10);
-/// Server gửi Ping theo chu kỳ; không nhận frame nào trong 3 chu kỳ thì đóng.
+/// Server gửi Ping theo chu kỳ; không nhận frame nào trong `IDLE_LIMIT` thì đóng.
 pub(crate) const HEARTBEAT_INTERVAL: Duration = Duration::from_secs(15);
 const IDLE_LIMIT: Duration = Duration::from_secs(45);
 /// Một message không gửi xong trong thời gian này → client quá chậm, đóng để không giữ tài nguyên.
@@ -239,19 +239,30 @@ async fn sync(
             outgoing = receiver.recv() => {
                 let message = match outgoing {
                     Ok(message) => message,
-                    // Client chậm: bỏ backlog, gửi snapshot để đồng bộ lại thay vì giữ queue vô hạn.
-                    Err(RecvError::Lagged(_)) => stream.current_snapshot(),
+                    // Client chậm: đăng ký lại để bỏ cả backlog còn trong queue. Snapshot và queue
+                    // mới lấy dưới cùng lock nên không mất delta nào sau snapshot.
+                    Err(RecvError::Lagged(_)) => {
+                        let (snapshot, fresh) = stream.subscribe(None);
+                        receiver = fresh;
+                        for message in snapshot {
+                            if !send(socket, message).await {
+                                return;
+                            }
+                        }
+                        continue;
+                    }
                     Err(RecvError::Closed) => return,
                 };
                 if !send(socket, message).await {
                     return;
                 }
             }
+            // Hạn tính từ frame cuối, không chờ tới nhịp Ping kế tiếp.
+            () = tokio::time::sleep_until(last_seen + IDLE_LIMIT) => {
+                close(socket, close_code::AWAY, "heartbeat timeout").await;
+                return;
+            }
             _ = heartbeat.tick() => {
-                if last_seen.elapsed() > IDLE_LIMIT {
-                    close(socket, close_code::AWAY, "heartbeat timeout").await;
-                    return;
-                }
                 let ping = tokio::time::timeout(
                     SEND_TIMEOUT,
                     socket.send(Message::Ping(Default::default())),

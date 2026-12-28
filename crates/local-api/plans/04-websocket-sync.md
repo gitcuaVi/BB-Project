@@ -81,7 +81,18 @@ Effect suy ra từ chuyển state, với `effect_id = "{round_id}:{effect_type}"
 
 Kết quả: Local API 51 test, Rust workspace 366 test đạt; fmt/Clippy `-D warnings` sạch.
 
-**Chưa có test tự động:** heartbeat 45 giây và đường `Lagged`. Logic nằm trong `ws.rs` và dùng hằng số; cần soak test (15.03) để đo.
+### Client chậm và client im lặng (2026-12-28)
+
+Ba test trong `src/sync/connection_tests.rs` chạy qua socket loopback thật và tự tua đồng hồ:
+
+- Client tụt lại nhận đúng một snapshot, sau đó chỉ nhận delta mới hơn snapshot.
+- Client im lặng bị đóng sau 45 giây tính từ frame cuối, kể cả khi frame cuối lệch nhịp Ping.
+- Client không gửi gì nhưng trả lời Ping vẫn giữ kết nối.
+
+Hai test đầu tìm ra hai chỗ chạy khác tài liệu, đã sửa trong `ws.rs`:
+
+- Sau snapshot, server vẫn gửi tiếp tối đa 256 delta cũ còn trong queue. Overlay bỏ qua chúng nên không hiển thị sai, nhưng client đang chậm phải nhận thêm dữ liệu thừa. Giờ server đăng ký lại queue cùng lúc lấy snapshot.
+- Hạn 45 giây chỉ được xét ở nhịp Ping, nên có thể tới gần 60 giây mới đóng. Studio vì vậy báo Overlay còn kết nối lâu hơn thực tế. Giờ hạn có timer riêng.
 
 ### Dependency
 

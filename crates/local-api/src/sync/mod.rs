@@ -1,5 +1,7 @@
 //! 05.04 — WebSocket state sync: snapshot handshake, sequence-numbered delta, resync,
 //! heartbeat và bounded outbound queue. Engine worker publish; handler chỉ đọc stream.
+#[cfg(test)]
+mod connection_tests;
 mod presence;
 mod stream;
 #[cfg(test)]

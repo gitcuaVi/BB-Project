@@ -53,7 +53,7 @@ Broadcast bounded 256 message mỗi client:
 - Overlay và Control UI nhận state thật end-to-end qua Local API. Thời gian refresh mục tiêu của 07.02 giờ đo được.
 - View hiện chỉ đổi khi revision/round_sequence đổi. Ingestion (06/09) phải đánh dấu thay đổi participant, answer stats và comment để publish.
 - `recent_comments`/`connectors` rỗng và `voice.current_job` luôn `null` cho tới 06/09/10.
-- Heartbeat timeout và đường lag chưa có test tự động; cần soak test 15.03.
+- Heartbeat timeout và đường lag có test tự động qua socket thật từ 2026-12-28 ([05.04](../../crates/local-api/plans/04-websocket-sync.md)).
 - Thêm feature `ws` của Axum. Không có dependency mới nào vào Domain/Engine.
 
 ## Status
