@@ -22,6 +22,19 @@ Kết quả release trên Windows ngày 2026-11-26. Bài thông lượng gửi t
 | 10.000 người chơi | 10.000 | 35,69 giây | 5,84 ms | 3,23 giây |
 | 100 event/giây | 6.000 | 59,20 giây | 2,42 ms | 0,11 giây |
 
+### Đo lại ngày 2026-12-28
+
+Lượt đầu, lúc máy phát triển đang bận, bài 100 event/giây hỏng: một lô 100 comment không xong trong một giây, mới nhận 392 comment. Chạy riêng thì đạt: 6.000 comment, comment cuối ở 59,18 giây, P95 2,47 ms. Burst đạt ở 1,62 giây.
+
+Bài 10.000 người chơi đạt ở mọi lượt nhưng mất 43–79 giây, so với 35,69 giây ngày 2026-11-26. Để tách máy khỏi code, bản `72afabc` (bản của bảng trên) và bản `011367f` được chạy cùng lúc trên cùng máy, hai lượt:
+
+| Bản | Lượt 1 | Lượt 2 |
+|---|---:|---:|
+| `72afabc` | 44,86 giây | 42,72 giây |
+| `011367f` | 44,33 giây | 43,32 giây |
+
+Hai bản ngang nhau, nên chênh lệch đến từ máy, không phải code. Khi một bài tải hỏng, chạy lại riêng bài đó lúc máy rảnh; nếu vẫn chậm thì so hai bản cùng lúc như trên trước khi kết luận.
+
 ## Tài liệu liên quan
 
 - [Kiểm thử hệ thống](../PLAN.md)
