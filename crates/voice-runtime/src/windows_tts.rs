@@ -1,13 +1,15 @@
-//! 10.05: offline Windows System.Speech adapter, isolated in a bounded child process.
-//! Only the static script is executable; announcement text travels through UTF-8 stdin.
+//! 10.05: offline Windows speech adapter, isolated in a bounded child process. It reads both the
+//! desktop (SAPI, System.Speech) voices and the OneCore voices that Windows Settings installs.
+//! Only the static scripts are executable; announcement text travels through UTF-8 stdin.
 use crate::{Announcement, SpeechSynthesizer, SynthesisError};
 use std::time::Duration;
 
-/// SAPI voice adapter. Default selection requires an installed vi-VN voice; an explicit
+/// Installed voice adapter. Default selection requires an installed vi-VN voice; an explicit
 /// installed voice name may be supplied for preview/testing. No audio device is opened.
 #[derive(Clone)]
 pub struct WindowsTts {
     timeout: Duration,
+    engine: VoiceEngine,
     voice_name: Option<String>,
 }
 
@@ -15,12 +17,14 @@ impl std::fmt::Debug for WindowsTts {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("WindowsTts")
             .field("timeout", &self.timeout)
+            .field("engine", &self.engine)
             .field("has_explicit_voice", &self.voice_name.is_some())
             .finish()
     }
 }
 
 impl WindowsTts {
+    /// Uses a desktop voice; [Self::detect] also finds OneCore voices.
     /// Set this budget below the outer fallback budget so the child is reaped first.
     pub fn new(timeout: Duration, voice_name: Option<String>) -> Result<Self, SynthesisError> {
         if timeout.is_zero()
@@ -33,14 +37,24 @@ impl WindowsTts {
         }
         Ok(Self {
             timeout,
+            engine: VoiceEngine::Desktop,
             voice_name,
         })
     }
 }
 
+/// Which Windows speech API owns a voice. The two lists are separate: Windows Settings only adds
+/// OneCore voices, and most Vietnamese voices are of that kind.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum VoiceEngine {
+    Desktop,
+    OneCore,
+}
+
 /// A voice the OS reports as installed and enabled.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct InstalledVoice {
+    pub engine: VoiceEngine,
     pub culture: String,
     pub name: String,
 }
@@ -78,7 +92,11 @@ impl WindowsTts {
         let Some(voice) = select_voice(&installed, preferred_voice) else {
             return Ok(None);
         };
-        Self::new(synthesis_timeout, Some(voice.name.clone())).map(Some)
+        let adapter = Self::new(synthesis_timeout, Some(voice.name.clone()))?;
+        Ok(Some(Self {
+            engine: voice.engine,
+            ..adapter
+        }))
     }
 }
 
@@ -88,14 +106,19 @@ fn parse_voices(output: &str) -> Result<Vec<InstalledVoice>, SynthesisError> {
         .lines()
         .filter(|line| !line.trim().is_empty())
         .map(|line| {
-            let (culture, name) = line
-                .trim_end_matches('\r')
-                .split_once('\t')
-                .ok_or(SynthesisError::InvalidAudio)?;
+            let mut fields = line.trim_end_matches('\r').splitn(3, '\t');
+            let engine = match fields.next() {
+                Some("desktop") => VoiceEngine::Desktop,
+                Some("onecore") => VoiceEngine::OneCore,
+                _ => return Err(SynthesisError::InvalidAudio),
+            };
+            let culture = fields.next().ok_or(SynthesisError::InvalidAudio)?;
+            let name = fields.next().ok_or(SynthesisError::InvalidAudio)?;
             if culture.is_empty() || name.is_empty() {
                 return Err(SynthesisError::InvalidAudio);
             }
             Ok(InstalledVoice {
+                engine,
                 culture: culture.to_owned(),
                 name: name.to_owned(),
             })
@@ -120,10 +143,20 @@ impl SpeechSynthesizer for WindowsTts {
         #[cfg(windows)]
         {
             let mut command = process::powershell()?;
-            command.arg(include_str!("windows_tts.ps1"));
             // Always override inherited configuration, including for default selection.
             command.env("LQS_TTS_VOICE", self.voice_name.as_deref().unwrap_or(""));
-            process::run(command, announcement.text(), self.timeout)
+            match self.engine {
+                VoiceEngine::Desktop => {
+                    command.arg(include_str!("windows_tts.ps1"));
+                    process::run(command, announcement.text(), self.timeout)
+                }
+                VoiceEngine::OneCore => {
+                    command.arg(include_str!("windows_onecore_tts.ps1"));
+                    let wav = process::run_bytes(command, announcement.text(), self.timeout)?;
+                    crate::speech_wav::decode_speech_wav(&wav)
+                        .map_err(|_| SynthesisError::InvalidAudio)
+                }
+            }
         }
         #[cfg(not(windows))]
         {
@@ -257,10 +290,19 @@ mod process {
     }
 
     pub(super) fn run(
-        mut command: Command,
+        command: Command,
         text: &str,
         timeout: Duration,
     ) -> Result<Vec<i16>, SynthesisError> {
+        decode_pcm(&run_bytes(command, text, timeout)?)
+    }
+
+    /// Gives a static script the text on stdin and returns its bounded stdout.
+    pub(super) fn run_bytes(
+        mut command: Command,
+        text: &str,
+        timeout: Duration,
+    ) -> Result<Vec<u8>, SynthesisError> {
         // Bound input independently of the announcement constructor.
         if text.is_empty() || text.chars().count() > crate::MAX_ANNOUNCEMENT_CHARS {
             return Err(SynthesisError::Unavailable);
@@ -337,7 +379,7 @@ mod process {
         let joined = reader.join().map_err(|_| SynthesisError::Unavailable);
         cleanup?;
         joined?;
-        decode_pcm(&result?)
+        result
     }
 }
 
@@ -347,6 +389,7 @@ mod tests {
 
     fn voice(culture: &str, name: &str) -> InstalledVoice {
         InstalledVoice {
+            engine: VoiceEngine::Desktop,
             culture: culture.into(),
             name: name.into(),
         }
@@ -355,14 +398,20 @@ mod tests {
     #[test]
     fn parses_voice_list_and_rejects_malformed_lines() {
         assert_eq!(
-            parse_voices("en-US\tMicrosoft Zira\r\nvi-VN\tHoaiMy\r\n\r\n"),
+            parse_voices("desktop\ten-US\tMicrosoft Zira\r\nonecore\tvi-VN\tMicrosoft An\r\n\r\n"),
             Ok(vec![
                 voice("en-US", "Microsoft Zira"),
-                voice("vi-VN", "HoaiMy")
+                onecore("vi-VN", "Microsoft An")
             ])
         );
         assert_eq!(parse_voices(""), Ok(vec![]));
-        for bad in ["no tab here", "\tname", "vi-VN\t"] {
+        for bad in [
+            "no tab here",
+            "vi-VN\tMicrosoft An",
+            "onecore\t\tname",
+            "onecore\tvi-VN\t",
+            "other\tvi-VN\tname",
+        ] {
             assert_eq!(parse_voices(bad), Err(SynthesisError::InvalidAudio));
         }
     }
@@ -373,8 +422,19 @@ mod tests {
         assert_eq!(select_voice(&installed, None), Some(&installed[1]));
         assert_eq!(select_voice(&installed, Some("Zira")), Some(&installed[0]));
         assert_eq!(select_voice(&installed, Some("Missing")), None);
+        // A desktop voice that already works stays the choice when a OneCore voice is added.
+        let both = [voice("vi-VN", "HoaiMy"), onecore("vi-VN", "Microsoft An")];
+        assert_eq!(select_voice(&both, None), Some(&both[0]));
+        assert_eq!(select_voice(&both[1..], None), Some(&both[1]));
         // English-only machines get clips, not mispronounced Vietnamese.
         assert_eq!(select_voice(&installed[..1], None), None);
+    }
+
+    fn onecore(culture: &str, name: &str) -> InstalledVoice {
+        InstalledVoice {
+            engine: VoiceEngine::OneCore,
+            ..voice(culture, name)
+        }
     }
 
     #[cfg(windows)]
@@ -512,6 +572,45 @@ mod tests {
         let actual = scripted(script, text, Duration::from_secs(10))?;
         let expected: Vec<i16> = text.encode_utf16().map(|unit| unit as i16).collect();
         assert_eq!(actual, expected);
+        Ok(())
+    }
+
+    /// Any OneCore voice stands in for "Microsoft An"; a Windows image without one has nothing to
+    /// test here.
+    #[cfg(windows)]
+    #[test]
+    fn a_onecore_voice_speaks_through_the_same_adapter() -> Result<(), Box<dyn std::error::Error>> {
+        use crate::announce;
+        use live_quiz_domain::{Count, RoundCounts, RoundResult};
+        let voices = WindowsTts::installed_voices(Duration::from_secs(20))?;
+        let Some(voice) = voices
+            .into_iter()
+            .find(|voice| voice.engine == VoiceEngine::OneCore)
+        else {
+            return Ok(());
+        };
+        let announcement = announce(&RoundResult::new(
+            "LIGHTER".into(),
+            None,
+            None,
+            RoundCounts {
+                correct_users_count: Count::new(0)?,
+                unique_participants_count: Count::new(0)?,
+                accepted_comment_count: Count::new(0)?,
+            },
+        )?);
+        let adapter = |name: &str| WindowsTts {
+            timeout: Duration::from_secs(15),
+            engine: VoiceEngine::OneCore,
+            voice_name: Some(name.into()),
+        };
+        let samples = adapter(&voice.name).synthesize(&announcement)?;
+        assert!(samples.len() > 24_000 && samples.iter().any(|sample| sample.abs() > 1_000));
+        assert!(crate::encode_wav(&samples).is_ok());
+        assert_eq!(
+            adapter("LQS nonexistent fixture voice").synthesize(&announcement),
+            Err(SynthesisError::Unavailable)
+        );
         Ok(())
     }
 

@@ -90,6 +90,10 @@ let voice = Arc::new(FallbackSynthesizer::new(
 - Validation 10.05: 24 unit tests và 1 regression integration test Voice Runtime; toàn workspace 406 test pass tại mốc này, fmt/Clippy sạch. SAPI thật cần chạy ngoài sandbox trong môi trường phát triển này; CI dùng Windows runner.
 - Máy phát triển chỉ có David/Zira (`en-US`); kiểm thử đã dùng installed voice cụ thể. Chưa nghiệm thu chất lượng phát âm `vi-VN` hoặc luồng phát audio thật trong OBS.
 
+## Giọng OneCore (2026-12-28)
+
+Studio nhận cả giọng cài từ Windows Settings, gồm "Microsoft An" tiếng Việt. Trước đó các giọng này không hiện trong `System.Speech` nên Studio chỉ phát chime. Test đọc một câu thật bằng giọng OneCore có trên máy, kiểm đổi tần số 16, 22,05 và 48 kHz sang 24 kHz, file hỏng và danh sách giọng sai định dạng. Máy phát triển chưa có giọng tiếng Việt nên chưa nghe `Microsoft An`. [ADR 0062](../../../docs/decisions/0062-onecore-voices.md)
+
 Xem [ADR 0026](../../../docs/decisions/0026-offline-windows-tts.md).
 
 ## Tài liệu liên quan

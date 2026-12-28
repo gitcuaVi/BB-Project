@@ -30,7 +30,7 @@ Voice 10.05 cần giọng đọc offline khi chưa có OpenAI key hoặc provide
 
 ## Status
 
-Accepted (2026-11-25, work package 10.05).
+Accepted (2026-11-25, work package 10.05). [ADR 0062](./0062-onecore-voices.md) bổ sung giọng OneCore.
 
 ## Tài liệu liên quan
 

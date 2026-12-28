@@ -2,6 +2,8 @@
 //! Không chấm điểm, không xác định người thắng, không chặn Game Engine.
 pub mod fallback;
 pub mod queue;
+#[cfg(any(windows, test))]
+mod speech_wav;
 pub mod synth;
 pub mod template;
 pub mod username;
@@ -15,7 +17,7 @@ pub use queue::{
 };
 pub use synth::{SpeechSynthesizer, SynthesisError};
 pub use wav::{WavError, decode_wav, encode_wav};
-pub use windows_tts::{InstalledVoice, WindowsTts};
+pub use windows_tts::{InstalledVoice, VoiceEngine, WindowsTts};
 
 pub use template::{
     Announcement, AnnouncementKind, MAX_ANNOUNCEMENT_CHARS, TEMPLATE_VERSION, announce,

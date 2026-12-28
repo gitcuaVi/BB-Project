@@ -1,6 +1,6 @@
 # Checklist nghiệm thu: OBS thật và giọng tiếng Việt thật
 
-Dành cho người chạy nghiệm thu trên máy có OBS và có (hoặc sắp cài) giọng đọc tiếng Việt. Mọi bài kiểm tự động đến nay chạy với OBS giả lập giao thức và giọng en-US, nên hai việc dưới đây chưa từng được kiểm ngoài thực tế:
+Dành cho người chạy nghiệm thu trên máy có OBS và có (hoặc sắp cài) giọng đọc tiếng Việt. Bài kiểm tự động không nghe được bằng tai và máy phát triển chỉ có giọng en-US, nên hai việc dưới đây cần người kiểm:
 
 - Studio nói chuyện đúng với OBS thật (11.02, 11.03, 11.05).
 - Giọng Windows `vi-VN` đọc người thắng đủ rõ và đủ nhanh (10.05).
@@ -23,28 +23,29 @@ Hồ sơ Simulator và hồ sơ Live dùng hai mục Credential Manager khác nh
 
 ### A1. Máy có giọng `vi-VN` mà Studio nhìn thấy không?
 
-Studio dùng giọng SAPI của Windows (`System.Speech`). Giọng "Microsoft An" trong Narrator hoặc Windows Speech có thể **không** xuất hiện ở đây, vì đó là loại giọng khác. Kiểm bằng đúng API mà Studio dùng:
+Studio dùng được cả hai loại giọng của Windows: giọng desktop (SAPI) và giọng OneCore cài từ Windows Settings, ví dụ "Microsoft An". Mở **Windows PowerShell** (không phải PowerShell 7) và liệt kê loại OneCore:
 
 ```powershell
-Add-Type -AssemblyName System.Speech
-$s = [System.Speech.Synthesis.SpeechSynthesizer]::new()
-$s.GetInstalledVoices() | ForEach-Object { "{0}`t{1}`t{2}" -f $_.Enabled, $_.VoiceInfo.Culture.Name, $_.VoiceInfo.Name }
-$s.Dispose()
+$null = [Windows.Media.SpeechSynthesis.SpeechSynthesizer, Windows.Media.SpeechSynthesis, ContentType = WindowsRuntime]
+[Windows.Media.SpeechSynthesis.SpeechSynthesizer]::AllVoices | Select-Object Language, DisplayName
 ```
 
-- [ ] Có ít nhất một dòng `True  vi-VN  <tên giọng>`. **[ghi tên giọng]**
-- [ ] Nếu chưa có: cài giọng tiếng Việt (Settings → Time & language → Speech → Add voices), khởi động lại cửa sổ PowerShell và chạy lại. Nếu vẫn không có dòng `vi-VN`, chuyển xuống "Nếu A không đạt".
+- [ ] Có dòng `vi-VN`. **[ghi tên giọng]**
+- [ ] Nếu chưa có: Settings → Time & language → Speech → Add voices → Vietnamese, chờ tải xong rồi chạy lại. Máy không có mục này thì thêm ngôn ngữ Vietnamese trước, kèm phần Text-to-speech. Vẫn không có dòng `vi-VN` thì chuyển xuống "Nếu A không đạt".
 
 ### A2. Nghe thử bằng chính giọng đó
 
-```powershell
-Add-Type -AssemblyName System.Speech
-$s = [System.Speech.Synthesis.SpeechSynthesizer]::new()
-$s.SelectVoice('<tên giọng ở A1>')
-$s.Speak('Đáp án đúng là LIGHTER. Người trả lời đúng nhanh nhất là Lan Anh, sau 2,4 giây. Có 12 người trả lời đúng.')
-$s.Dispose()
-```
+Trong cùng cửa sổ Windows PowerShell:
 
+```powershell
+Add-Type -AssemblyName System.Runtime.WindowsRuntime
+$null = [Windows.Media.SpeechSynthesis.SpeechSynthesisStream, Windows.Media.SpeechSynthesis, ContentType = WindowsRuntime]
+$s = [Windows.Media.SpeechSynthesis.SpeechSynthesizer]::new()
+$s.Voice = [Windows.Media.SpeechSynthesis.SpeechSynthesizer]::AllVoices | Where-Object Language -eq 'vi-VN' | Select-Object -First 1
+$asTask = [System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.IsGenericMethod -and $_.GetGenericArguments().Count -eq 1 -and $_.GetParameters().Count -eq 1 } | Select-Object -First 1
+$speech = $asTask.MakeGenericMethod([Windows.Media.SpeechSynthesis.SpeechSynthesisStream]).Invoke($null, @($s.SynthesizeTextToStreamAsync('Đáp án đúng là LIGHTER. Người trả lời đúng nhanh nhất là Lan Anh, sau 2,4 giây. Có 12 người trả lời đúng.'))).Result
+[System.Media.SoundPlayer]::new([System.IO.WindowsRuntimeStreamExtensions]::AsStreamForRead($speech)).PlaySync()
+```
 Chấm từng mục: Đạt / Chấp nhận được / Không đạt.
 
 - [ ] Dấu thanh và phụ âm đúng, nghe ra tiếng Việt chứ không phải đọc chữ cái.
@@ -73,7 +74,7 @@ Dùng chế độ Simulator: **Bắt đầu phiên thử**, rồi **Chạy vòng
 
 | Tình huống | Cách xử lý |
 |---|---|
-| Không có giọng `vi-VN` trong danh sách SAPI | Cài một giọng SAPI5 tiếng Việt của bên thứ ba, hoặc dùng 10.03 (OpenAI) khi có khóa. Không dùng giọng en-US cho tiếng Việt. Ghi kết quả vào bảng để chốt hướng với người phụ trách sản phẩm. |
+| Không cài được giọng `vi-VN` nào của Windows | Cài một giọng SAPI5 tiếng Việt của bên thứ ba, hoặc dùng 10.03 (OpenAI) khi có khóa. Không dùng giọng en-US cho tiếng Việt. Ghi kết quả vào bảng để chốt hướng với người phụ trách sản phẩm. |
 | Có giọng nhưng chất lượng "Không đạt" ở A2 | Ghi rõ mục nào hỏng. Giọng chỉ cần chấp nhận được cho bản đầu; phần còn lại giữ chime làm dự phòng. |
 | Preflight báo dự phòng dù A1 có giọng | Xem `logs\studio.log` và chạy lại script A1 dưới cùng tài khoản Windows với Studio. |
 
@@ -142,7 +143,7 @@ Chạy vòng thử như A4, đồng thời nhìn thanh mixer của `Music`.
 
 | Mục | Kết quả (Đạt / Không đạt / Bỏ qua) | Số đo hoặc ghi chú |
 |---|---|---|
-| A1 giọng `vi-VN` có trong SAPI | | Tên giọng: |
+| A1 giọng `vi-VN` có trên máy | | Tên giọng: |
 | A2 chất lượng nghe | | |
 | A3 preflight nhận giọng | | |
 | A4 đọc người thắng, thời gian tới tiếng đầu | | giây |
