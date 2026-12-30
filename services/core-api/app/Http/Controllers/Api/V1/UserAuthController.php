@@ -21,6 +21,7 @@ use App\Support\UtcTime;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 /** Account surface (contracts/openapi/cloud-admin.v1): đăng nhập và token người dùng. */
@@ -49,14 +50,24 @@ final class UserAuthController extends Controller
             $this->audit->record('login_failed', null, null, 'email', AuditLogger::fingerprint($email), RequestId::of($request));
             throw new CloudApiException(CloudErrorCode::InvalidCredentials);
         }
-        $issued = $this->tokens->issue(
-            TokenSubject::User,
-            $user->id,
-            $user->role->scopes(),
-            (int) config('core.tokens.user_access_ttl_seconds'),
-            (int) config('core.tokens.user_refresh_ttl_days'),
-        );
-        $this->audit->record('login_succeeded', TokenSubject::User, $user->id, 'user', $user->id, RequestId::of($request));
+        $issued = DB::transaction(function () use ($user, $hash, $request): IssuedTokens {
+            // So khớp mật khẩu tốn thời gian: nếu mật khẩu vừa được đặt lại trong lúc đó thì mật khẩu
+            // cũ không được mở phiên mới sau khi mọi phiên cũ đã bị thu hồi.
+            $current = User::query()->whereKey($user->id)->lockForUpdate()->first();
+            if ($current === null || ! hash_equals($hash, $current->password)) {
+                throw new CloudApiException(CloudErrorCode::InvalidCredentials);
+            }
+            $issued = $this->tokens->issue(
+                TokenSubject::User,
+                $current->id,
+                $current->role->scopes(),
+                (int) config('core.tokens.user_access_ttl_seconds'),
+                (int) config('core.tokens.user_refresh_ttl_days'),
+            );
+            $this->audit->record('login_succeeded', TokenSubject::User, $current->id, 'user', $current->id, RequestId::of($request));
+
+            return $issued;
+        });
 
         return self::tokenResponse($user, $issued);
     }
@@ -82,7 +93,7 @@ final class UserAuthController extends Controller
         if (! $token instanceof AuthToken) {
             throw new CloudApiException(CloudErrorCode::InvalidToken);
         }
-        $this->tokens->revokeFamily($token->family_id);
+        $this->tokens->revokeFamily($token);
 
         return response()->noContent();
     }

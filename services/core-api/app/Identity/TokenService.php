@@ -7,6 +7,8 @@ namespace App\Identity;
 use App\Http\Errors\CloudApiException;
 use App\Http\Errors\CloudErrorCode;
 use App\Models\AuthToken;
+use App\Models\Device;
+use App\Models\User;
 use DateTimeImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -15,6 +17,9 @@ use Illuminate\Support\Str;
  * Phát, xác thực, xoay vòng và thu hồi bearer token. Token là chuỗi ngẫu nhiên 256 bit, DB chỉ
  * lưu SHA-256. Refresh token xoay vòng theo `family_id`: dùng lại refresh token đã xoay (dấu hiệu
  * bị đánh cắp) → thu hồi toàn bộ family.
+ *
+ * Xoay vòng và thu hồi đều khóa dòng chủ token (user hoặc device) trước khi chạm vào token. Nếu
+ * không, lệnh thu hồi không thấy cặp token mà một lần xoay vòng đang chạy chưa kịp commit.
  */
 final class TokenService
 {
@@ -57,10 +62,12 @@ final class TokenService
     public function rotate(string $plainRefreshToken, TokenSubject $subject, int $accessTtlSeconds, int $refreshTtlDays, ?string $requestId): array
     {
         $outcome = DB::transaction(function () use ($plainRefreshToken, $subject, $accessTtlSeconds, $refreshTtlDays, $requestId) {
-            $old = $this->find($plainRefreshToken, AuthToken::KIND_REFRESH, $subject, lockForUpdate: true);
+            self::lockSubject($subject, $this->find($plainRefreshToken, AuthToken::KIND_REFRESH, $subject)->subject_id);
+            // Đọc lại sau khi có khóa: token có thể vừa bị xoay hoặc thu hồi.
+            $old = $this->find($plainRefreshToken, AuthToken::KIND_REFRESH, $subject);
             if ($old->revoked_at !== null || $old->replaced_by_id !== null) {
                 // Trả về thay vì throw: việc thu hồi family phải được commit, không bị rollback.
-                $this->revokeFamily($old->family_id);
+                $this->revokeFamily($old);
                 $this->audit->record('refresh_token_reused', $subject, $old->subject_id, $subject->value, $old->subject_id, $requestId, ['family_id' => $old->family_id]);
 
                 return null;
@@ -90,15 +97,31 @@ final class TokenService
             ->value('subject_id');
     }
 
-    public function revokeFamily(string $familyId): void
+    /** Thu hồi mọi token cùng family với $token (đăng xuất, hoặc refresh token bị dùng lại). */
+    public function revokeFamily(AuthToken $token): void
     {
-        AuthToken::query()->where('family_id', $familyId)->whereNull('revoked_at')->update(['revoked_at' => now()]);
+        DB::transaction(function () use ($token): void {
+            self::lockSubject($token->subject_type, $token->subject_id);
+            AuthToken::query()->where('family_id', $token->family_id)->whereNull('revoked_at')->update(['revoked_at' => now()]);
+        });
     }
 
     /** Thu hồi mọi token của một subject (ví dụ device bị revoke). */
     public function revokeSubject(TokenSubject $subject, string $subjectId): void
     {
-        AuthToken::query()->where('subject_type', $subject->value)->where('subject_id', $subjectId)->whereNull('revoked_at')->update(['revoked_at' => now()]);
+        DB::transaction(function () use ($subject, $subjectId): void {
+            self::lockSubject($subject, $subjectId);
+            AuthToken::query()->where('subject_type', $subject->value)->where('subject_id', $subjectId)->whereNull('revoked_at')->update(['revoked_at' => now()]);
+        });
+    }
+
+    private static function lockSubject(TokenSubject $subject, string $subjectId): void
+    {
+        $owner = match ($subject) {
+            TokenSubject::User => User::query(),
+            TokenSubject::Device => Device::query(),
+        };
+        $owner->whereKey($subjectId)->lockForUpdate()->first();
     }
 
     public static function hash(string $plainToken): string
@@ -127,11 +150,9 @@ final class TokenService
         ]);
     }
 
-    private function find(string $plainToken, string $kind, TokenSubject $subject, bool $lockForUpdate = false): AuthToken
+    private function find(string $plainToken, string $kind, TokenSubject $subject): AuthToken
     {
-        $query = AuthToken::query()->where('token_hash', self::hash($plainToken))->where('kind', $kind)->where('subject_type', $subject->value);
-        $token = ($lockForUpdate ? $query->lockForUpdate() : $query)->first();
-
-        return $token ?? throw new CloudApiException(CloudErrorCode::InvalidToken);
+        return AuthToken::query()->where('token_hash', self::hash($plainToken))->where('kind', $kind)->where('subject_type', $subject->value)->first()
+            ?? throw new CloudApiException(CloudErrorCode::InvalidToken);
     }
 }

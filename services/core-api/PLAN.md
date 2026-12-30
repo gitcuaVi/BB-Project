@@ -23,8 +23,12 @@ Laravel control plane quản lý tài khoản, thiết bị, kho nội dung, pub
 
 ## Kiểm chứng
 
-- `composer check`: 178 test, Pint và PHPStan level 8 đạt.
-- Test database dùng SQLite in-memory, gồm rollback/reapply migration entitlement; CI chạy lại cả bộ trên PostgreSQL 17. Client Cloud của Studio đã chạy với Core API thật ở [Cloud local](../../infrastructure/plans/03-cloud-deployment.md). Kiểm thử nhiều request đồng thời trên PostgreSQL còn thuộc kiểm thử hệ thống.
+- `composer check`: 186 test (8 test đồng thời chỉ chạy trên PostgreSQL), Pint và PHPStan level 8 đạt.
+- Test database dùng SQLite in-memory, gồm rollback/reapply migration entitlement; CI chạy lại cả bộ trên PostgreSQL 17. Client Cloud của Studio đã chạy với Core API thật ở [Cloud local](../../infrastructure/plans/03-cloud-deployment.md). Nhiều request đồng thời, mỗi request một tiến trình và một kết nối, được kiểm trong `tests/Feature/Concurrency` (2026-12-30): kích hoạt thiết bị, sync lần đầu, publish, session summary, grant, refresh token và đăng nhập. Bốn lỗi mà SQLite không để lộ đã được sửa:
+  - Hai lần sync đầu tiên cùng lúc của một thiết bị mới làm một lần trả về 500.
+  - Publish phải chờ khóa thì phát hành bản nháp cũ, bỏ sót câu hỏi vừa sửa.
+  - Đăng xuất hoặc thu hồi trong lúc token đang được đổi mới để sót cặp token mới.
+  - Đăng nhập bằng mật khẩu cũ vẫn thành công nếu mật khẩu được đặt lại đúng lúc đang so khớp.
 - Contracts: 856 test, validator PHP khớp 305 fixture trên 39 schema. SDK TypeScript: 83 test, generated types đồng bộ; không có breaking change.
 
 ## Tài liệu liên quan

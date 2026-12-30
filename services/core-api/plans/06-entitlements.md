@@ -34,7 +34,7 @@ Quyết định: [ADR 0009 — Entitlement snapshot đã ký và offline grace](
 - **Billing adapter:** `App\Entitlements\Billing\BillingProvider`. Hiện có `ManualBillingProvider` (admin đặt qua `PUT /v1/admin/users/{id}/subscription`), chọn bằng `CORE_BILLING_PROVIDER`. Billing thật là implementation mới, không đổi contract.
 - **API admin** (scope `users.manage`, chỉ admin, có audit `entitlement_plan_set|granted|revoked`): xem, đặt plan, cấp và thu hồi grant. Mỗi người xem quyền của mình qua `GET /v1/me/entitlements`.
 - **Ghi quyền nguyên tử** (`App\Entitlements\EntitlementAdministration`): đặt plan, cấp và thu hồi grant ghi cùng transaction với audit. Khóa dòng tài khoản để tuần tự hóa thay đổi đồng thời trên PostgreSQL. Nếu audit thất bại, cả quyền và audit đều rollback.
-- **Nghiệm thu:** 116 test (16 mới). Pint và PHPStan level 8 sạch; test dùng SQLite in-memory, chưa kiểm thử khóa đồng thời trên PostgreSQL.
+- **Nghiệm thu:** 116 test (16 mới). Pint và PHPStan level 8 sạch; test dùng SQLite in-memory, khóa đồng thời được kiểm riêng trên PostgreSQL (`tests/Feature/Concurrency`).
     - 3 regression test tái hiện lỗi audit khiến quyền bị lưu dở, rồi pass sau khi thêm transaction.
     - Migration được rollback/reapply qua Artisan, bảng quyền được tạo lại, pack/version cũ mặc định Free và byte manifest đã publish giữ nguyên.
     - Mọi operation OpenAPI cloud-core/cloud-admin có route tương ứng; không có route `/v1` ngoài contract. CI chạy lại khi OpenAPI thay đổi.

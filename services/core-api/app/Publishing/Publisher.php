@@ -38,20 +38,26 @@ final class Publisher
 
     public function publish(GamePack $pack, ?string $minimumStudioVersion, ?string $userId): PublishOutcome
     {
-        self::ensureDraft($pack);
-        $blocking = array_values(array_filter($this->preview->build($pack)['issues'], fn (array $issue) => $issue['severity'] === 'blocking'));
-        if ($blocking !== []) {
-            throw new CloudApiException(CloudErrorCode::GamePackNotPublishable, 'preview has blocking issues: '.implode(', ', array_column($blocking, 'code')));
-        }
+        return DB::transaction(function () use ($pack, $minimumStudioVersion, $userId): PublishOutcome {
+            // Đọc bản nháp sau khi khóa: nếu đọc trước, một lần publish phải chờ sẽ phát hành nội dung
+            // cũ thành version mới nhất.
+            self::lockDraft($pack);
+            $blocking = array_values(array_filter($this->preview->build($pack)['issues'], fn (array $issue) => $issue['severity'] === 'blocking'));
+            if ($blocking !== []) {
+                throw new CloudApiException(CloudErrorCode::GamePackNotPublishable, 'preview has blocking issues: '.implode(', ', array_column($blocking, 'code')));
+            }
 
-        return $this->release($pack, $this->draftContent($pack), $this->minimumStudio($minimumStudioVersion, null), $userId, null);
+            return $this->release($pack, $this->draftContent($pack), $this->minimumStudio($minimumStudioVersion, null), $userId, null);
+        });
     }
 
     public function republish(GamePack $pack, PublishedVersion $source, ?string $minimumStudioVersion, ?string $userId): PublishOutcome
     {
-        self::ensureDraft($pack);
+        return DB::transaction(function () use ($pack, $source, $minimumStudioVersion, $userId): PublishOutcome {
+            self::lockDraft($pack);
 
-        return $this->release($pack, $this->versionContent($source), $this->minimumStudio($minimumStudioVersion, $source->minimum_studio_version), $userId, $source->game_pack_version);
+            return $this->release($pack, $this->versionContent($source), $this->minimumStudio($minimumStudioVersion, $source->minimum_studio_version), $userId, $source->game_pack_version);
+        });
     }
 
     /** @return list<array<string, mixed>> câu hỏi trong questions.json của một version */
@@ -69,32 +75,30 @@ final class Publisher
         return json_decode($this->blobs->get($version->manifest_sha256), true, 64, JSON_THROW_ON_ERROR);
     }
 
+    /** Gọi trong transaction, sau lockDraft. */
     private function release(GamePack $pack, ReleaseContent $content, string $minimumStudio, ?string $userId, ?string $republishedFrom): PublishOutcome
     {
-        return DB::transaction(function () use ($pack, $content, $minimumStudio, $userId, $republishedFrom) {
-            GamePack::query()->whereKey($pack->id)->lockForUpdate()->sole();
-            $latest = PublishedVersion::query()->where('game_pack_id', $pack->id)->newestFirst()->first();
+        $latest = PublishedVersion::query()->where('game_pack_id', $pack->id)->newestFirst()->first();
 
-            if ($latest === null) {
-                [$bump, $version] = [VersionBump::Initial, SemanticVersion::initial()];
-            } else {
-                $otherChanges = $latest->content_fingerprint !== $content->fingerprint() || $latest->minimum_studio_version !== $minimumStudio;
-                $bump = VersionBump::between($this->questionsOf($latest), $content->questions, $otherChanges);
-                if ($bump === null) {
-                    return new PublishOutcome($latest, $this->manifestOf($latest), false);
-                }
-                $version = SemanticVersion::parse($latest->game_pack_version)->bump($bump);
+        if ($latest === null) {
+            [$bump, $version] = [VersionBump::Initial, SemanticVersion::initial()];
+        } else {
+            $otherChanges = $latest->content_fingerprint !== $content->fingerprint() || $latest->minimum_studio_version !== $minimumStudio;
+            $bump = VersionBump::between($this->questionsOf($latest), $content->questions, $otherChanges);
+            if ($bump === null) {
+                return new PublishOutcome($latest, $this->manifestOf($latest), false);
             }
+            $version = SemanticVersion::parse($latest->game_pack_version)->bump($bump);
+        }
 
-            $publishedAt = CarbonImmutable::now('UTC');
-            $identity = new PackageIdentity(strtolower((string) Str::ulid()), $pack->id, $version);
-            $package = $this->builder->build($content, $identity, $publishedAt, $minimumStudio);
-            $record = $this->store($identity, $content, $package, $bump, $republishedFrom, $minimumStudio, $userId, $publishedAt);
-            $this->feed->record($record, ChangeType::Published, $publishedAt);
-            $pack->forceFill(['latest_published_version' => (string) $version])->save();
+        $publishedAt = CarbonImmutable::now('UTC');
+        $identity = new PackageIdentity(strtolower((string) Str::ulid()), $pack->id, $version);
+        $package = $this->builder->build($content, $identity, $publishedAt, $minimumStudio);
+        $record = $this->store($identity, $content, $package, $bump, $republishedFrom, $minimumStudio, $userId, $publishedAt);
+        $this->feed->record($record, ChangeType::Published, $publishedAt);
+        $pack->forceFill(['latest_published_version' => (string) $version])->save();
 
-            return new PublishOutcome($record, $package->manifest, true);
-        });
+        return new PublishOutcome($record, $package->manifest, true);
     }
 
     private function store(PackageIdentity $identity, ReleaseContent $content, BuiltPackage $package, VersionBump $bump, ?string $republishedFrom, string $minimumStudio, ?string $userId, CarbonImmutable $publishedAt): PublishedVersion
@@ -180,8 +184,11 @@ final class Publisher
         return (string) $floor;
     }
 
-    private static function ensureDraft(GamePack $pack): void
+    /** Khóa game pack (cùng khóa với CatalogAuthoring) và nạp lại trạng thái, tiêu đề mới nhất. */
+    private static function lockDraft(GamePack $pack): void
     {
+        $locked = GamePack::query()->whereKey($pack->id)->lockForUpdate()->sole();
+        $pack->setRawAttributes($locked->getAttributes(), true);
         if ($pack->status !== GamePackStatus::Draft) {
             throw new CloudApiException(CloudErrorCode::GamePackArchived);
         }

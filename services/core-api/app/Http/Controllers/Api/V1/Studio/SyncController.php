@@ -41,7 +41,10 @@ final class SyncController extends Controller
     private static function acknowledge(Device $device, int $sequence, string $studioVersion): void
     {
         DB::transaction(function () use ($device, $sequence, $studioVersion) {
-            $state = DeviceSyncState::query()->lockForUpdate()->find($device->id) ?? new DeviceSyncState(['device_id' => $device->id, 'acknowledged_sequence' => 0]);
+            // Chưa có dòng thì FOR UPDATE không khóa được gì: hai lần sync đầu tiên cùng lúc sẽ cùng
+            // insert. Tạo dòng trước (bỏ qua nếu đã có) rồi mới khóa.
+            DeviceSyncState::query()->insertOrIgnore(['device_id' => $device->id, 'acknowledged_sequence' => 0, 'studio_version' => $studioVersion, 'last_synced_at' => CarbonImmutable::now('UTC')]);
+            $state = DeviceSyncState::query()->lockForUpdate()->findOrFail($device->id);
             $state->fill([
                 'acknowledged_sequence' => max($state->acknowledged_sequence, $sequence),
                 'studio_version' => $studioVersion,

@@ -20,6 +20,19 @@ composer check   # pint --test, phpstan (level 8), php artisan test
 
 Test dùng SQLite in-memory (`phpunit.xml`). Production dùng PostgreSQL (`.env.example`).
 
+SQLite bỏ qua `FOR UPDATE`, nên test đồng thời (`tests/Feature/Concurrency`) chỉ chạy trên PostgreSQL; CI luôn chạy. Chạy ở máy bằng một database tạm:
+
+```powershell
+docker run -d --rm --name core-api-test-db -e POSTGRES_USER=test -e POSTGRES_PASSWORD=test -e POSTGRES_DB=test -p 127.0.0.1:55439:5432 postgres:17-alpine
+$env:DB_CONNECTION = 'pgsql'; $env:DB_HOST = '127.0.0.1'; $env:DB_PORT = '55439'
+$env:DB_DATABASE = 'test'; $env:DB_USERNAME = 'test'; $env:DB_PASSWORD = 'test'
+php artisan test tests/Feature/Concurrency
+docker stop core-api-test-db
+Remove-Item env:DB_*
+```
+
+Test dựng lại toàn bộ bảng, nên không trỏ các biến này vào database có dữ liệu.
+
 Production cần chạy scheduler (`php artisan schedule:work` hoặc cron gọi `schedule:run` mỗi phút) để áp dụng retention của session summary.
 
 ## Container

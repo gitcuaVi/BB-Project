@@ -67,7 +67,7 @@ final class DeviceAuthController extends Controller
         if (! $token instanceof AuthToken) {
             throw new CloudApiException(CloudErrorCode::InvalidToken);
         }
-        $tokens->revokeFamily($token->family_id);
+        $tokens->revokeFamily($token);
 
         return response()->noContent();
     }
